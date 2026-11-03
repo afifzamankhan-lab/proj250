@@ -16,23 +16,25 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
 }
 
-// GET /api/v1/attendance?reg=2023331020
+// regFromToken returns the logged-in student's reg no, which AuthMiddleware put
+// into the context from the verified JWT. We do NOT read ?reg= from the URL:
+// otherwise student A could change the URL and read student B's attendance (IDOR).
+func regFromToken(r *http.Request) string {
+	reg, _ := r.Context().Value("reg_no").(string)
+	return reg
+}
+
+// GET /api/v1/attendance (requires JWT, student only)
 func (h *Handler) GetStudentAttendance(w http.ResponseWriter, r *http.Request) {
-	reg := r.URL.Query().Get("reg")
-	if reg == "" {
-		reg = "2023331020" // Default to Afif Zaman Khan
-	}
+	reg := regFromToken(r)
 
 	profile, _ := h.service.GetAttendanceProfile(reg)
 	utils.Success(w, http.StatusOK, "Attendance profile retrieved successfully", profile)
 }
 
-// GET /api/v1/attendance/safebunk?reg=2023331020&course=CSE 0541 2257
+// GET /api/v1/attendance/safebunk?course=CSE 0541 2257 (requires JWT, student only)
 func (h *Handler) AnalyzeSafeBunk(w http.ResponseWriter, r *http.Request) {
-	reg := r.URL.Query().Get("reg")
-	if reg == "" {
-		reg = "2023331020"
-	}
+	reg := regFromToken(r)
 
 	course := r.URL.Query().Get("course")
 	if course == "" {

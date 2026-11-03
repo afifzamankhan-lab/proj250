@@ -8,6 +8,10 @@ import {
   fetchRoomConflict,
   fetchCourseDetails,
   submitLabAssignment,
+  loginRequest,
+  signupRequest,
+  logoutRequest,
+  AuthUser,
   LiveCurrentClass,
   LiveAttendanceProfile,
   LiveRoomConflict,
@@ -26,7 +30,7 @@ interface User {
   role: string;
   email: string;
   semester: number;
-  cgpa: number;
+  cgpa: number | null;
   batch: string;
   department: string;
 }
@@ -72,46 +76,30 @@ interface SemesterInfo {
   courses: { code: string; name: string; credits: number; grade: string; points: number; teacher: string; type: "theory" | "lab" }[];
 }
 
-// ─── SEED DATA ─────────────────────────────────────────────────────────────────
+// ─── AUTH → UI USER ────────────────────────────────────────────────────────────
+// SECURITY: there are NO passwords in this file any more. Earlier, a STUDENTS list
+// with plain-text passwords was shipped inside the JS bundle (visible in DevTools →
+// Sources). Now the Go backend checks the password (bcrypt) and returns a JWT.
 
-const STUDENTS: Record<string, User & { password: string }> = {
-  "2023331020": {
-    id: "stu-001",
-    name: "Afif Zaman Khan",
-    registration: "2023331020",
-    role: "student",
-    email: "afif@student.sust.edu",
+// Display-only CGPA for the two seeded demo accounts (not sensitive data).
+const DEMO_CGPA: Record<string, number> = { "2023331020": 3.72, "2023331088": 3.65 };
+
+function toUiUser(u: AuthUser): User {
+  const reg = u.student?.reg_no ?? "";
+  return {
+    id: u.id,
+    name: u.student?.full_name ?? u.email,
+    registration: reg,
+    role: u.role,
+    email: u.email,
     semester: 4,
-    cgpa: 3.72,
+    cgpa: DEMO_CGPA[reg] ?? null,
     batch: "2023–2024",
     department: "Computer Science & Engineering",
-    password: "Password@123",
-  },
-  "2023331088": {
-    id: "stu-002",
-    name: "Usama",
-    registration: "2023331088",
-    role: "student",
-    email: "usama@student.sust.edu",
-    semester: 4,
-    cgpa: 3.65,
-    batch: "2023–2024",
-    department: "Computer Science & Engineering",
-    password: "Password@123",
-  },
-  "2023331019": {
-    id: "stu-003",
-    name: "Tanvir Ahmed",
-    registration: "2023331019",
-    role: "student",
-    email: "tanvir@student.sust.edu",
-    semester: 4,
-    cgpa: 3.68,
-    batch: "2023–2024",
-    department: "Computer Science & Engineering",
-    password: "Password@123",
-  },
-};
+  };
+}
+
+const REG_PATTERN = /^2023331\d{3}$/; // same rule as the Go backend (auth/validation.go)
 
 // 4th Semester (Current 2nd Year, 2nd Semester) Active 10 Courses with Timetable
 // 4th Semester (Current 2nd Year, 2nd Semester - 2/2 Session 2023–24) Official Enrolled Courses
@@ -265,7 +253,7 @@ const ALL_SEMESTERS: SemesterInfo[] = [
 
 // ─── OFFICIAL 2/2 (SESSION 2023–24) TIMETABLES ────────────────────────────────
 
-export function getSectionByReg(reg: string): "A" | "B" {
+function getSectionByReg(reg: string): "A" | "B" {
   const digits = reg.replace(/\D/g, "");
   if (!digits) return "B";
   const last2 = parseInt(digits.slice(-2), 10);
@@ -273,7 +261,7 @@ export function getSectionByReg(reg: string): "A" | "B" {
   return last2 % 2 === 0 ? "B" : "A"; // Even = Section B, Odd = Section A
 }
 
-export interface RoutinePeriod {
+interface RoutinePeriod {
   time: string;
   endTime: string;
   course: string;
@@ -284,7 +272,7 @@ export interface RoutinePeriod {
   periods: string;
 }
 
-export const SECTION_A_ROUTINE: Record<number, RoutinePeriod[]> = {
+const SECTION_A_ROUTINE: Record<number, RoutinePeriod[]> = {
   // Sunday (0)
   0: [
     { time: "09:00 AM", endTime: "10:30 AM", course: "Object Oriented Programming Sessional", courseCode: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", periods: "Periods 1–2 (9:00 - 10:30 AM)" },
@@ -319,7 +307,7 @@ export const SECTION_A_ROUTINE: Record<number, RoutinePeriod[]> = {
   ],
 };
 
-export const SECTION_B_ROUTINE: Record<number, RoutinePeriod[]> = {
+const SECTION_B_ROUTINE: Record<number, RoutinePeriod[]> = {
   // Sunday (0)
   0: [
     { time: "10:30 AM", endTime: "12:45 PM", course: "Electrical Technology Sessional", courseCode: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", periods: "Periods 3–5 (10:30 AM - 12:45 PM)" },
@@ -355,7 +343,7 @@ export const SECTION_B_ROUTINE: Record<number, RoutinePeriod[]> = {
 };
 
 // Full Weekly Timetable Grid Matrix for Section A and Section B
-export interface GridCell {
+interface GridCell {
   title: string;
   room?: string;
   teacher?: string;
@@ -363,7 +351,7 @@ export interface GridCell {
   colSpan: number;
 }
 
-export const WEEKLY_GRID_A: Record<string, GridCell[]> = {
+const WEEKLY_GRID_A: Record<string, GridCell[]> = {
   "Sunday": [
     { title: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", colSpan: 2 },
     { title: "CSE 0541 2258", room: "Room 630", teacher: "MJI", type: "lab", colSpan: 3 },
@@ -403,7 +391,7 @@ export const WEEKLY_GRID_A: Record<string, GridCell[]> = {
   ],
 };
 
-export const WEEKLY_GRID_B: Record<string, GridCell[]> = {
+const WEEKLY_GRID_B: Record<string, GridCell[]> = {
   "Sunday": [
     { title: "—", type: "empty", colSpan: 2 },
     { title: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", colSpan: 3 },
@@ -565,7 +553,6 @@ function LandingPage({
 }: {
   onLogin: () => void;
   onSignup: () => void;
-  onQuickLogin?: (reg: string) => void;
 }) {
   return (
     <div
@@ -735,11 +722,11 @@ function AuthPage({
   presetReg?: string;
 }) {
   const [form, setForm] = useState({
-    registration: presetReg || "2023331020",
+    registration: presetReg || "",
     name: "",
     email: "",
-    password: "Password@123",
-    confirm: "Password@123",
+    password: "",
+    confirm: "",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -752,43 +739,47 @@ function AuthPage({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError("");
-    await new Promise(r => setTimeout(r, 400));
 
-    if (mode === "login") {
-      const stu = STUDENTS[form.registration];
-      if (!stu) {
-        setError("Registration number not found. (Use 2023331020 or 2023331088)");
-        setLoading(false);
-        return;
-      }
-      if (stu.password !== form.password) {
-        setError("Incorrect password. Hint: Password@123");
-        setLoading(false);
-        return;
-      }
-      const { password: _pw, ...user } = stu;
-      onSuccess(user);
-    } else {
-      if (!form.name || !form.registration || !form.email || !form.password) {
+    // Quick checks in the browser for a nicer UX.
+    // The Go backend checks all of these again: client-side checks can be bypassed.
+    const reg = form.registration.trim();
+    if (mode === "signup") {
+      if (!form.name.trim() || !reg || !form.email.trim() || !form.password) {
         setError("All fields are required.");
-        setLoading(false);
+        return;
+      }
+      if (!REG_PATTERN.test(reg)) {
+        setError("Only CSE 2023 batch students can register (registration number 2023331XXX).");
         return;
       }
       if (form.password !== form.confirm) {
         setError("Passwords do not match.");
-        setLoading(false);
         return;
       }
-      const stu = STUDENTS[form.registration];
-      if (!stu) {
-        setError("Registration number not in batch roster. Use 2023331020 or 2023331088.");
-        setLoading(false);
-        return;
-      }
-      const { password: _pw, ...user } = stu;
-      onSuccess(user);
+    } else if (!reg || !form.password) {
+      setError("Enter your registration number and password.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const authUser =
+        mode === "login"
+          ? await loginRequest(reg, form.password)
+          : await signupRequest({
+              reg_no: reg,
+              full_name: form.name.trim(),
+              email: form.email.trim(),
+              password: form.password,
+              confirm_password: form.confirm,
+            });
+      setForm(f => ({ ...f, password: "", confirm: "" })); // don't keep the password in memory
+      onSuccess(toUiUser(authUser));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -806,28 +797,120 @@ function AuthPage({
           padding: "36px 36px", width: "100%", maxWidth: 440,
           boxShadow: "0 10px 30px rgba(15,23,42,0.1)"
         }}>
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
+          <div style={{ textAlign: "center", marginBottom: 20 }}>
             <div style={{
               width: 52, height: 52, borderRadius: 14, background: "#1a5fb4",
               display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff",
-              margin: "0 auto 14px", boxShadow: "0 4px 12px rgba(26,95,180,0.3)"
+              margin: "0 auto 12px", boxShadow: "0 4px 12px rgba(26,95,180,0.3)"
             }}>
               <IconGrad />
             </div>
-            <h2 style={{ fontWeight: 800, fontSize: 24, color: "#0f172a", marginBottom: 6 }}>
+            <h2 style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 4 }}>
               {mode === "login" ? "Student Sign In" : "Student Registration"}
             </h2>
-            <p style={{ color: "#475569", fontSize: 14, fontWeight: 500 }}>
+            <p style={{ color: "#475569", fontSize: 13, fontWeight: 500 }}>
               SUST CSE Batch 2023–2024 Academic Portal
             </p>
           </div>
 
+          {/* Segmented Tab Switcher (Sign In vs Sign Up) */}
+          <div style={{
+            display: "flex",
+            background: "#f1f5f9",
+            borderRadius: 12,
+            padding: 4,
+            marginBottom: 18,
+            border: "1.5px solid #cbd5e1",
+          }}>
+            <button
+              id="auth-tab-signin"
+              type="button"
+              onClick={() => {
+                if (mode !== "login") onSwitch();
+              }}
+              style={{
+                flex: 1,
+                padding: "10px 14px",
+                borderRadius: 9,
+                fontWeight: 800,
+                fontSize: 13,
+                border: "none",
+                cursor: "pointer",
+                background: mode === "login" ? "#ffffff" : "transparent",
+                color: mode === "login" ? "#1a5fb4" : "#64748b",
+                boxShadow: mode === "login" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
+                transition: "all 0.15s ease",
+              }}
+            >
+              🔑 Sign In
+            </button>
+            <button
+              id="auth-tab-signup"
+              type="button"
+              onClick={() => {
+                if (mode !== "signup") onSwitch();
+              }}
+              style={{
+                flex: 1,
+                padding: "10px 14px",
+                borderRadius: 9,
+                fontWeight: 800,
+                fontSize: 13,
+                border: "none",
+                cursor: "pointer",
+                background: mode === "signup" ? "#ffffff" : "transparent",
+                color: mode === "signup" ? "#1a5fb4" : "#64748b",
+                boxShadow: mode === "signup" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
+                transition: "all 0.15s ease",
+              }}
+            >
+              📝 Student Sign Up
+            </button>
+          </div>
+
+          {/* Active Security Callout */}
+          <div style={{
+            background: "#eff6ff",
+            border: "1px solid #bfdbfe",
+            borderRadius: 10,
+            padding: "10px 12px",
+            marginBottom: 18,
+            fontSize: 12,
+            color: "#1e40af",
+            lineHeight: 1.5,
+            textAlign: "left",
+          }}>
+            <div style={{ fontWeight: 800, marginBottom: 2 }}>
+              🛡️ SUST CSE Batch 2023 Active Security:
+            </div>
+            <div>• <b>Batch Verification:</b> Only <code>2023331XXX</code> rolls can register</div>
+            <div>• <b>Go Token-Bucket Rate Limiter:</b> 5 req/min on Auth to block brute force</div>
+            <div>• <b>Dual JWT &amp; Bcrypt:</b> Zero passwords exposed in API responses</div>
+          </div>
+
           {error && (
             <div style={{
-              background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 8,
-              padding: "10px 14px", marginBottom: 18, fontSize: 13, color: "#b91c1c", fontWeight: 600
+              background: error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#fef3c7" : "#fef2f2",
+              border: `1.5px solid ${error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#f59e0b" : "#fecaca"}`,
+              borderRadius: 10,
+              padding: "12px 14px",
+              marginBottom: 18,
+              fontSize: 13,
+              color: error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#92400e" : "#b91c1c",
+              fontWeight: 600,
+              lineHeight: 1.5,
             }}>
-              ⚠️ {error}
+              {error.toLowerCase().includes("too many requests") ? (
+                <>
+                  <div style={{ fontWeight: 800, marginBottom: 4 }}>🛑 Go Rate Limiter Triggered (HTTP 429)</div>
+                  <div>{error}</div>
+                  <div style={{ fontSize: 11, marginTop: 4, color: "#78350f" }}>
+                    (The Go Token-Bucket limiter successfully protected the server against brute-force request floods)
+                  </div>
+                </>
+              ) : (
+                <>⚠️ {error}</>
+              )}
             </div>
           )}
 
@@ -842,23 +925,26 @@ function AuthPage({
             <div>
               <label className="input-label">Registration Number</label>
               <input id="f-reg" className="input-field" placeholder="e.g. 2023331020" value={form.registration} onChange={set("registration")} />
-              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                <span style={{ fontSize: 12, color: "#64748b" }}>Quick select:</span>
-                <button
-                  type="button"
-                  onClick={() => setForm(f => ({ ...f, registration: "2023331020" }))}
-                  style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700, cursor: "pointer", color: "#1a5fb4" }}
-                >
-                  Afif (2023331020)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setForm(f => ({ ...f, registration: "2023331088" }))}
-                  style={{ background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700, cursor: "pointer", color: "#15803d" }}
-                >
-                  Usama (2023331088)
-                </button>
-              </div>
+              {mode === "signup" && (
+                <div style={{ fontSize: 12, marginTop: 4 }}>
+                  {form.registration.trim().length >= 7 && (
+                    REG_PATTERN.test(form.registration.trim()) ? (
+                      <span style={{ color: "#166534", fontWeight: 700 }}>
+                        ✓ Valid 2023 Batch Roll → Auto-assigned Section {Number(form.registration.trim().slice(-2)) % 2 === 0 ? "B" : "A"}
+                      </span>
+                    ) : (
+                      <span style={{ color: "#b91c1c", fontWeight: 700 }}>
+                        ✗ Must start with 2023331 (10 digits total, e.g. 2023331020)
+                      </span>
+                    )
+                  )}
+                  {form.registration.trim().length < 7 && (
+                    <span style={{ color: "#64748b" }}>
+                      Only CSE 2023 batch (2023331XXX, 10 digits) can register.
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             {mode === "signup" && (
@@ -892,7 +978,11 @@ function AuthPage({
                   {showPass ? "HIDE" : "SHOW"}
                 </button>
               </div>
-              <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>Default demo password: <strong>Password@123</strong></span>
+              {mode === "signup" && (
+                <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
+                  At least 8 characters, with a letter and a digit.
+                </span>
+              )}
             </div>
 
             {mode === "signup" && (
@@ -903,20 +993,35 @@ function AuthPage({
             )}
 
             <button id="auth-submit-btn" type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: 8 }}>
-              {loading ? "Verifying Credentials..." : mode === "login" ? "Sign In →" : "Create Student Account →"}
+              {loading ? (mode === "login" ? "Verifying Credentials..." : "Creating Account...") : mode === "login" ? "Sign In →" : "Create Student Account →"}
             </button>
           </form>
 
-          <div style={{ textAlign: "center", marginTop: 20 }}>
-            <span style={{ fontSize: 14, color: "#475569" }}>
-              {mode === "login" ? "Don't have an account yet?" : "Already registered?"}
+          {mode === "login" && (
+            <div style={{
+              marginTop: 16,
+              padding: "10px 12px",
+              background: "#f8fafc",
+              border: "1px dashed #cbd5e1",
+              borderRadius: 10,
+              fontSize: 12,
+              color: "#64748b",
+              lineHeight: 1.4,
+            }}>
+              💡 <b>Tip:</b> Any 2023 batch student can click <b>Student Sign Up</b> above to register, or test with demo accounts: <code>2023331020</code> / <code>2023331088</code> (Password: <code>Password@123</code>).
+            </div>
+          )}
+
+          <div style={{ textAlign: "center", marginTop: 18 }}>
+            <span style={{ fontSize: 13, color: "#475569" }}>
+              {mode === "login" ? "New student without an account?" : "Already registered?"}
             </span>{" "}
             <button
               id="auth-switch-btn"
               onClick={onSwitch}
               style={{
                 background: "none", border: "none", color: "#1a5fb4",
-                fontWeight: 700, fontSize: 14, cursor: "pointer", textDecoration: "underline"
+                fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "underline"
               }}
             >
               {mode === "login" ? "Register here" : "Sign in here"}
@@ -1000,7 +1105,7 @@ function SemesterSelectPage({
             textAlign: "center", border: "1.5px solid #cbd5e1"
           }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>Cumulative CGPA</div>
-            <div style={{ fontSize: 26, fontWeight: 900, color: "#1a5fb4" }}>{user.cgpa}</div>
+            <div style={{ fontSize: 26, fontWeight: 900, color: "#1a5fb4" }}>{user.cgpa ?? "—"}</div>
             <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Up to 3rd Sem</div>
           </div>
         </div>
@@ -1175,7 +1280,7 @@ function Dashboard({
 
   const handleSubmitLabAssignment = async (asgId: string) => {
     setAssignmentSubmitting(asgId);
-    const ok = await submitLabAssignment(asgId, user.registration, "Lab_Submission_SourceCode.zip");
+    const ok = await submitLabAssignment(asgId, "Lab_Submission_SourceCode.zip");
     if (ok) {
       setSubmitSuccess(asgId);
     }
@@ -1190,7 +1295,7 @@ function Dashboard({
       if (isHealthy) {
         const cur = await fetchLiveCurrentClass(section);
         if (isMounted && cur) setLiveCurrent(cur);
-        const att = await fetchLiveAttendance(user.registration);
+        const att = await fetchLiveAttendance();
         if (isMounted && att) setLiveAttendance(att);
       }
     }
@@ -2117,7 +2222,7 @@ function Dashboard({
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                   <div style={{ background: "#eff6ff", border: "1px solid #93c5fd", borderRadius: 10, padding: "8px 16px", textAlign: "center" }}>
                     <div style={{ fontSize: 11, fontWeight: 800, color: "#1e40af", textTransform: "uppercase" }}>Cumulative CGPA</div>
-                    <div style={{ fontWeight: 900, fontSize: 20, color: "#1a5fb4" }}>{user.cgpa}</div>
+                    <div style={{ fontWeight: 900, fontSize: 20, color: "#1a5fb4" }}>{user.cgpa ?? "—"}</div>
                   </div>
                 </div>
               </div>
@@ -2189,7 +2294,7 @@ function Dashboard({
                     { label: "Academic Department", val: user.department },
                     { label: "Current Enrolled Semester", val: "4th Semester (2/2)" },
                     { label: "Academic Session", val: "2023–2024" },
-                    { label: "Cumulative CGPA", val: user.cgpa.toString() },
+                    { label: "Cumulative CGPA", val: user.cgpa?.toString() ?? "Not available" },
                     { label: "Institution", val: "Shahjalal University of Science & Technology (SUST)" },
                     { label: "Roster Status", val: "Verified Active Student" },
                   ].map((item, i) => (
@@ -2214,7 +2319,7 @@ function Dashboard({
 export default function App() {
   const [view, setView] = useState<View>("landing");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
-  const [presetReg, setPresetReg] = useState<string>("2023331020");
+  const [presetReg, setPresetReg] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<number>(4);
 
@@ -2229,16 +2334,8 @@ export default function App() {
     setView("dashboard");
   }, []);
 
-  const handleQuickLogin = useCallback((reg: string) => {
-    const stu = STUDENTS[reg];
-    if (stu) {
-      const { password: _pw, ...u } = stu;
-      setUser(u);
-      setView("semester-select");
-    }
-  }, []);
-
   const handleLogout = useCallback(() => {
+    void logoutRequest(); // revokes the refresh token on the server
     setUser(null);
     setView("landing");
   }, []);
@@ -2248,7 +2345,7 @@ export default function App() {
       <LandingPage
         onLogin={() => {
           setAuthMode("login");
-          setPresetReg("2023331020");
+          setPresetReg("");
           setView("login");
         }}
         onSignup={() => {
@@ -2256,7 +2353,6 @@ export default function App() {
           setPresetReg("");
           setView("signup");
         }}
-        onQuickLogin={handleQuickLogin}
       />
     );
   }

@@ -5,7 +5,7 @@ import (
 	"math"
 	"net"
 	"net/http"
-	"strings"
+	"strconv"
 	"sync"
 	"time"
 
@@ -58,9 +58,16 @@ func (rl *IPRateLimiter) cleanupLoop(maxIdle time.Duration) {
 	}
 }
 
-// Allow checks if the given IP address is allowed to proceed and returns retry-after seconds if blocked
-func (rl *IPRateLimiter) Allow(ip string) (bool, int) {
-	rl.mu.Lock()
+// Allow takes one token from this IP's bucket.
+// Returns: allowed?, tokens left, and seconds to wait if blocked.
+//
+// Token bucket in simple words:
+//   - every IP has a bucket that holds at most `burst` tokens
+//   - each request costs 1 token
+//   - tokens refill slowly (ratePerMin per minute)
+//   - empty bucket => HTTP 429 Too Many Requests
+func (rl *IPRateLimiter) Allow(ip string) (allowed bool, remaining int, retryAfter int) {
+	rl.mu.Lock() // many requests run in parallel goroutines, so the map needs a lock
 	defer rl.mu.Unlock()
 
 	now := time.Now()
@@ -68,49 +75,41 @@ func (rl *IPRateLimiter) Allow(ip string) (bool, int) {
 
 	client, exists := rl.clients[ip]
 	if !exists {
-		// New client starts with full burst capacity minus 1 for current request
-		rl.clients[ip] = &clientBucket{
-			tokens:     float64(rl.burst) - 1.0,
-			lastRefill: now,
-			lastSeen:   now,
-		}
-		return true, 0
+		client = &clientBucket{tokens: float64(rl.burst), lastRefill: now}
+		rl.clients[ip] = client
 	}
 
-	// Calculate tokens to add based on elapsed time since last refill
+	// Refill tokens for the time that passed since the last request
 	elapsed := now.Sub(client.lastRefill).Seconds()
-	client.tokens += elapsed * refillRatePerSec
-	if client.tokens > float64(rl.burst) {
-		client.tokens = float64(rl.burst)
-	}
+	client.tokens = math.Min(float64(rl.burst), client.tokens+elapsed*refillRatePerSec)
 	client.lastRefill = now
 	client.lastSeen = now
 
-	// Check if at least 1 token is available
 	if client.tokens >= 1.0 {
 		client.tokens -= 1.0
-		return true, 0
+		return true, int(client.tokens), 0
 	}
 
-	// Calculate how many seconds until at least 1 full token is available
-	tokensNeeded := 1.0 - client.tokens
-	retryAfter := int(math.Ceil(tokensNeeded / refillRatePerSec))
+	// Seconds until 1 full token is back
+	retryAfter = int(math.Ceil((1.0 - client.tokens) / refillRatePerSec))
 	if retryAfter < 1 {
 		retryAfter = 1
 	}
-
-	return false, retryAfter
+	return false, 0, retryAfter
 }
 
-// RateLimitMiddleware returns an HTTP middleware enforcing rate limits
+// RateLimitMiddleware wraps a handler and rejects requests from IPs whose bucket is empty.
+// It also sets X-RateLimit-* headers so you can watch the limit in the browser Network tab.
 func RateLimitMiddleware(limiter *IPRateLimiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip := extractIP(r)
+			allowed, remaining, retryAfter := limiter.Allow(clientIP(r))
 
-			allowed, retryAfter := limiter.Allow(ip)
+			w.Header().Set("X-RateLimit-Limit", strconv.Itoa(limiter.burst))
+			w.Header().Set("X-RateLimit-Remaining", strconv.Itoa(remaining))
+
 			if !allowed {
-				w.Header().Set("Retry-After", fmt.Sprintf("%d", retryAfter))
+				w.Header().Set("Retry-After", strconv.Itoa(retryAfter))
 				utils.Error(w, http.StatusTooManyRequests, fmt.Sprintf("Too many requests. Please try again in %d second(s)", retryAfter), map[string]interface{}{
 					"retry_after_seconds": retryAfter,
 				})
@@ -122,22 +121,16 @@ func RateLimitMiddleware(limiter *IPRateLimiter) func(http.Handler) http.Handler
 	}
 }
 
-// extractIP extracts client IP handling proxies and standard remote addresses
-func extractIP(r *http.Request) string {
-	// Check X-Forwarded-For
-	xff := r.Header.Get("X-Forwarded-For")
-	if xff != "" {
-		ips := strings.Split(xff, ",")
-		return strings.TrimSpace(ips[0])
-	}
-
-	// Check X-Real-IP
-	xri := r.Header.Get("X-Real-IP")
-	if xri != "" {
-		return strings.TrimSpace(xri)
-	}
-
-	// Fallback to RemoteAddr
+// clientIP uses the real TCP connection address (RemoteAddr).
+//
+// We deliberately do NOT read X-Forwarded-For / X-Real-IP here: those are plain
+// request headers that any client can fake, e.g.
+//
+//	curl -H "X-Forwarded-For: 1.2.3.$RANDOM" ...
+//
+// would get a brand-new bucket on every request and bypass the limiter.
+// (Only trust those headers when the app runs behind your own reverse proxy.)
+func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		return r.RemoteAddr

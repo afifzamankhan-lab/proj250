@@ -233,10 +233,10 @@ func (s *Service) CheckPrerequisites(targetCode string, passedCodes []string) Pr
 	}
 
 	return PrerequisiteCheckResponse{
-		TargetCourse:        target.Code,
-		Eligible:            false,
+		TargetCourse:         target.Code,
+		Eligible:             false,
 		MissingPrerequisites: missing,
-		Message:             "Missing required prerequisite courses",
+		Message:              "Missing required prerequisite courses",
 	}
 }
 

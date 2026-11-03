@@ -55,11 +55,19 @@ func main() {
 	}
 
 	// 3. Initialize Services and Handlers
-	var authHandler *auth.Handler
+	// Auth storage: PostgreSQL if connected, otherwise an in-memory store
+	// (so signup/login still work in a local demo without a database).
+	var authStore auth.Store
 	if database != nil {
-		authService := auth.NewService(database, cfg)
-		authHandler = auth.NewHandler(authService)
+		authStore = auth.NewPostgresStore(database)
+	} else {
+		log.Println("⚠️ Using IN-MEMORY auth store (accounts are lost on restart). Demo users: 2023331020 / 2023331088, password Password@123")
+		memStore := auth.NewMemoryStore()
+		auth.SeedDemoStudents(context.Background(), memStore)
+		authStore = memStore
 	}
+	authHandler := auth.NewHandler(auth.NewService(authStore, cfg))
+	requireJWT := customMiddleware.AuthMiddleware(cfg)
 
 	// ============================================================================
 	// AFIF'S GO SERVICES (Authored by Afif Zaman Khan - 2023331020):
@@ -76,15 +84,18 @@ func main() {
 	attendanceService := attendance.NewService()
 	attendanceHandler := attendance.NewHandler(attendanceService)
 
-	// 4. Rate Limiters (Written from scratch with token bucket & cleanup)
-	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5) // 5 req/min
-	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)   // 60 req/min
+	// 4. Rate Limiters (token bucket written from scratch, see middleware/ratelimit.go)
+	//    auth: 5 requests/min per IP (slows down password guessing & fake signups)
+	//    api:  60 requests/min per IP (protects the server from request floods)
+	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
+	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
 
 	// 5. Setup Chi Router & Global Middlewares
 	r := chi.NewRouter()
 
 	r.Use(chiMiddleware.RequestID)
-	r.Use(chiMiddleware.RealIP)
+	// NOTE: chiMiddleware.RealIP is intentionally NOT used: it copies the client-controlled
+	// X-Forwarded-For header into RemoteAddr, which would let attackers bypass the rate limiter.
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
 	r.Use(customMiddleware.SecurityHeadersMiddleware)
@@ -136,29 +147,35 @@ func main() {
 			courseRouter.Post("/prerequisites/check", courseHandler.CheckPrerequisites)
 			courseRouter.Get("/details/{code}", courseHandler.GetCourseDetails)
 			courseRouter.Get("/assignments", courseHandler.GetAssignments)
-			courseRouter.Post("/assignments/submit", courseHandler.SubmitAssignment)
+			// Submitting work requires a logged-in student (JWT + role check)
+			courseRouter.With(requireJWT, customMiddleware.RequireRoles("student")).
+				Post("/assignments/submit", courseHandler.SubmitAssignment)
 			courseRouter.Get("/{code}", courseHandler.GetCourseByCode)
 		})
 
+		// Attendance is personal data: JWT required, and the student is read from the token
 		api.Route("/attendance", func(attRouter chi.Router) {
+			attRouter.Use(requireJWT, customMiddleware.RequireRoles("student"))
 			attRouter.Get("/", attendanceHandler.GetStudentAttendance)
 			attRouter.Get("/safebunk", attendanceHandler.AnalyzeSafeBunk)
 		})
 
-		// Auth Routes (Public login endpoints)
+		// Auth Routes
 		api.Route("/auth", func(authRouter chi.Router) {
-			if authHandler == nil {
-				authRouter.HandleFunc("/*", func(w http.ResponseWriter, r *http.Request) {
-					utils.Error(w, http.StatusServiceUnavailable, "Database is not connected. Auth unavailable.", nil)
-				})
-				return
-			}
-
+			// Public endpoints: protected by the strict auth rate limiter
 			authRouter.Group(func(public chi.Router) {
 				public.Use(customMiddleware.RateLimitMiddleware(authRateLimiter))
+				public.Post("/signup", authHandler.Signup)
 				public.Post("/login", authHandler.Login)
 				public.Post("/refresh", authHandler.Refresh)
 				public.Post("/logout", authHandler.Logout)
+			})
+
+			// Private endpoints: need "Authorization: Bearer <access_token>"
+			authRouter.Group(func(private chi.Router) {
+				private.Use(requireJWT)
+				private.Get("/me", authHandler.Me)
+				private.Post("/change-password", authHandler.ChangePassword)
 			})
 		})
 	})

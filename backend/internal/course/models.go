@@ -33,15 +33,15 @@ type CurriculumAnalytics struct {
 }
 
 type PrerequisiteCheckRequest struct {
-	TargetCourse   string   `json:"targetCourse"`
+	TargetCourse  string   `json:"targetCourse"`
 	PassedCourses []string `json:"passedCourses"`
 }
 
 type PrerequisiteCheckResponse struct {
-	TargetCourse        string   `json:"targetCourse"`
-	Eligible            bool     `json:"eligible"`
+	TargetCourse         string   `json:"targetCourse"`
+	Eligible             bool     `json:"eligible"`
 	MissingPrerequisites []string `json:"missingPrerequisites"`
-	Message             string   `json:"message"`
+	Message              string   `json:"message"`
 }
 
 // Day 3 Models: Lab Assignments & Syllabus Details
@@ -64,11 +64,11 @@ type SyllabusTopic struct {
 }
 
 type CourseDetail struct {
-	Course        Course          `json:"course"`
-	TeacherEmail  string          `json:"teacherEmail"`
-	OfficeRoom    string          `json:"officeRoom"`
-	Syllabus      []SyllabusTopic `json:"syllabus"`
-	Assignments   []Assignment    `json:"assignments"`
+	Course       Course          `json:"course"`
+	TeacherEmail string          `json:"teacherEmail"`
+	OfficeRoom   string          `json:"officeRoom"`
+	Syllabus     []SyllabusTopic `json:"syllabus"`
+	Assignments  []Assignment    `json:"assignments"`
 }
 
 type AssignmentSubmitRequest struct {

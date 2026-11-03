@@ -82,11 +82,114 @@ export interface LiveCurriculumAnalytics {
   labCredits: number;
 }
 
+// ─── AUTH (JWT) ────────────────────────────────────────────────────────────────
+// Tokens are kept ONLY in memory (a JS variable), not in localStorage, so they are
+// not saved on disk and disappear when the tab is closed / refreshed.
+// The password itself is never stored anywhere in the browser.
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  role: string;
+  student?: { student_id: string; reg_no: string; full_name: string; current_semester: string };
+}
+
+interface AuthResult {
+  user: AuthUser;
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
+}
+
+let accessToken: string | null = null;
+let refreshToken: string | null = null;
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function postAuth(path: string, body: unknown): Promise<AuthUser> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/auth/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Is the Go backend running on port 8080?");
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new ApiError(res.status, json?.message || "Request failed");
+  }
+  const data = json.data as AuthResult;
+  accessToken = data.access_token;
+  refreshToken = data.refresh_token;
+  return data.user;
+}
+
+export function loginRequest(login: string, password: string): Promise<AuthUser> {
+  return postAuth("login", { login, password });
+}
+
+export function signupRequest(input: {
+  reg_no: string;
+  full_name: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+}): Promise<AuthUser> {
+  return postAuth("signup", input);
+}
+
+export async function logoutRequest(): Promise<void> {
+  const rt = refreshToken;
+  accessToken = null;
+  refreshToken = null;
+  if (!rt) return;
+  try {
+    await fetch(`${API_BASE}/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: rt }),
+    });
+  } catch {
+    /* already logged out locally */
+  }
+}
+
+// authFetch adds "Authorization: Bearer <token>". If the 15-minute access token
+// has expired (401), it uses the refresh token once to get a new pair and retries.
+async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const withAuth = (): RequestInit => ({
+    ...init,
+    cache: "no-store",
+    headers: { ...(init.headers || {}), ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}) },
+  });
+
+  let res = await fetch(url, withAuth());
+  if (res.status === 401 && refreshToken) {
+    try {
+      await postAuth("refresh", { refresh_token: refreshToken });
+      res = await fetch(url, withAuth());
+    } catch {
+      accessToken = null;
+      refreshToken = null;
+    }
+  }
+  return res;
+}
+
 export async function checkBackendHealth(): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/health`, { cache: "no-store" });
     if (!res.ok) return false;
-    const json: ApiResponse<any> = await res.json();
+    const json: ApiResponse<unknown> = await res.json();
     return json.success === true;
   } catch {
     return false;
@@ -115,9 +218,10 @@ export async function fetchLiveCurrentClass(section: string = "B"): Promise<Live
   }
 }
 
-export async function fetchLiveAttendance(reg: string = "2023331020"): Promise<LiveAttendanceProfile | null> {
+// The backend reads the student's reg no from the JWT, so we don't send it.
+export async function fetchLiveAttendance(): Promise<LiveAttendanceProfile | null> {
   try {
-    const res = await fetch(`${API_BASE}/attendance?reg=${reg}`, { cache: "no-store" });
+    const res = await authFetch(`${API_BASE}/attendance`);
     if (!res.ok) return null;
     const json: ApiResponse<LiveAttendanceProfile> = await res.json();
     return json.data;
@@ -189,12 +293,12 @@ export async function fetchCourseDetails(code: string): Promise<CourseDetailResp
   }
 }
 
-export async function submitLabAssignment(assignmentId: string, studentReg: string, fileName: string): Promise<boolean> {
+export async function submitLabAssignment(assignmentId: string, fileName: string): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/courses/assignments/submit`, {
+    const res = await authFetch(`${API_BASE}/courses/assignments/submit`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assignmentId, studentReg, fileName }),
+      body: JSON.stringify({ assignmentId, fileName }),
     });
     return res.ok;
   } catch {

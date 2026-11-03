@@ -105,6 +105,12 @@ func (h *Handler) SubmitAssignment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// The student is taken from the verified JWT, not from the request body,
+	// so nobody can submit on behalf of another student.
+	if reg, ok := r.Context().Value("reg_no").(string); ok && reg != "" {
+		req.StudentReg = reg
+	}
+
 	resp := map[string]interface{}{
 		"assignmentId": req.AssignmentID,
 		"studentReg":   req.StudentReg,
