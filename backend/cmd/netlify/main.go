@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -30,7 +29,7 @@ func init() {
 	}
 
 	var database *db.DB
-	if os.Getenv("DB_HOST") != "" && os.Getenv("DB_HOST") != "localhost" {
+	if cfg.HasDatabase() {
 		if d, err := db.Connect(cfg); err == nil {
 			database = d
 		} else {

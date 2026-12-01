@@ -20,12 +20,13 @@ type Config struct {
 	GoogleClientID string
 
 	// Database
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	DBSSLMode  string
+	DatabaseURL string
+	DBHost      string
+	DBPort      string
+	DBUser      string
+	DBPassword  string
+	DBName      string
+	DBSSLMode   string
 
 	// JWT Security
 	JWTSecret        string
@@ -69,6 +70,7 @@ func Load() (*Config, error) {
 		AllowedOrigins:      origins,
 		DataDir:             getEnv("DATA_DIR", "data"),
 		GoogleClientID:      getEnv("GOOGLE_CLIENT_ID", ""),
+		DatabaseURL:         firstNonEmptyEnv("NETLIFY_DB_URL", "DATABASE_URL"),
 		DBHost:              getEnv("DB_HOST", "localhost"),
 		DBPort:              getEnv("DB_PORT", "5432"),
 		DBUser:              getEnv("DB_USER", "postgres"),
@@ -102,10 +104,27 @@ const (
 	defaultRefreshSecret = "sust_cse_2023_2024_secure_jwt_refresh_secret_key_67890"
 )
 
+// HasDatabase reports whether a Postgres connection string or non-default host is configured.
+func (c *Config) HasDatabase() bool {
+	return c.DatabaseURL != "" || (c.DBHost != "" && c.DBHost != "localhost")
+}
+
 // DatabaseDSN generates the PostgreSQL connection string
 func (c *Config) DatabaseDSN() string {
+	if c.DatabaseURL != "" {
+		return c.DatabaseURL
+	}
 	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=%s",
 		c.DBUser, c.DBPassword, c.DBHost, c.DBPort, c.DBName, c.DBSSLMode)
+}
+
+func firstNonEmptyEnv(keys ...string) string {
+	for _, k := range keys {
+		if val, ok := os.LookupEnv(k); ok && strings.TrimSpace(val) != "" {
+			return strings.TrimSpace(val)
+		}
+	}
+	return ""
 }
 
 func getEnv(key, defaultVal string) string {

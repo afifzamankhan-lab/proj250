@@ -30,9 +30,14 @@ func Connect(cfg *config.Config) (*DB, error) {
 		return nil, fmt.Errorf("unable to parse database config: %w", err)
 	}
 
-	// Optimize connection pooling for university load
-	poolConfig.MaxConns = 25
-	poolConfig.MinConns = 5
+	// Optimize connection pooling (serverless-friendly when DatabaseURL is used)
+	if cfg.DatabaseURL != "" {
+		poolConfig.MaxConns = 5
+		poolConfig.MinConns = 0
+	} else {
+		poolConfig.MaxConns = 25
+		poolConfig.MinConns = 5
+	}
 	poolConfig.MaxConnLifetime = 1 * time.Hour
 	poolConfig.MaxConnIdleTime = 15 * time.Minute
 

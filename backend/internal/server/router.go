@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -29,7 +30,12 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	// in-memory store (falling back to /tmp if the working dir is read-only).
 	var authStore auth.Store
 	if database != nil {
-		authStore = auth.NewPostgresStore(database)
+		pgStore := auth.NewPostgresStore(database)
+		// Ensure demo accounts across batches 21-25 exist on first production deploy
+		if _, err := pgStore.FindByLogin(context.Background(), "2023331020"); errors.Is(err, auth.ErrUserNotFound) {
+			auth.SeedDemoStudents(context.Background(), pgStore)
+		}
+		authStore = pgStore
 	} else {
 		dataDir := cfg.DataDir
 		if err := os.MkdirAll(dataDir, 0o755); err != nil {
