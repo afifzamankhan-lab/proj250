@@ -1,14 +1,22 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   base = "frontend"
-  command = "npm run build"
+  command = "bash ../scripts/netlify-build.sh"
   publish = ".next"
+
+[functions]
+  directory = "netlify/functions"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
 
+[[redirects]]
+  from = "/api/v1/*"
+  to = "/.netlify/functions/api/api/v1/:splat"
+  status = 200
+  force = true
+
 [build.environment]
   NODE_VERSION = "22"
-
-# Note: Set NEXT_PUBLIC_API_URL in Netlify Site Settings -> Environment variables
-# to your deployed Go backend URL (e.g. https://sust-cse-api.onrender.com/api/v1)
-# and set NEXT_PUBLIC_GOOGLE_CLIENT_ID if using Google OAuth 2.0.
+  GOTOOLCHAIN = "auto"

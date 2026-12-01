@@ -50,8 +50,12 @@ Thumbs.db
 *.swp
 *.swo
 
-# Local runtime data (persisted user hashes)
+# Local runtime data & Netlify build state
 backend/data/
+.netlify/
+frontend/.netlify/
+frontend/netlify/functions/
+netlify/functions/api
 
 # Usama's offline packages
 usama_backup/

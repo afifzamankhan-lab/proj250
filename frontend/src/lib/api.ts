@@ -1,7 +1,11 @@
 // SUST CSE Portal - API Client (Afif Zaman Khan - Day 2 Integration)
 // High-performance, fault-tolerant fetch wrapper for Go backend (Port 8080)
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" && window.location.hostname !== "localhost"
+    ? "/api/v1"
+    : "http://localhost:8080/api/v1");
 
 export interface ApiResponse<T> {
   success: boolean;
