@@ -10,8 +10,13 @@ import {
   submitLabAssignment,
   loginRequest,
   signupRequest,
+  fetchGoogleConfig,
+  googleLoginRequest,
+  updateProfileRequest,
+  fetchStudentsDirectory,
   logoutRequest,
   AuthUser,
+  GoogleConfigResponse,
   LiveCurrentClass,
   LiveAttendanceProfile,
   LiveRoomConflict,
@@ -30,9 +35,16 @@ interface User {
   role: string;
   email: string;
   semester: number;
+  currentSemester: string;
   cgpa: number | null;
   batch: string;
+  batchLabel: string;
+  session: string;
+  section: string;
   department: string;
+  hallName: string;
+  phone: string;
+  authProvider: string;
 }
 
 interface WeekSlot {
@@ -81,25 +93,52 @@ interface SemesterInfo {
 // with plain-text passwords was shipped inside the JS bundle (visible in DevTools →
 // Sources). Now the Go backend checks the password (bcrypt) and returns a JWT.
 
-// Display-only CGPA for the two seeded demo accounts (not sensitive data).
-const DEMO_CGPA: Record<string, number> = { "2023331020": 3.72, "2023331088": 3.65 };
+// Display-only CGPA for seeded accounts (never sensitive data).
+const DEMO_CGPA: Record<string, number> = {
+  "2021331020": 3.81,
+  "2022331020": 3.76,
+  "2023331020": 3.72,
+  "2023331088": 3.65,
+  "2024331020": 3.74,
+};
+
+const REG_PATTERN = /^(2021|2022|2023|2024|2025)331\d{3}$/; // same rule as Go backend (auth/validation.go)
+
+function getBatchMeta(reg: string) {
+  const year = reg.slice(0, 4);
+  const map: Record<string, { batchLabel: string; session: string; semester: number; currentSemester: string }> = {
+    "2021": { batchLabel: "CSE 21", session: "2021–2022", semester: 8, currentSemester: "8th Semester (4/2)" },
+    "2022": { batchLabel: "CSE 22", session: "2022–2023", semester: 6, currentSemester: "6th Semester (3/2)" },
+    "2023": { batchLabel: "CSE 23", session: "2023–2024", semester: 4, currentSemester: "4th Semester (2/2)" },
+    "2024": { batchLabel: "CSE 24", session: "2024–2025", semester: 2, currentSemester: "2nd Semester (1/2)" },
+    "2025": { batchLabel: "CSE 25", session: "2025–2026", semester: 1, currentSemester: "1st Semester (1/1)" },
+  };
+  return map[year] ?? { batchLabel: "CSE 23", session: "2023–2024", semester: 4, currentSemester: "4th Semester (2/2)" };
+}
 
 function toUiUser(u: AuthUser): User {
-  const reg = u.student?.reg_no ?? "";
+  const st = u.student;
+  const reg = st?.reg_no ?? "";
+  const fallback = getBatchMeta(reg);
   return {
     id: u.id,
-    name: u.student?.full_name ?? u.email,
+    name: st?.full_name ?? u.email,
     registration: reg,
     role: u.role,
     email: u.email,
-    semester: 4,
+    semester: st?.semester_number ?? fallback.semester,
+    currentSemester: st?.current_semester || fallback.currentSemester,
     cgpa: DEMO_CGPA[reg] ?? null,
-    batch: "2023–2024",
-    department: "Computer Science & Engineering",
+    batch: st?.batch ?? (reg.slice(0, 4) || "2023"),
+    batchLabel: st?.batch_label ?? fallback.batchLabel,
+    session: st?.session ?? fallback.session,
+    section: st?.section ?? getSectionByReg(reg),
+    department: st?.department ?? "Computer Science & Engineering",
+    hallName: st?.hall_name ?? "Shah Paran Hall",
+    phone: st?.phone ?? "",
+    authProvider: st?.auth_provider ?? "local",
   };
 }
-
-const REG_PATTERN = /^2023331\d{3}$/; // same rule as the Go backend (auth/validation.go)
 
 // 4th Semester (Current 2nd Year, 2nd Semester) Active 10 Courses with Timetable
 // 4th Semester (Current 2nd Year, 2nd Semester - 2/2 Session 2023–24) Official Enrolled Courses
@@ -639,7 +678,7 @@ function LandingPage({
               fontWeight: 500,
             }}
           >
-            Department of Computer Science &amp; Engineering · Shahjalal University of Science &amp; Technology
+            Department of Computer Science &amp; Engineering · Shahjalal University of Science &amp; Technology · Running Batches 21–25
           </p>
 
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
@@ -732,6 +771,109 @@ function AuthPage({
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
 
+  // Google OAuth state (live Google Identity Services OR local dev sandbox + 1-time reg linking)
+  const [googleCfg, setGoogleCfg] = useState<GoogleConfigResponse | null>(null);
+  const [googleBoxOpen, setGoogleBoxOpen] = useState(false);
+  const [googleDemoEmail, setGoogleDemoEmail] = useState("");
+  const [googleDemoName, setGoogleDemoName] = useState("");
+  const [googlePending, setGooglePending] = useState<{
+    pendingToken: string;
+    email: string;
+    name: string;
+    regNo: string;
+  } | null>(null);
+  const gsiContainerRef = React.useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchGoogleConfig().then(cfg => {
+      if (active) setGoogleCfg(cfg);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleGoogleResponse = useCallback(
+    async (payload: {
+      id_token?: string;
+      pending_token?: string;
+      reg_no?: string;
+      demo_email?: string;
+      demo_name?: string;
+    }) => {
+      setError("");
+      setLoading(true);
+      try {
+        const res = await googleLoginRequest(payload);
+        if (res.needs_registration_number && res.pending_token) {
+          setGooglePending({
+            pendingToken: res.pending_token,
+            email: res.google_email || "",
+            name: res.google_name || "",
+            regNo: "",
+          });
+          setGoogleBoxOpen(false);
+          return;
+        }
+        if (res.user) {
+          onSuccess(toUiUser(res.user));
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Google Sign-In failed.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [onSuccess]
+  );
+
+  // Render official Google Sign-In button when GOOGLE_CLIENT_ID is configured
+  useEffect(() => {
+    if (!googleCfg?.enabled || !googleCfg.client_id || !gsiContainerRef.current) return;
+    const renderGSI = () => {
+      const g = (window as unknown as {
+        google?: {
+          accounts?: {
+            id?: {
+              initialize: (opts: unknown) => void;
+              renderButton: (el: HTMLElement, opts: unknown) => void;
+            };
+          };
+        };
+      }).google;
+      if (!g?.accounts?.id || !gsiContainerRef.current) return;
+      g.accounts.id.initialize({
+        client_id: googleCfg.client_id,
+        callback: (resp: { credential?: string }) => {
+          if (resp.credential) {
+            void handleGoogleResponse({ id_token: resp.credential });
+          }
+        },
+      });
+      gsiContainerRef.current.innerHTML = "";
+      g.accounts.id.renderButton(gsiContainerRef.current, {
+        theme: "outline",
+        size: "large",
+        width: 360,
+        text: "continue_with",
+      });
+    };
+
+    const existing = document.getElementById("google-gsi-script");
+    if (existing) {
+      renderGSI();
+      return;
+    }
+    const script = document.createElement("script");
+    script.id = "google-gsi-script";
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = renderGSI;
+    document.head.appendChild(script);
+  }, [googleCfg, handleGoogleResponse]);
+
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm(f => ({ ...f, [k]: e.target.value }));
     setError("");
@@ -750,7 +892,7 @@ function AuthPage({
         return;
       }
       if (!REG_PATTERN.test(reg)) {
-        setError("Only CSE 2023 batch students can register (registration number 2023331XXX).");
+        setError("Registration number must be an active SUST CSE batch (2021331XXX to 2025331XXX).");
         return;
       }
       if (form.password !== form.confirm) {
@@ -758,7 +900,7 @@ function AuthPage({
         return;
       }
     } else if (!reg || !form.password) {
-      setError("Enter your registration number and password.");
+      setError("Enter your registration number or email, and password.");
       return;
     }
 
@@ -783,6 +925,36 @@ function AuthPage({
     }
   };
 
+  const submitGoogleLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!googlePending) return;
+    const reg = googlePending.regNo.trim();
+    if (!REG_PATTERN.test(reg)) {
+      setError("Enter a valid SUST CSE batch registration number (2021331XXX – 2025331XXX).");
+      return;
+    }
+    await handleGoogleResponse({
+      pending_token: googlePending.pendingToken,
+      reg_no: reg,
+    });
+  };
+
+  const submitSandboxGoogle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!googleDemoEmail.trim().includes("@")) {
+      setError("Enter a valid Google email address.");
+      return;
+    }
+    await handleGoogleResponse({
+      demo_email: googleDemoEmail.trim(),
+      demo_name: googleDemoName.trim() || googleDemoEmail.split("@")[0],
+    });
+  };
+
+  const parsedSignupMeta = REG_PATTERN.test(form.registration.trim())
+    ? getBatchMeta(form.registration.trim())
+    : null;
+
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "18px 24px" }}>
@@ -794,10 +966,10 @@ function AuthPage({
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
         <div style={{
           background: "#ffffff", border: "2px solid #cbd5e1", borderRadius: 20,
-          padding: "36px 36px", width: "100%", maxWidth: 440,
+          padding: "32px 32px", width: "100%", maxWidth: 460,
           boxShadow: "0 10px 30px rgba(15,23,42,0.1)"
         }}>
-          <div style={{ textAlign: "center", marginBottom: 20 }}>
+          <div style={{ textAlign: "center", marginBottom: 18 }}>
             <div style={{
               width: 52, height: 52, borderRadius: 14, background: "#1a5fb4",
               display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff",
@@ -806,67 +978,62 @@ function AuthPage({
               <IconGrad />
             </div>
             <h2 style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 4 }}>
-              {mode === "login" ? "Student Sign In" : "Student Registration"}
+              {googlePending
+                ? "Link Your SUST CSE Roll"
+                : mode === "login"
+                  ? "Student Sign In"
+                  : "Student Registration"}
             </h2>
             <p style={{ color: "#475569", fontSize: 13, fontWeight: 500 }}>
-              SUST CSE Batch 2023–2024 Academic Portal
+              SUST CSE Running Batches (21, 22, 23, 24, 25) Portal
             </p>
           </div>
 
-          {/* Segmented Tab Switcher (Sign In vs Sign Up) */}
-          <div style={{
-            display: "flex",
-            background: "#f1f5f9",
-            borderRadius: 12,
-            padding: 4,
-            marginBottom: 18,
-            border: "1.5px solid #cbd5e1",
-          }}>
-            <button
-              id="auth-tab-signin"
-              type="button"
-              onClick={() => {
-                if (mode !== "login") onSwitch();
-              }}
-              style={{
-                flex: 1,
-                padding: "10px 14px",
-                borderRadius: 9,
-                fontWeight: 800,
-                fontSize: 13,
-                border: "none",
-                cursor: "pointer",
-                background: mode === "login" ? "#ffffff" : "transparent",
-                color: mode === "login" ? "#1a5fb4" : "#64748b",
-                boxShadow: mode === "login" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              🔑 Sign In
-            </button>
-            <button
-              id="auth-tab-signup"
-              type="button"
-              onClick={() => {
-                if (mode !== "signup") onSwitch();
-              }}
-              style={{
-                flex: 1,
-                padding: "10px 14px",
-                borderRadius: 9,
-                fontWeight: 800,
-                fontSize: 13,
-                border: "none",
-                cursor: "pointer",
-                background: mode === "signup" ? "#ffffff" : "transparent",
-                color: mode === "signup" ? "#1a5fb4" : "#64748b",
-                boxShadow: mode === "signup" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              📝 Student Sign Up
-            </button>
-          </div>
+          {!googlePending && (
+            <div style={{
+              display: "flex",
+              background: "#f1f5f9",
+              borderRadius: 12,
+              padding: 4,
+              marginBottom: 16,
+              border: "1.5px solid #cbd5e1",
+            }}>
+              <button
+                id="auth-tab-signin"
+                type="button"
+                onClick={() => {
+                  if (mode !== "login") onSwitch();
+                }}
+                style={{
+                  flex: 1, padding: "10px 14px", borderRadius: 9, fontWeight: 800, fontSize: 13,
+                  border: "none", cursor: "pointer",
+                  background: mode === "login" ? "#ffffff" : "transparent",
+                  color: mode === "login" ? "#1a5fb4" : "#64748b",
+                  boxShadow: mode === "login" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                🔑 Sign In
+              </button>
+              <button
+                id="auth-tab-signup"
+                type="button"
+                onClick={() => {
+                  if (mode !== "signup") onSwitch();
+                }}
+                style={{
+                  flex: 1, padding: "10px 14px", borderRadius: 9, fontWeight: 800, fontSize: 13,
+                  border: "none", cursor: "pointer",
+                  background: mode === "signup" ? "#ffffff" : "transparent",
+                  color: mode === "signup" ? "#1a5fb4" : "#64748b",
+                  boxShadow: mode === "signup" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                📝 Student Sign Up
+              </button>
+            </div>
+          )}
 
           {/* Active Security Callout */}
           <div style={{
@@ -874,18 +1041,18 @@ function AuthPage({
             border: "1px solid #bfdbfe",
             borderRadius: 10,
             padding: "10px 12px",
-            marginBottom: 18,
+            marginBottom: 16,
             fontSize: 12,
             color: "#1e40af",
             lineHeight: 1.5,
             textAlign: "left",
           }}>
             <div style={{ fontWeight: 800, marginBottom: 2 }}>
-              🛡️ SUST CSE Batch 2023 Active Security:
+              🛡️ Go Security Active (Batches 21–25):
             </div>
-            <div>• <b>Batch Verification:</b> Only <code>2023331XXX</code> rolls can register</div>
-            <div>• <b>Go Token-Bucket Rate Limiter:</b> 5 req/min on Auth to block brute force</div>
-            <div>• <b>Dual JWT &amp; Bcrypt:</b> Zero passwords exposed in API responses</div>
+            <div>• <b>Running Batches:</b> <code>2021331</code> – <code>2025331</code> verified by Go regex</div>
+            <div>• <b>Go Token-Bucket Limiter:</b> 5 req/min on Auth to block brute force</div>
+            <div>• <b>JWT + Bcrypt + Google OAuth:</b> Zero passwords in API responses</div>
           </div>
 
           {error && (
@@ -894,7 +1061,7 @@ function AuthPage({
               border: `1.5px solid ${error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#f59e0b" : "#fecaca"}`,
               borderRadius: 10,
               padding: "12px 14px",
-              marginBottom: 18,
+              marginBottom: 16,
               fontSize: 13,
               color: error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#92400e" : "#b91c1c",
               fontWeight: 600,
@@ -914,119 +1081,263 @@ function AuthPage({
             </div>
           )}
 
-          <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            {mode === "signup" && (
-              <div>
-                <label className="input-label">Full Name</label>
-                <input id="f-name" className="input-field" placeholder="e.g. Afif Zaman Khan" value={form.name} onChange={set("name")} />
+          {/* First-time Google User: Link SUST CSE Reg No */}
+          {googlePending ? (
+            <form onSubmit={submitGoogleLink} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{
+                background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10,
+                padding: "12px 14px", fontSize: 13, color: "#166534", fontWeight: 600,
+              }}>
+                ✓ Google account verified: <b>{googlePending.name}</b> ({googlePending.email})
               </div>
-            )}
+              <div>
+                <label className="input-label">Enter Your SUST CSE Registration Number</label>
+                <input
+                  id="google-reg-input"
+                  className="input-field"
+                  placeholder="e.g. 2021331020 or 2023331045"
+                  value={googlePending.regNo}
+                  onChange={e => {
+                    setError("");
+                    setGooglePending(p => (p ? { ...p, regNo: e.target.value } : null));
+                  }}
+                />
+                <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
+                  Required once to auto-assign your Batch (21–25) &amp; Section (A/B).
+                </span>
+              </div>
+              <button type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%" }}>
+                {loading ? "Linking Profile..." : "Complete Google Sign-In →"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setGooglePending(null)}
+                style={{ width: "100%", fontSize: 13 }}
+              >
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <>
+              <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {mode === "signup" && (
+                  <div>
+                    <label className="input-label">Full Name</label>
+                    <input id="f-name" className="input-field" placeholder="e.g. Afif Zaman Khan" value={form.name} onChange={set("name")} />
+                  </div>
+                )}
 
-            <div>
-              <label className="input-label">Registration Number</label>
-              <input id="f-reg" className="input-field" placeholder="e.g. 2023331020" value={form.registration} onChange={set("registration")} />
-              {mode === "signup" && (
-                <div style={{ fontSize: 12, marginTop: 4 }}>
-                  {form.registration.trim().length >= 7 && (
-                    REG_PATTERN.test(form.registration.trim()) ? (
-                      <span style={{ color: "#166534", fontWeight: 700 }}>
-                        ✓ Valid 2023 Batch Roll → Auto-assigned Section {Number(form.registration.trim().slice(-2)) % 2 === 0 ? "B" : "A"}
-                      </span>
-                    ) : (
-                      <span style={{ color: "#b91c1c", fontWeight: 700 }}>
-                        ✗ Must start with 2023331 (10 digits total, e.g. 2023331020)
-                      </span>
-                    )
+                <div>
+                  <label className="input-label">
+                    {mode === "login" ? "Registration Number or Email" : "Registration Number (Batches 21–25)"}
+                  </label>
+                  <input
+                    id="f-reg"
+                    className="input-field"
+                    placeholder={mode === "login" ? "e.g. 2023331020 or email" : "e.g. 2021331020 / 2023331045"}
+                    value={form.registration}
+                    onChange={set("registration")}
+                  />
+                  {mode === "signup" && (
+                    <div style={{ fontSize: 12, marginTop: 4 }}>
+                      {form.registration.trim().length >= 7 ? (
+                        parsedSignupMeta ? (
+                          <span style={{ color: "#166534", fontWeight: 700 }}>
+                            ✓ {parsedSignupMeta.batchLabel} ({parsedSignupMeta.session}) · Section {getSectionByReg(form.registration.trim())}
+                          </span>
+                        ) : (
+                          <span style={{ color: "#b91c1c", fontWeight: 700 }}>
+                            ✗ Must be an active batch: 2021331XXX – 2025331XXX (10 digits)
+                          </span>
+                        )
+                      ) : (
+                        <span style={{ color: "#64748b" }}>
+                          Active SUST CSE Batches: 2021, 2022, 2023, 2024, 2025 (`YYYY331XXX`).
+                        </span>
+                      )}
+                    </div>
                   )}
-                  {form.registration.trim().length < 7 && (
-                    <span style={{ color: "#64748b" }}>
-                      Only CSE 2023 batch (2023331XXX, 10 digits) can register.
+                </div>
+
+                {mode === "signup" && (
+                  <div>
+                    <label className="input-label">Student Email</label>
+                    <input id="f-email" className="input-field" type="email" placeholder="e.g. student@student.sust.edu" value={form.email} onChange={set("email")} />
+                  </div>
+                )}
+
+                <div>
+                  <label className="input-label">Password</label>
+                  <div style={{ position: "relative" }}>
+                    <input
+                      id="f-pass"
+                      className="input-field"
+                      type={showPass ? "text" : "password"}
+                      placeholder="Password"
+                      value={form.password}
+                      onChange={set("password")}
+                      style={{ paddingRight: 56 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPass(v => !v)}
+                      style={{
+                        position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
+                        background: "none", border: "none", cursor: "pointer", color: "#475569",
+                        fontSize: 12, fontWeight: 700
+                      }}
+                    >
+                      {showPass ? "HIDE" : "SHOW"}
+                    </button>
+                  </div>
+                  {mode === "signup" && (
+                    <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
+                      At least 8 characters, with a letter and a digit.
                     </span>
                   )}
                 </div>
-              )}
-            </div>
 
-            {mode === "signup" && (
-              <div>
-                <label className="input-label">Student Email</label>
-                <input id="f-email" className="input-field" type="email" placeholder="e.g. afif@student.sust.edu" value={form.email} onChange={set("email")} />
+                {mode === "signup" && (
+                  <div>
+                    <label className="input-label">Confirm Password</label>
+                    <input id="f-confirm" className="input-field" type="password" placeholder="Repeat password" value={form.confirm} onChange={set("confirm")} />
+                  </div>
+                )}
+
+                <button id="auth-submit-btn" type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: 4 }}>
+                  {loading ? (mode === "login" ? "Verifying Credentials..." : "Creating Account...") : mode === "login" ? "Sign In →" : "Create Student Account →"}
+                </button>
+              </form>
+
+              {/* Divider + Google Sign-In */}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "16px 0" }}>
+                <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>or continue with Google</span>
+                <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
               </div>
-            )}
 
-            <div>
-              <label className="input-label">Password</label>
-              <div style={{ position: "relative" }}>
-                <input
-                  id="f-pass"
-                  className="input-field"
-                  type={showPass ? "text" : "password"}
-                  placeholder="Password"
-                  value={form.password}
-                  onChange={set("password")}
-                  style={{ paddingRight: 56 }}
-                />
+              {googleCfg?.enabled && googleCfg.client_id ? (
+                <div ref={gsiContainerRef} style={{ display: "flex", justifyContent: "center" }} />
+              ) : (
+                <div>
+                  <button
+                    id="google-signin-btn"
+                    type="button"
+                    onClick={() => {
+                      setError("");
+                      setGoogleBoxOpen(v => !v);
+                    }}
+                    className="btn btn-secondary"
+                    style={{ width: "100%", padding: "11px 16px", fontSize: 14, fontWeight: 700, gap: 10 }}
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                      <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                    </svg>
+                    <span>Continue with Google Account</span>
+                  </button>
+
+                  {googleBoxOpen && (
+                    <form
+                      onSubmit={submitSandboxGoogle}
+                      style={{
+                        marginTop: 12,
+                        padding: 14,
+                        background: "#f8fafc",
+                        border: "1.5px solid #cbd5e1",
+                        borderRadius: 12,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 10,
+                      }}
+                    >
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#1e40af" }}>
+                        Google OAuth Local Sandbox (Set <code>GOOGLE_CLIENT_ID</code> in .env for live Google popup)
+                      </div>
+                      <input
+                        id="google-demo-email"
+                        className="input-field"
+                        type="email"
+                        placeholder="Google email (e.g. yourname@gmail.com)"
+                        value={googleDemoEmail}
+                        onChange={e => setGoogleDemoEmail(e.target.value)}
+                      />
+                      <input
+                        id="google-demo-name"
+                        className="input-field"
+                        placeholder="Google full name (e.g. Tahmid Hasan)"
+                        value={googleDemoName}
+                        onChange={e => setGoogleDemoName(e.target.value)}
+                      />
+                      <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: "100%", padding: "10px 14px" }}>
+                        {loading ? "Verifying Google..." : "Sign In with Google →"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {mode === "login" && (
+                <div style={{
+                  marginTop: 14,
+                  padding: "10px 12px",
+                  background: "#f8fafc",
+                  border: "1px dashed #cbd5e1",
+                  borderRadius: 10,
+                  fontSize: 11.5,
+                  color: "#475569",
+                  lineHeight: 1.5,
+                }}>
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                    💡 Quick Test Rolls (Batches 21–25 · Password: <code>Password@123</code>):
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {["2021331020", "2022331020", "2023331020", "2023331088", "2024331020", "2025331020"].map(r => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          setForm(f => ({ ...f, registration: r }));
+                          setError("");
+                        }}
+                        style={{
+                          padding: "2px 8px",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          borderRadius: 6,
+                          border: "1px solid #cbd5e1",
+                          background: form.registration === r ? "#eff6ff" : "#ffffff",
+                          color: "#1a5fb4",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ textAlign: "center", marginTop: 16 }}>
+                <span style={{ fontSize: 13, color: "#475569" }}>
+                  {mode === "login" ? "New student without an account?" : "Already registered?"}
+                </span>{" "}
                 <button
-                  type="button"
-                  onClick={() => setShowPass(v => !v)}
+                  id="auth-switch-btn"
+                  onClick={onSwitch}
                   style={{
-                    position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
-                    background: "none", border: "none", cursor: "pointer", color: "#475569",
-                    fontSize: 12, fontWeight: 700
+                    background: "none", border: "none", color: "#1a5fb4",
+                    fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "underline"
                   }}
                 >
-                  {showPass ? "HIDE" : "SHOW"}
+                  {mode === "login" ? "Register here" : "Sign in here"}
                 </button>
               </div>
-              {mode === "signup" && (
-                <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
-                  At least 8 characters, with a letter and a digit.
-                </span>
-              )}
-            </div>
-
-            {mode === "signup" && (
-              <div>
-                <label className="input-label">Confirm Password</label>
-                <input id="f-confirm" className="input-field" type="password" placeholder="Repeat password" value={form.confirm} onChange={set("confirm")} />
-              </div>
-            )}
-
-            <button id="auth-submit-btn" type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: 8 }}>
-              {loading ? (mode === "login" ? "Verifying Credentials..." : "Creating Account...") : mode === "login" ? "Sign In →" : "Create Student Account →"}
-            </button>
-          </form>
-
-          {mode === "login" && (
-            <div style={{
-              marginTop: 16,
-              padding: "10px 12px",
-              background: "#f8fafc",
-              border: "1px dashed #cbd5e1",
-              borderRadius: 10,
-              fontSize: 12,
-              color: "#64748b",
-              lineHeight: 1.4,
-            }}>
-              💡 <b>Tip:</b> Any 2023 batch student can click <b>Student Sign Up</b> above to register, or test with demo accounts: <code>2023331020</code> / <code>2023331088</code> (Password: <code>Password@123</code>).
-            </div>
+            </>
           )}
-
-          <div style={{ textAlign: "center", marginTop: 18 }}>
-            <span style={{ fontSize: 13, color: "#475569" }}>
-              {mode === "login" ? "New student without an account?" : "Already registered?"}
-            </span>{" "}
-            <button
-              id="auth-switch-btn"
-              onClick={onSwitch}
-              style={{
-                background: "none", border: "none", color: "#1a5fb4",
-                fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "underline"
-              }}
-            >
-              {mode === "login" ? "Register here" : "Sign in here"}
-            </button>
-          </div>
         </div>
       </div>
     </div>
@@ -1038,10 +1349,12 @@ function AuthPage({
 function SemesterSelectPage({
   user,
   onSelectSemester,
+  onOpenProfile,
   onLogout,
 }: {
   user: User;
   onSelectSemester: (semNumber: number) => void;
+  onOpenProfile: () => void;
   onLogout: () => void;
 }) {
   return (
@@ -1058,15 +1371,23 @@ function SemesterSelectPage({
           </div>
           <div>
             <div style={{ fontWeight: 800, fontSize: 15, color: "#0f172a" }}>SUST CSE Academic Portal</div>
-            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>Batch 2023–2024 · Sylhet</div>
+            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>{user.batchLabel} · Session {user.session} · Sylhet</div>
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontWeight: 700, fontSize: 14, color: "#0f172a" }}>{user.name}</div>
-            <div style={{ fontSize: 12, color: "#475569" }}>Reg: {user.registration}</div>
+            <div style={{ fontSize: 12, color: "#475569" }}>Reg: {user.registration} · Sec {user.section}</div>
           </div>
+          <button
+            id="sem-profile-btn"
+            onClick={onOpenProfile}
+            className="btn btn-secondary"
+            style={{ padding: "8px 12px", gap: 6, fontSize: 13, fontWeight: 700 }}
+          >
+            <IconUser /> My Profile
+          </button>
           <button id="sem-logout-btn" onClick={onLogout} className="btn btn-ghost" style={{ padding: "8px 12px", gap: 6, fontSize: 13, fontWeight: 700 }}>
             <IconLogout /> Logout
           </button>
@@ -1090,14 +1411,16 @@ function SemesterSelectPage({
             }}>
               <span>👤 STUDENT VERIFIED</span>
               <span>·</span>
-              <span>CSE BATCH 2023</span>
+              <span>{user.batchLabel} ({user.session})</span>
+              <span>·</span>
+              <span>SECTION {user.section}</span>
             </div>
             <h1 style={{ fontSize: 26, fontWeight: 900, color: "#0f172a", letterSpacing: "-0.02em", marginBottom: 6 }}>
               Welcome back, {user.name}!
             </h1>
             <p style={{ fontSize: 15, color: "#334155", fontWeight: 500, maxWidth: 680 }}>
-              Select a semester below to view its specific courses, timetable, and academic records.
-              Select <strong>4th Semester</strong> for the live class routine and current schedules.
+              Your active level is <strong>{user.currentSemester}</strong> ({user.authProvider === "google" ? "Signed in via Google" : "JWT Authenticated"}).
+              Select a semester below to explore courses, timetable, or view your profile.
             </p>
           </div>
           <div style={{
@@ -1106,7 +1429,7 @@ function SemesterSelectPage({
           }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#475569", textTransform: "uppercase" }}>Cumulative CGPA</div>
             <div style={{ fontSize: 26, fontWeight: 900, color: "#1a5fb4" }}>{user.cgpa ?? "—"}</div>
-            <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Up to 3rd Sem</div>
+            <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>{user.currentSemester}</div>
           </div>
         </div>
 
@@ -1234,16 +1557,67 @@ function SemesterSelectPage({
 function Dashboard({
   user,
   selectedSemester,
+  initialTab,
+  onUpdateUser,
   onChangeSemester,
   onLogout,
 }: {
   user: User;
   selectedSemester: number;
+  initialTab?: DashTab;
+  onUpdateUser: (u: User) => void;
   onChangeSemester: () => void;
   onLogout: () => void;
 }) {
   const is4thSem = selectedSemester === 4;
-  const [tab, setTab] = useState<DashTab>(is4thSem ? "schedule" : "courses");
+  const [tab, setTab] = useState<DashTab>(initialTab || (is4thSem ? "schedule" : "courses"));
+
+  // Student Profile Editing & Batch 21-25 Directory State
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    full_name: user.name,
+    phone: user.phone || "",
+    hall_name: user.hallName || "Shah Paran Hall",
+  });
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileMsg, setProfileMsg] = useState("");
+  const [directory, setDirectory] = useState<AuthUser[]>([]);
+  const [batchFilter, setBatchFilter] = useState<string>("");
+
+  useEffect(() => {
+    setProfileForm({
+      full_name: user.name,
+      phone: user.phone || "",
+      hall_name: user.hallName || "Shah Paran Hall",
+    });
+  }, [user.name, user.phone, user.hallName]);
+
+  useEffect(() => {
+    if (tab !== "profile") return;
+    let active = true;
+    fetchStudentsDirectory(batchFilter || undefined).then(list => {
+      if (active) setDirectory(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [tab, batchFilter, user.name]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileSaving(true);
+    setProfileMsg("");
+    try {
+      const updatedAuth = await updateProfileRequest(profileForm);
+      onUpdateUser(toUiUser(updatedAuth));
+      setEditingProfile(false);
+      setProfileMsg("Profile saved securely on Go backend!");
+    } catch (err) {
+      setProfileMsg(err instanceof Error ? err.message : "Could not update profile.");
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calOffset, setCalOffset] = useState(0);
@@ -1382,7 +1756,7 @@ function Dashboard({
               SUST CSE Student Portal
             </div>
             <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
-              Batch 2023–2024 · 2/2 Semester (Spring 2024)
+              {user.batchLabel} ({user.session}) · {user.currentSemester}
             </div>
           </div>
         </div>
@@ -2247,22 +2621,90 @@ function Dashboard({
 
           {/* TAB 4: PROFILE */}
           {tab === "profile" && (
-            <div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div style={{
                 background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 14,
-                padding: "18px 22px", marginBottom: 16, boxShadow: "0 2px 6px rgba(15,23,42,0.06)"
+                padding: "18px 22px", boxShadow: "0 2px 6px rgba(15,23,42,0.06)",
+                display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12,
               }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                  <span style={{ color: "#1a5fb4" }}><IconUser /></span>
-                  <h2 style={{ fontWeight: 800, fontSize: 20, color: "#0f172a" }}>Student Profile</h2>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+                    <span style={{ color: "#1a5fb4" }}><IconUser /></span>
+                    <h2 style={{ fontWeight: 800, fontSize: 20, color: "#0f172a" }}>My Student Profile</h2>
+                  </div>
+                  <p style={{ color: "#475569", fontSize: 14, fontWeight: 500 }}>
+                    Authenticated via {user.authProvider === "google" ? "Google OAuth 2.0 + JWT" : "Bcrypt + Dual JWT"} · Batch {user.batch}
+                  </p>
                 </div>
-                <p style={{ color: "#475569", fontSize: 14, fontWeight: 500 }}>
-                  Personal and University Academic Information
-                </p>
+                <button
+                  id="edit-profile-btn"
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setProfileMsg("");
+                    setEditingProfile(v => !v);
+                  }}
+                >
+                  {editingProfile ? "Cancel Edit" : "✏️ Edit Profile"}
+                </button>
               </div>
 
+              {profileMsg && (
+                <div style={{
+                  background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10,
+                  padding: "10px 14px", fontSize: 13, color: "#166534", fontWeight: 700,
+                }}>
+                  ✓ {profileMsg}
+                </div>
+              )}
+
+              {editingProfile && (
+                <form
+                  onSubmit={handleSaveProfile}
+                  style={{
+                    background: "#ffffff", border: "2px solid #93c5fd", borderRadius: 14,
+                    padding: 22, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14,
+                  }}
+                >
+                  <div>
+                    <label className="input-label">Full Name</label>
+                    <input
+                      id="edit-name"
+                      className="input-field"
+                      value={profileForm.full_name}
+                      onChange={e => setProfileForm(f => ({ ...f, full_name: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="input-label">Phone Number</label>
+                    <input
+                      id="edit-phone"
+                      className="input-field"
+                      placeholder="e.g. 017XXXXXXXX"
+                      value={profileForm.phone}
+                      onChange={e => setProfileForm(f => ({ ...f, phone: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="input-label">Residential Hall</label>
+                    <input
+                      id="edit-hall"
+                      className="input-field"
+                      placeholder="e.g. Shah Paran Hall"
+                      value={profileForm.hall_name}
+                      onChange={e => setProfileForm(f => ({ ...f, hall_name: e.target.value }))}
+                    />
+                  </div>
+                  <div style={{ display: "flex", alignItems: "flex-end" }}>
+                    <button type="submit" disabled={profileSaving} className="btn btn-primary" style={{ width: "100%", padding: "12px 18px" }}>
+                      {profileSaving ? "Saving..." : "Save Profile Changes"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 14, padding: 28, boxShadow: "0 2px 6px rgba(15,23,42,0.06)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: "1.5px solid #e2e8f0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: "1.5px solid #e2e8f0", flexWrap: "wrap" }}>
                   <div style={{
                     width: 72, height: 72, borderRadius: 18, background: "#eff6ff",
                     color: "#1a5fb4", fontWeight: 900, fontSize: 32, display: "flex",
@@ -2273,34 +2715,91 @@ function Dashboard({
                   <div>
                     <h3 style={{ fontWeight: 900, fontSize: 22, color: "#0f172a", marginBottom: 4 }}>{user.name}</h3>
                     <p style={{ color: "#475569", fontSize: 14, fontWeight: 600 }}>{user.email}</p>
-                    <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                    <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
                       <span style={{ fontSize: 12, fontWeight: 800, padding: "4px 10px", borderRadius: 999, background: "#eff6ff", color: "#1a5fb4" }}>
-                        Active Undergraduate Student
+                        {user.batchLabel} ({user.session})
                       </span>
                       <span style={{ fontSize: 12, fontWeight: 800, padding: "4px 10px", borderRadius: 999, background: "#f0fdf4", color: "#166534" }}>
                         Section {autoSection} ({autoSection === "B" ? "Even Roll" : "Odd Roll"})
                       </span>
                       <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 999, background: "#f1f5f9", color: "#1e293b" }}>
-                        Batch {user.batch}
+                        {user.authProvider === "google" ? "🔵 Google Account" : "🔐 Password + JWT"}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 20 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
                   {[
                     { label: "Registration Number", val: user.registration },
                     { label: "Assigned Section", val: `Section ${autoSection} (${autoSection === "B" ? "Even Roll" : "Odd Roll"})` },
                     { label: "Academic Department", val: user.department },
-                    { label: "Current Enrolled Semester", val: "4th Semester (2/2)" },
-                    { label: "Academic Session", val: "2023–2024" },
-                    { label: "Cumulative CGPA", val: user.cgpa?.toString() ?? "Not available" },
-                    { label: "Institution", val: "Shahjalal University of Science & Technology (SUST)" },
-                    { label: "Roster Status", val: "Verified Active Student" },
+                    { label: "Current Enrolled Semester", val: user.currentSemester },
+                    { label: "Academic Session", val: user.session },
+                    { label: "Residential Hall", val: user.hallName || "Shah Paran Hall" },
+                    { label: "Contact Phone", val: user.phone || "Not set (click Edit Profile)" },
+                    { label: "Cumulative CGPA", val: user.cgpa?.toString() ?? "In Progress" },
                   ].map((item, i) => (
                     <div key={i} style={{ background: "#f8fafc", padding: "12px 16px", borderRadius: 10, border: "1px solid #e2e8f0" }}>
                       <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", marginBottom: 4, textTransform: "uppercase" }}>{item.label}</div>
                       <div style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>{item.val}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Active SUST CSE Batches (21-25) Student Directory */}
+              <div style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 14, padding: 22, boxShadow: "0 2px 6px rgba(15,23,42,0.06)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                  <div>
+                    <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a" }}>
+                      SUST CSE Active Batches Directory (21–25)
+                    </h3>
+                    <p style={{ fontSize: 12, color: "#64748b" }}>
+                      Protected by JWT Bearer token · Zero passwords exposed in JSON
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {[
+                      { label: "All", val: "" },
+                      { label: "CSE 21", val: "2021" },
+                      { label: "CSE 22", val: "2022" },
+                      { label: "CSE 23", val: "2023" },
+                      { label: "CSE 24", val: "2024" },
+                      { label: "CSE 25", val: "2025" },
+                    ].map(b => (
+                      <button
+                        key={b.label}
+                        type="button"
+                        onClick={() => setBatchFilter(b.val)}
+                        style={{
+                          padding: "5px 11px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
+                          border: "1px solid #cbd5e1",
+                          background: batchFilter === b.val ? "#1a5fb4" : "#f8fafc",
+                          color: batchFilter === b.val ? "#ffffff" : "#334155",
+                        }}
+                      >
+                        {b.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 10 }}>
+                  {directory.map(st => (
+                    <div key={st.id} style={{
+                      background: st.id === user.id ? "#eff6ff" : "#f8fafc",
+                      border: `1.5px solid ${st.id === user.id ? "#93c5fd" : "#e2e8f0"}`,
+                      borderRadius: 10, padding: "10px 14px",
+                    }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                        <span style={{ fontWeight: 800, fontSize: 13, color: "#0f172a" }}>{st.student?.full_name}</span>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: "#1a5fb4" }}>{st.student?.batch_label}</span>
+                      </div>
+                      <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+                        Roll: {st.student?.reg_no} · Sec {st.student?.section}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#64748b" }}>{st.email}</div>
                     </div>
                   ))}
                 </div>
@@ -2322,21 +2821,30 @@ export default function App() {
   const [presetReg, setPresetReg] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<number>(4);
+  const [initialTab, setInitialTab] = useState<DashTab | undefined>(undefined);
 
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
-    // User requirement: After login, go to semester selection!
+    setInitialTab(undefined);
     setView("semester-select");
   }, []);
 
   const handleSelectSemester = useCallback((semNumber: number) => {
     setSelectedSemester(semNumber);
+    setInitialTab(undefined);
+    setView("dashboard");
+  }, []);
+
+  const handleOpenProfile = useCallback(() => {
+    setSelectedSemester(4);
+    setInitialTab("profile");
     setView("dashboard");
   }, []);
 
   const handleLogout = useCallback(() => {
     void logoutRequest(); // revokes the refresh token on the server
     setUser(null);
+    setInitialTab(undefined);
     setView("landing");
   }, []);
 
@@ -2374,6 +2882,7 @@ export default function App() {
       <SemesterSelectPage
         user={user}
         onSelectSemester={handleSelectSemester}
+        onOpenProfile={handleOpenProfile}
         onLogout={handleLogout}
       />
     );
@@ -2384,6 +2893,8 @@ export default function App() {
       <Dashboard
         user={user}
         selectedSemester={selectedSemester}
+        initialTab={initialTab}
+        onUpdateUser={setUser}
         onChangeSemester={() => setView("semester-select")}
         onLogout={handleLogout}
       />

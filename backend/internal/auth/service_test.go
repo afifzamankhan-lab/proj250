@@ -31,17 +31,36 @@ func validSignup() SignupRequest {
 }
 
 func TestValidateRegNo(t *testing.T) {
-	good := []string{"2023331000", "2023331020", "2023331999"}
-	bad := []string{"", "2022331020", "2023332020", "202333102", "20233310200", "2023331abc", " 2023331020"}
+	good := []string{
+		"2021331020", "2022331015", "2023331000", "2023331020", "2024331099", "2025331001", "2025331999",
+	}
+	bad := []string{
+		"", "2020331020", "2026331020", "2023332020", "202333102", "20233310200", "2023331abc", " 2023331020",
+	}
 	for _, r := range good {
 		if ValidateRegNo(r) != nil {
-			t.Errorf("%q should be valid", r)
+			t.Errorf("%q should be valid for active SUST CSE batches 21-25", r)
 		}
 	}
 	for _, r := range bad {
 		if ValidateRegNo(r) == nil {
 			t.Errorf("%q should be rejected", r)
 		}
+	}
+}
+
+func TestParseBatchInfo(t *testing.T) {
+	b21 := ParseBatchInfo("2021331020")
+	if b21.Batch != "2021" || b21.BatchLabel != "CSE 21" || b21.SemesterNumber != 8 || b21.Section != "B" {
+		t.Fatalf("unexpected batch 21 info: %+v", b21)
+	}
+	b24 := ParseBatchInfo("2024331019")
+	if b24.Batch != "2024" || b24.BatchLabel != "CSE 24" || b24.SemesterNumber != 2 || b24.Section != "A" {
+		t.Fatalf("unexpected batch 24 info: %+v", b24)
+	}
+	b25 := ParseBatchInfo("2025331011")
+	if b25.Batch != "2025" || b25.Session != "2025–2026" || b25.SemesterNumber != 1 || b25.Section != "A" {
+		t.Fatalf("unexpected batch 25 info: %+v", b25)
 	}
 }
 
@@ -89,7 +108,8 @@ func TestSignupRejections(t *testing.T) {
 		mutate func(*SignupRequest)
 		want   error
 	}{
-		"other batch":     {func(r *SignupRequest) { r.RegNo = "2022331045" }, ErrInvalidRegNo},
+		"graduated batch": {func(r *SignupRequest) { r.RegNo = "2020331045" }, ErrInvalidRegNo},
+		"future batch":    {func(r *SignupRequest) { r.RegNo = "2026331045" }, ErrInvalidRegNo},
 		"other dept":      {func(r *SignupRequest) { r.RegNo = "2023332045" }, ErrInvalidRegNo},
 		"weak password":   {func(r *SignupRequest) { r.Password, r.ConfirmPassword = "password", "password" }, ErrWeakPassword},
 		"mismatch":        {func(r *SignupRequest) { r.ConfirmPassword = "Different1" }, ErrPasswordsDiffer},

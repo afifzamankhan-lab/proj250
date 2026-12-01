@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: sust-cse-portal-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: ENV
+        value: "production"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: RATE_LIMIT_AUTH_PER_MIN
+        value: "5"
+      - key: RATE_LIMIT_API_PER_MIN
+        value: "60"

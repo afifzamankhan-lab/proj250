@@ -1,0 +1,14 @@
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = ".next"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Note: Set NEXT_PUBLIC_API_URL in Netlify Site Settings -> Environment variables
+# to your deployed Go backend URL (e.g. https://sust-cse-api.onrender.com/api/v1)
+# and set NEXT_PUBLIC_GOOGLE_CLIENT_ID if using Google OAuth 2.0.

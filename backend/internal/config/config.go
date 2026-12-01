@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -11,9 +12,12 @@ import (
 
 // Config holds all backend runtime configuration variables
 type Config struct {
-	Port        string
-	Env         string
-	FrontendURL string
+	Port           string
+	Env            string
+	FrontendURL    string
+	AllowedOrigins []string
+	DataDir        string
+	GoogleClientID string
 
 	// Database
 	DBHost     string
@@ -48,10 +52,23 @@ func Load() (*Config, error) {
 	authRate, _ := strconv.Atoi(getEnv("RATE_LIMIT_AUTH_PER_MIN", "5"))
 	apiRate, _ := strconv.Atoi(getEnv("RATE_LIMIT_API_PER_MIN", "60"))
 
+	frontendURL := getEnv("FRONTEND_URL", "http://localhost:3000")
+	originsRaw := getEnv("ALLOWED_ORIGINS", "")
+	origins := []string{"http://localhost:3000", "http://localhost:3001", frontendURL}
+	for _, o := range strings.Split(originsRaw, ",") {
+		o = strings.TrimSpace(o)
+		if o != "" {
+			origins = append(origins, o)
+		}
+	}
+
 	cfg := &Config{
 		Port:                getEnv("PORT", "8080"),
 		Env:                 getEnv("ENV", "development"),
-		FrontendURL:         getEnv("FRONTEND_URL", "http://localhost:3000"),
+		FrontendURL:         frontendURL,
+		AllowedOrigins:      origins,
+		DataDir:             getEnv("DATA_DIR", "data"),
+		GoogleClientID:      getEnv("GOOGLE_CLIENT_ID", ""),
 		DBHost:              getEnv("DB_HOST", "localhost"),
 		DBPort:              getEnv("DB_PORT", "5432"),
 		DBUser:              getEnv("DB_USER", "postgres"),

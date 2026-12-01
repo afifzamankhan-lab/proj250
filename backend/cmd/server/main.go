@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -55,18 +56,20 @@ func main() {
 	}
 
 	// 3. Initialize Services and Handlers
-	// Auth storage: PostgreSQL if connected, otherwise an in-memory store
-	// (so signup/login still work in a local demo without a database).
+	// Auth storage: PostgreSQL if connected, otherwise a persistent file-backed
+	// in-memory store so newly registered students & Google accounts survive restarts.
 	var authStore auth.Store
 	if database != nil {
 		authStore = auth.NewPostgresStore(database)
 	} else {
-		log.Println("⚠️ Using IN-MEMORY auth store (accounts are lost on restart). Demo users: 2023331020 / 2023331088, password Password@123")
-		memStore := auth.NewMemoryStore()
+		storeFile := filepath.Join(cfg.DataDir, "auth_store.json")
+		log.Printf("⚠️ Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
+		memStore := auth.NewPersistentMemoryStore(storeFile)
 		auth.SeedDemoStudents(context.Background(), memStore)
 		authStore = memStore
 	}
-	authHandler := auth.NewHandler(auth.NewService(authStore, cfg))
+	authService := auth.NewService(authStore, cfg)
+	authHandler := auth.NewHandler(authService)
 	requireJWT := customMiddleware.AuthMiddleware(cfg)
 
 	// ============================================================================
@@ -82,7 +85,12 @@ func main() {
 	courseHandler := course.NewHandler(courseService)
 
 	attendanceService := attendance.NewService()
-	attendanceHandler := attendance.NewHandler(attendanceService)
+	attendanceHandler := attendance.NewHandler(attendanceService, func(ctx context.Context, userID string) string {
+		if u, err := authStore.FindByID(ctx, userID); err == nil && u.Student != nil {
+			return u.Student.FullName
+		}
+		return ""
+	})
 
 	// 4. Rate Limiters (token bucket written from scratch, see middleware/ratelimit.go)
 	//    auth: 5 requests/min per IP (slows down password guessing & fake signups)
@@ -101,12 +109,12 @@ func main() {
 	r.Use(customMiddleware.SecurityHeadersMiddleware)
 	r.Use(customMiddleware.BodyLimitMiddleware(1024 * 1024)) // 1MB payload limit
 
-	// CORS Setup
+	// CORS Setup (supports localhost + any deployed Netlify/Vercel origins via ALLOWED_ORIGINS)
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:3000", "http://localhost:3001", cfg.FrontendURL},
+		AllowedOrigins:   cfg.AllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-		ExposedHeaders:   []string{"Link", "Retry-After"},
+		ExposedHeaders:   []string{"Link", "Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
@@ -120,13 +128,15 @@ func main() {
 		api.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 			dbStatus := "connected"
 			if database == nil {
-				dbStatus = "disconnected"
+				dbStatus = "local_persistent_store"
 			}
-			utils.Success(w, http.StatusOK, "SUST CSE 23/24 API is operational", map[string]interface{}{
-				"status":    "healthy",
-				"database":  dbStatus,
-				"timestamp": time.Now().Format(time.RFC3339),
-				"version":   "1.0.0",
+			utils.Success(w, http.StatusOK, "SUST CSE Academic Management System API is operational", map[string]interface{}{
+				"status":         "healthy",
+				"database":       dbStatus,
+				"active_batches": auth.RunningBatches,
+				"google_oauth":   authService.GoogleConfig(),
+				"timestamp":      time.Now().Format(time.RFC3339),
+				"version":        "1.1.0",
 			})
 		})
 
@@ -162,11 +172,14 @@ func main() {
 
 		// Auth Routes
 		api.Route("/auth", func(authRouter chi.Router) {
+			authRouter.Get("/google/config", authHandler.GoogleConfig)
+
 			// Public endpoints: protected by the strict auth rate limiter
 			authRouter.Group(func(public chi.Router) {
 				public.Use(customMiddleware.RateLimitMiddleware(authRateLimiter))
 				public.Post("/signup", authHandler.Signup)
 				public.Post("/login", authHandler.Login)
+				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/refresh", authHandler.Refresh)
 				public.Post("/logout", authHandler.Logout)
 			})
@@ -175,6 +188,8 @@ func main() {
 			authRouter.Group(func(private chi.Router) {
 				private.Use(requireJWT)
 				private.Get("/me", authHandler.Me)
+				private.Put("/profile", authHandler.UpdateProfile)
+				private.Get("/students", authHandler.ListStudents)
 				private.Post("/change-password", authHandler.ChangePassword)
 			})
 		})

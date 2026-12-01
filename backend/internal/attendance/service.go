@@ -166,42 +166,79 @@ func ComputeNeededClasses(attended, total int) int {
 }
 
 func (s *Service) GetAttendanceProfile(reg string) (*StudentAttendanceProfile, bool) {
+	return s.GetAttendanceProfileWithName(reg, "")
+}
+
+// GetAttendanceProfileWithName resolves personalized attendance, section (A/B),
+// and current semester for any student across running SUST CSE batches (2021-2025).
+func (s *Service) GetAttendanceProfileWithName(reg, fullName string) (*StudentAttendanceProfile, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	p, exists := s.profiles[reg]
-	if !exists {
-		// Auto-generate profile for arbitrary student with section calculation
-		regTrim := strings.TrimSpace(reg)
-		section := "A"
-		if len(regTrim) >= 2 {
-			last2 := regTrim[len(regTrim)-2:]
-			var val int
-			fmt.Sscanf(last2, "%d", &val)
-			if val%2 == 0 {
-				section = "B"
-			}
+	regTrim := strings.TrimSpace(reg)
+	if p, exists := s.profiles[regTrim]; exists {
+		copyP := *p
+		if strings.TrimSpace(fullName) != "" {
+			copyP.StudentName = strings.TrimSpace(fullName)
 		}
-		newProfile := s.buildProfile(reg, "SUST Student", section, []struct {
-			code     string
-			name     string
-			attended int
-			total    int
-		}{
-			{"CSE 0541 2257", "Data Structures and Algorithms", 18, 22},
-			{"CSE 0541 2258", "Data Structures and Algorithms Sessional", 10, 11},
-			{"CSE 0612 2260", "Object Oriented Programming Sessional", 10, 11},
-			{"CSE 0613 2234", "Database Management Systems Sessional", 9, 10},
-			{"CSE 0613 2247", "Discrete Mathematics & Computational Structures", 17, 22},
-			{"CSE 0688 2292", "Web Technologies & Software Development Project", 10, 11},
-			{"EEE 0714 2201D", "Electrical Technology & Circuit Analysis", 16, 20},
-			{"EEE 0714 2202D", "Electrical Technology Sessional", 9, 10},
-			{"MAT 0541 2204D", "Numerical Analysis & Complex Variables", 18, 22},
-			{"MAT 0541 1011D", "Differential Equations & Coordinate Geometry", 19, 22},
-		})
-		return newProfile, true
+		return &copyP, true
 	}
-	return p, true
+
+	section := "A"
+	if len(regTrim) >= 2 {
+		last2 := regTrim[len(regTrim)-2:]
+		var val int
+		fmt.Sscanf(last2, "%d", &val)
+		if val%2 == 0 {
+			section = "B"
+		}
+	}
+
+	sem := semesterForRegNo(regTrim)
+	name := strings.TrimSpace(fullName)
+	if name == "" {
+		name = "SUST CSE Student"
+	}
+
+	newProfile := s.buildProfile(regTrim, name, section, []struct {
+		code     string
+		name     string
+		attended int
+		total    int
+	}{
+		{"CSE 0541 2257", "Data Structures and Algorithms", 18, 22},
+		{"CSE 0541 2258", "Data Structures and Algorithms Sessional", 10, 11},
+		{"CSE 0612 2260", "Object Oriented Programming Sessional", 10, 11},
+		{"CSE 0613 2234", "Database Management Systems Sessional", 9, 10},
+		{"CSE 0613 2247", "Discrete Mathematics & Computational Structures", 17, 22},
+		{"CSE 0688 2292", "Web Technologies & Software Development Project", 10, 11},
+		{"EEE 0714 2201D", "Electrical Technology & Circuit Analysis", 16, 20},
+		{"EEE 0714 2202D", "Electrical Technology Sessional", 9, 10},
+		{"MAT 0541 2204D", "Numerical Analysis & Complex Variables", 18, 22},
+		{"MAT 0541 1011D", "Differential Equations & Coordinate Geometry", 19, 22},
+	})
+	newProfile.Semester = sem
+	return newProfile, true
+}
+
+func semesterForRegNo(reg string) int {
+	if len(reg) < 4 {
+		return 4
+	}
+	switch reg[:4] {
+	case "2021":
+		return 8
+	case "2022":
+		return 6
+	case "2023":
+		return 4
+	case "2024":
+		return 2
+	case "2025":
+		return 1
+	default:
+		return 4
+	}
 }
 
 func (s *Service) AnalyzeSafeBunks(reg, courseCode string) (*SafeBunkAnalysisResponse, error) {

@@ -87,11 +87,27 @@ export interface LiveCurriculumAnalytics {
 // not saved on disk and disappear when the tab is closed / refreshed.
 // The password itself is never stored anywhere in the browser.
 
+export interface StudentProfileData {
+  student_id: string;
+  reg_no: string;
+  full_name: string;
+  batch?: string;
+  batch_label?: string;
+  session?: string;
+  section?: string;
+  semester_number?: number;
+  current_semester: string;
+  department?: string;
+  hall_name?: string;
+  phone?: string;
+  auth_provider?: string;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
   role: string;
-  student?: { student_id: string; reg_no: string; full_name: string; current_semester: string };
+  student?: StudentProfileData;
 }
 
 interface AuthResult {
@@ -101,8 +117,28 @@ interface AuthResult {
   expires_at: string;
 }
 
+export interface GoogleConfigResponse {
+  enabled: boolean;
+  client_id: string;
+  sandbox_mode: boolean;
+}
+
+export interface GoogleLoginStepResult {
+  needs_registration_number?: boolean;
+  pending_token?: string;
+  google_email?: string;
+  google_name?: string;
+  user?: AuthUser;
+}
+
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
+
+function storeTokens(data: AuthResult): AuthUser {
+  accessToken = data.access_token;
+  refreshToken = data.refresh_token;
+  return data.user;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -127,10 +163,7 @@ async function postAuth(path: string, body: unknown): Promise<AuthUser> {
   if (!res.ok || !json?.success) {
     throw new ApiError(res.status, json?.message || "Request failed");
   }
-  const data = json.data as AuthResult;
-  accessToken = data.access_token;
-  refreshToken = data.refresh_token;
-  return data.user;
+  return storeTokens(json.data as AuthResult);
 }
 
 export function loginRequest(login: string, password: string): Promise<AuthUser> {
@@ -145,6 +178,91 @@ export function signupRequest(input: {
   confirm_password: string;
 }): Promise<AuthUser> {
   return postAuth("signup", input);
+}
+
+export async function fetchGoogleConfig(): Promise<GoogleConfigResponse> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/google/config`, { cache: "no-store" });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success && json.data) {
+      return json.data as GoogleConfigResponse;
+    }
+  } catch {
+    /* ignore */
+  }
+  const envClient = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+  return { enabled: Boolean(envClient), client_id: envClient, sandbox_mode: !envClient };
+}
+
+export async function googleLoginRequest(payload: {
+  id_token?: string;
+  pending_token?: string;
+  reg_no?: string;
+  demo_email?: string;
+  demo_name?: string;
+}): Promise<GoogleLoginStepResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new ApiError(0, "Cannot reach the server. Is the Go backend running on port 8080?");
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new ApiError(res.status, json?.message || "Google sign-in failed");
+  }
+  const data = json.data as {
+    needs_registration_number?: boolean;
+    pending_token?: string;
+    google_email?: string;
+    google_name?: string;
+    login?: AuthResult;
+  };
+  if (data.needs_registration_number) {
+    return {
+      needs_registration_number: true,
+      pending_token: data.pending_token,
+      google_email: data.google_email,
+      google_name: data.google_name,
+    };
+  }
+  if (!data.login) {
+    throw new ApiError(500, "Unexpected Google auth response");
+  }
+  return { user: storeTokens(data.login) };
+}
+
+export async function updateProfileRequest(input: {
+  full_name: string;
+  phone: string;
+  hall_name: string;
+}): Promise<AuthUser> {
+  const res = await authFetch(`${API_BASE}/auth/profile`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.success) {
+    throw new ApiError(res.status, json?.message || "Failed to update profile");
+  }
+  return json.data as AuthUser;
+}
+
+export async function fetchStudentsDirectory(batch?: string): Promise<AuthUser[]> {
+  try {
+    const q = batch ? `?batch=${encodeURIComponent(batch)}` : "";
+    const res = await authFetch(`${API_BASE}/auth/students${q}`);
+    if (!res.ok) return [];
+    const json: ApiResponse<AuthUser[]> = await res.json();
+    return json.data || [];
+  } catch {
+    return [];
+  }
 }
 
 export async function logoutRequest(): Promise<void> {

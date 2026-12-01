@@ -35,12 +35,37 @@ type ChangePasswordRequest struct {
 	NewPassword string `json:"new_password" validate:"required"`
 }
 
-// StudentProfileBrief provides essential student details
+// UpdateProfileRequest lets a logged-in student update their own profile fields.
+type UpdateProfileRequest struct {
+	FullName string `json:"full_name" validate:"required,min=3,max=100"`
+	Phone    string `json:"phone" validate:"max=30"`
+	HallName string `json:"hall_name" validate:"max=100"`
+}
+
+// GoogleLoginRequest handles Google Identity Services login / first-time SUST roll linking.
+type GoogleLoginRequest struct {
+	IDToken      string `json:"id_token"`
+	PendingToken string `json:"pending_token"`
+	RegNo        string `json:"reg_no"`
+	DemoEmail    string `json:"demo_email"`
+	DemoName     string `json:"demo_name"`
+}
+
+// StudentProfileBrief provides complete student profile details derived from their batch & DB.
 type StudentProfileBrief struct {
 	StudentID       string `json:"student_id,omitempty"`
 	RegNo           string `json:"reg_no,omitempty"`
 	FullName        string `json:"full_name,omitempty"`
+	Batch           string `json:"batch,omitempty"`
+	BatchLabel      string `json:"batch_label,omitempty"`
+	Session         string `json:"session,omitempty"`
+	Section         string `json:"section,omitempty"`
+	SemesterNumber  int    `json:"semester_number,omitempty"`
 	CurrentSemester string `json:"current_semester,omitempty"`
+	Department      string `json:"department,omitempty"`
+	HallName        string `json:"hall_name,omitempty"`
+	Phone           string `json:"phone,omitempty"`
+	AuthProvider    string `json:"auth_provider,omitempty"`
 }
 
 // TeacherProfileBrief provides essential teacher details
