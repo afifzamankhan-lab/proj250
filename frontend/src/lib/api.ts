@@ -1,7 +1,7 @@
 // SUST CSE Portal - API Client (Afif Zaman Khan - Day 2 Integration)
 // High-performance, fault-tolerant fetch wrapper for Go backend (Port 8080)
 
-const API_BASE =
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
   (typeof window !== "undefined" && window.location.hostname !== "localhost"
     ? "/api/v1"
@@ -287,7 +287,7 @@ export async function logoutRequest(): Promise<void> {
 
 // authFetch adds "Authorization: Bearer <token>". If the 15-minute access token
 // has expired (401), it uses the refresh token once to get a new pair and retries.
-async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
+export async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const withAuth = (): RequestInit => ({
     ...init,
     cache: "no-store",

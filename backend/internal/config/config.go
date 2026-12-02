@@ -19,6 +19,9 @@ type Config struct {
 	DataDir        string
 	GoogleClientID string
 
+	// Day 6 (Afif): Class Representatives allowed to post notices for their own batch.
+	CRRegNos []string
+
 	// Database
 	DatabaseURL string
 	DBHost      string
@@ -70,6 +73,7 @@ func Load() (*Config, error) {
 		AllowedOrigins:      origins,
 		DataDir:             getEnv("DATA_DIR", "data"),
 		GoogleClientID:      getEnv("GOOGLE_CLIENT_ID", ""),
+		CRRegNos:            splitList(getEnv("CR_REG_NOS", "2021331020,2022331020,2023331020,2024331020,2025331020")),
 		DatabaseURL:         firstNonEmptyEnv("NETLIFY_DB_URL", "DATABASE_URL"),
 		DBHost:              getEnv("DB_HOST", "localhost"),
 		DBPort:              getEnv("DB_PORT", "5432"),
@@ -125,6 +129,17 @@ func firstNonEmptyEnv(keys ...string) string {
 		}
 	}
 	return ""
+}
+
+// splitList turns "a, b,c" into []string{"a","b","c"} (empty items dropped).
+func splitList(raw string) []string {
+	var out []string
+	for _, item := range strings.Split(raw, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
 }
 
 func getEnv(key, defaultVal string) string {
