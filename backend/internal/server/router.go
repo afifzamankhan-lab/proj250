@@ -15,6 +15,7 @@ import (
 	"sust-cse-portal/internal/course"
 	"sust-cse-portal/internal/db"
 	customMiddleware "sust-cse-portal/internal/middleware"
+	"sust-cse-portal/internal/notice"
 	"sust-cse-portal/internal/routine"
 	"sust-cse-portal/internal/utils"
 
@@ -29,6 +30,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	// Auth storage: PostgreSQL if connected, otherwise a persistent file-backed
 	// in-memory store (falling back to /tmp if the working dir is read-only).
 	var authStore auth.Store
+	dataDir := cfg.DataDir
 	if database != nil {
 		pgStore := auth.NewPostgresStore(database)
 		// Ensure demo accounts across batches 21-25 exist on first production deploy
@@ -37,7 +39,6 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		authStore = pgStore
 	} else {
-		dataDir := cfg.DataDir
 		if err := os.MkdirAll(dataDir, 0o755); err != nil {
 			dataDir = filepath.Join(os.TempDir(), "sust_cse_data")
 		}
@@ -58,17 +59,31 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	courseService := course.NewService()
 	courseHandler := course.NewHandler(courseService)
 
-	attendanceService := attendance.NewService()
-	attendanceHandler := attendance.NewHandler(attendanceService, func(ctx context.Context, userID string) string {
+	studentName := func(ctx context.Context, userID string) string {
 		if u, err := authStore.FindByID(ctx, userID); err == nil && u.Student != nil {
 			return u.Student.FullName
 		}
 		return ""
-	})
+	}
+
+	attendanceService := attendance.NewService()
+	attendanceHandler := attendance.NewHandler(attendanceService, studentName)
+
+	// Day 6 (Afif): notice board — Postgres in production, JSON file locally.
+	var noticeStore notice.Store
+	if database != nil {
+		noticeStore = notice.NewPostgresStore(database)
+	} else {
+		noticeStore = notice.NewMemoryStore(filepath.Join(dataDir, "notices.json"))
+	}
+	notice.SeedDemoNotices(context.Background(), noticeStore)
+	noticeHandler := notice.NewHandler(notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches), studentName)
 
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
 	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
+	// Day 6: posting notices is limited to 10 per minute per IP (burst 3) to stop spam.
+	noticePostLimiter := customMiddleware.NewIPRateLimiter(10, 3)
 
 	r := chi.NewRouter()
 	r.Use(chiMiddleware.RequestID)
@@ -127,6 +142,16 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			attRouter.Use(requireJWT, customMiddleware.RequireRoles("student"))
 			attRouter.Get("/", attendanceHandler.GetStudentAttendance)
 			attRouter.Get("/safebunk", attendanceHandler.AnalyzeSafeBunk)
+		})
+
+		// Day 6 (Afif): notice board. Every route needs a valid JWT; who may post
+		// (CR of own batch / teacher / admin) is decided in notice.Service.PermissionsFor.
+		api.Route("/notices", func(noticeRouter chi.Router) {
+			noticeRouter.Use(requireJWT)
+			noticeRouter.Get("/", noticeHandler.List)
+			noticeRouter.Get("/permissions", noticeHandler.Permissions)
+			noticeRouter.With(customMiddleware.RateLimitMiddleware(noticePostLimiter)).Post("/", noticeHandler.Create)
+			noticeRouter.Delete("/{id}", noticeHandler.Delete)
 		})
 
 		api.Route("/auth", func(authRouter chi.Router) {
