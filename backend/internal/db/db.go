@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"sust-cse-portal/internal/config"
+	"sust-cse-portal/migrations"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,9 +27,16 @@ func Connect(cfg *config.Config) (*DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseDSN())
+	dsn := cfg.DatabaseDSN()
+	poolConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse database config: %w", err)
+	}
+
+	// Supabase Transaction Pooler (:6543) does not support binary prepared statements;
+	// switching to simple protocol makes both :5432 Session and :6543 Transaction poolers work.
+	if strings.Contains(dsn, ":6543") {
+		poolConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	}
 
 	// Optimize connection pooling (serverless-friendly when DatabaseURL is used)
@@ -53,6 +62,23 @@ func Connect(cfg *config.Config) (*DB, error) {
 
 	log.Println("✅ Successfully connected to PostgreSQL database:", cfg.DBName)
 	return &DB{Pool: pool}, nil
+}
+
+// EnsureSchema runs the embedded initial schema once if the users table does not exist yet.
+// This lets serverless deployments (Netlify + Supabase) self-initialize on first request.
+func (db *DB) EnsureSchema(ctx context.Context) error {
+	var exists bool
+	if err := db.Pool.QueryRow(ctx, `SELECT to_regclass('public.users') IS NOT NULL`).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return nil
+	}
+	_, err := db.Pool.Exec(ctx, migrations.InitSchemaSQL)
+	if err == nil {
+		log.Println("🚀 Applied embedded initial schema to PostgreSQL")
+	}
+	return err
 }
 
 // Close gracefully closes the database pool

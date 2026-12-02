@@ -31,6 +31,11 @@ func init() {
 	var database *db.DB
 	if cfg.HasDatabase() {
 		if d, err := db.Connect(cfg); err == nil {
+			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+			if err := d.EnsureSchema(ctx); err != nil {
+				log.Printf("serverless schema warning: %v", err)
+			}
+			cancel()
 			database = d
 		} else {
 			log.Printf("serverless DB connect warning: %v", err)
