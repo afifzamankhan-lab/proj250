@@ -22,11 +22,12 @@ import {
   LiveRoomConflict,
   CourseDetailResponse,
 } from "@/lib/api";
+import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
 type View = "landing" | "login" | "signup" | "semester-select" | "dashboard";
-type DashTab = "schedule" | "courses" | "transcript" | "profile";
+type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices";
 
 interface User {
   id: string;
@@ -1727,6 +1728,7 @@ function Dashboard({
     ...(is4thSem ? [{ id: "schedule" as DashTab, label: "Daily Schedule", icon: <IconCalendar /> }] : []),
     { id: "courses", label: is4thSem ? "2/2 Courses (10)" : `Sem ${selectedSemester} Courses`, icon: <IconBook /> },
     { id: "transcript", label: "Academic Records", icon: <IconChart /> },
+    { id: "notices", label: "Notice Board", icon: <span style={{ fontSize: 15 }}>📢</span> },
     { id: "profile", label: "Student Profile", icon: <IconUser /> },
   ];
 
@@ -2805,6 +2807,10 @@ function Dashboard({
                 </div>
               </div>
             </div>
+          )}
+
+          {tab === "notices" && (
+            <NoticeBoard regNo={user.registration} role={user.role} batchLabel={user.batchLabel} />
           )}
         </main>
       </div>

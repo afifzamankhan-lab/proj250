@@ -64,21 +64,25 @@ func Connect(cfg *config.Config) (*DB, error) {
 	return &DB{Pool: pool}, nil
 }
 
-// EnsureSchema runs the embedded initial schema once if the users table does not exist yet.
+// EnsureSchema runs the embedded initial schema once if the users table does not exist yet,
+// and then always applies the idempotent Day 6 migration.
 // This lets serverless deployments (Netlify + Supabase) self-initialize on first request.
 func (db *DB) EnsureSchema(ctx context.Context) error {
 	var exists bool
 	if err := db.Pool.QueryRow(ctx, `SELECT to_regclass('public.users') IS NOT NULL`).Scan(&exists); err != nil {
 		return err
 	}
-	if exists {
-		return nil
-	}
-	_, err := db.Pool.Exec(ctx, migrations.InitSchemaSQL)
-	if err == nil {
+	if !exists {
+		if _, err := db.Pool.Exec(ctx, migrations.InitSchemaSQL); err != nil {
+			return err
+		}
 		log.Println("🚀 Applied embedded initial schema to PostgreSQL")
 	}
-	return err
+	// Day 6 tables/columns: idempotent, so this also upgrades databases created before Day 6.
+	if _, err := db.Pool.Exec(ctx, migrations.Day6SQL); err != nil {
+		return fmt.Errorf("applying day 6 schema: %w", err)
+	}
+	return nil
 }
 
 // Close gracefully closes the database pool
