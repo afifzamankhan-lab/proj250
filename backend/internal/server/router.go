@@ -18,6 +18,7 @@ import (
 	"sust-cse-portal/internal/db"
 	customMiddleware "sust-cse-portal/internal/middleware"
 	"sust-cse-portal/internal/notice"
+	"sust-cse-portal/internal/reset"
 	"sust-cse-portal/internal/routine"
 	"sust-cse-portal/internal/utils"
 
@@ -83,10 +84,13 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	// Day 6 (Afif): notice board — Postgres in production, JSON file locally.
 	var noticeStore notice.Store
+	var otpStore reset.Store
 	if database != nil {
 		noticeStore = notice.NewPostgresStore(database)
+		otpStore = reset.NewPostgresStore(database)
 	} else {
 		noticeStore = notice.NewMemoryStore(filepath.Join(dataDir, "notices.json"))
+		otpStore = reset.NewMemoryStore()
 	}
 	notice.SeedDemoNotices(context.Background(), noticeStore)
 	noticeHandler := notice.NewHandler(notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches), studentName)
@@ -121,6 +125,21 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	})
 
 	adminHandler := admin.NewHandler(authStore) // Day 8 (Afif)
+
+	// Day 6 (Usama): password reset OTP mailer.
+	//   SMTP configured           -> real email
+	//   development, no SMTP      -> OTP printed in the server log and returned as dev_otp
+	//   production, no SMTP       -> feature disabled (503), never leaks the OTP
+	var mailer reset.Mailer
+	devOTP := false
+	switch {
+	case cfg.SMTPHost != "":
+		mailer = reset.SMTPMailer{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}
+	case cfg.Env != "production":
+		mailer = reset.LogMailer{}
+		devOTP = true
+	}
+	resetHandler := reset.NewHandler(reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP))
 
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
@@ -235,6 +254,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/refresh", authHandler.Refresh)
 				public.Post("/logout", authHandler.Logout)
+				public.Post("/forgot-password", resetHandler.ForgotPassword) // Day 6 (Usama)
+				public.Post("/reset-password", resetHandler.ResetPassword)   // Day 6 (Usama)
 			})
 
 			authRouter.Group(func(private chi.Router) {
