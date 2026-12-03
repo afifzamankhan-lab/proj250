@@ -14,3 +14,8 @@ var Day6SQL string
 //
 //go:embed 000004_day7_classroom.up.sql
 var Day7ClassroomSQL string
+
+// Day7LabsSQL (Usama): lab_bookings + discussion_messages tables. Idempotent.
+//
+//go:embed 000005_day7_labs_discussion.up.sql
+var Day7LabsSQL string

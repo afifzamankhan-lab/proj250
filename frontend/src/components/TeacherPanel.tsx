@@ -8,6 +8,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
 import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
+import LabBooking from "@/components/LabBooking"; // Day 7 (Usama)
+import Discussion from "@/components/Discussion"; // Day 7 (Usama)
 import {
   AttendanceReport,
   KIND_ICON,
@@ -25,7 +27,7 @@ import {
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "overview" | "users" | "attendance" | "report" | "push" | "notices";
+type TeacherTab = "overview" | "users" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
 
 interface Props {
   name: string;
@@ -89,6 +91,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
     { id: "report", label: "Attendance Report", icon: "📊" },
     { id: "push", label: "Push to Class", icon: "📣" },
     { id: "notices", label: "Notice Board", icon: "📢" },
+    { id: "labs", label: "Lab Bookings", icon: "🧪" }, // Day 7 (Usama)
+    { id: "chat", label: "CR & Class Chat", icon: "💬" }, // Day 7 (Usama)
   ];
 
   return (
@@ -141,7 +145,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         <main className="tp-main" style={{ flex: 1, padding: 28, minWidth: 0 }}>
           {homeError && <div style={{ ...card, color: "#b91c1c", fontWeight: 700 }}>{homeError}</div>}
 
-          {tab !== "notices" && tab !== "overview" && tab !== "users" && home && (
+          {(tab === "attendance" || tab === "report" || tab === "push") && home && (
             <div style={{ ...card, marginBottom: 18, display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 260 }}>
                 <span style={label}>Course &amp; batch</span>
@@ -179,6 +183,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "notices" && <NoticeBoard regNo="" role={isAdmin ? "admin" : "teacher"} batchLabel="All batches" />}
           {tab === "overview" && isAdmin && <AdminOverviewTab />}
           {tab === "users" && isAdmin && <AdminUsersTab />}
+          {tab === "labs" && <LabBooking userName={name} />}
+          {tab === "chat" && <Discussion userName={name} isTeacher />}
         </main>
       </div>
     </div>

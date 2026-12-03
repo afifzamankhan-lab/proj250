@@ -16,6 +16,8 @@ import (
 	"sust-cse-portal/internal/config"
 	"sust-cse-portal/internal/course"
 	"sust-cse-portal/internal/db"
+	"sust-cse-portal/internal/discussion"
+	"sust-cse-portal/internal/labbooking"
 	customMiddleware "sust-cse-portal/internal/middleware"
 	"sust-cse-portal/internal/notice"
 	"sust-cse-portal/internal/reset"
@@ -141,6 +143,19 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	}
 	resetHandler := reset.NewHandler(reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP))
 
+	// Day 7 (Usama): CR Panel - lab booking (Lab 630/303/304) + class discussion channels.
+	var labStore labbooking.Store
+	var chatStore discussion.Store
+	if database != nil {
+		labStore = labbooking.NewPostgresStore(database)
+		chatStore = discussion.NewPostgresStore(database)
+	} else {
+		labStore = labbooking.NewMemoryStore(filepath.Join(dataDir, "lab_bookings.json"))
+		chatStore = discussion.NewMemoryStore(filepath.Join(dataDir, "discussion.json"))
+	}
+	labHandler := labbooking.NewHandler(labbooking.NewService(labStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+	chatHandler := discussion.NewHandler(discussion.NewService(chatStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
 	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
@@ -148,6 +163,9 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	noticePostLimiter := customMiddleware.NewIPRateLimiter(10, 3)
 	// Day 7: teacher writes (attendance, pushes) limited to 20 per minute per IP (burst 5).
 	teacherWriteLimiter := customMiddleware.NewIPRateLimiter(20, 5)
+	// Day 7 (Usama): lab bookings 10/min (burst 3), chat messages 20/min (burst 5) per IP.
+	labBookLimiter := customMiddleware.NewIPRateLimiter(10, 3)
+	chatPostLimiter := customMiddleware.NewIPRateLimiter(20, 5)
 
 	r := chi.NewRouter()
 	r.Use(chiMiddleware.RequestID)
@@ -242,6 +260,25 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ad.Get("/overview", adminHandler.Overview)
 			ad.Get("/users", adminHandler.Users)
 			ad.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/users/{id}/unlock", adminHandler.Unlock)
+		})
+
+		// Day 7 (Usama): CR Panel. Everyone logged in can VIEW the lab schedule;
+		// who may book (CR of own batch / teacher) is decided in labbooking.PermissionsFor.
+		api.Route("/labs", func(lr chi.Router) {
+			lr.Use(requireJWT)
+			lr.Get("/", labHandler.Day)
+			lr.Get("/permissions", labHandler.Permissions)
+			lr.With(customMiddleware.RateLimitMiddleware(labBookLimiter)).Post("/bookings", labHandler.Book)
+			lr.Delete("/bookings/{id}", labHandler.Cancel)
+		})
+
+		// Day 7 (Usama): class discussion. Channel membership is checked in discussion.Service.
+		api.Route("/discussion", func(dr chi.Router) {
+			dr.Use(requireJWT)
+			dr.Get("/channels", chatHandler.Channels)
+			dr.Get("/channels/{channel}/messages", chatHandler.Messages)
+			dr.With(customMiddleware.RateLimitMiddleware(chatPostLimiter)).Post("/channels/{channel}/messages", chatHandler.Post)
+			dr.Delete("/messages/{id}", chatHandler.Delete)
 		})
 
 		api.Route("/auth", func(authRouter chi.Router) {

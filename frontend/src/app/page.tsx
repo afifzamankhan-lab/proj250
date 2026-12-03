@@ -27,11 +27,12 @@ import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
+import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
 type View = "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
-type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom" | "settings";
+type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom" | "settings" | "crpanel";
 
 interface User {
   id: string;
@@ -1788,6 +1789,7 @@ function Dashboard({
     { id: "transcript", label: "Academic Records", icon: <IconChart /> },
     { id: "classroom", label: "My Class & Attendance", icon: <span style={{ fontSize: 15 }}>✅</span> },
     { id: "notices", label: "Notice Board", icon: <span style={{ fontSize: 15 }}>📢</span> },
+    { id: "crpanel", label: "CR Panel · Labs & Chat", icon: <span style={{ fontSize: 15 }}>🧪</span> },
     { id: "profile", label: "Student Profile", icon: <IconUser /> },
     { id: "settings", label: "Account & Security", icon: <span style={{ fontSize: 15 }}>🛡️</span> },
   ];
@@ -2874,6 +2876,8 @@ function Dashboard({
           )}
 
           {tab === "classroom" && <StudentClassroom batchLabel={user.batchLabel} />}
+
+          {tab === "crpanel" && <CRPanel userName={user.name} />}
 
           {tab === "settings" && (
             <AccountSettings
