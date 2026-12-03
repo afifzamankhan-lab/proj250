@@ -9,3 +9,8 @@ var InitSchemaSQL string
 //
 //go:embed 000003_day6_notices_password_reset.up.sql
 var Day6SQL string
+
+// Day7ClassroomSQL (Afif): class_attendance + class_posts tables. Idempotent.
+//
+//go:embed 000004_day7_classroom.up.sql
+var Day7ClassroomSQL string

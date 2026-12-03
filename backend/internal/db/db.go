@@ -82,6 +82,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.Day6SQL); err != nil {
 		return fmt.Errorf("applying day 6 schema: %w", err)
 	}
+	// Day 7 (Afif): teacher attendance + class updates.
+	if _, err := db.Pool.Exec(ctx, migrations.Day7ClassroomSQL); err != nil {
+		return fmt.Errorf("applying day 7 classroom schema: %w", err)
+	}
 	return nil
 }
 

@@ -112,6 +112,8 @@ export interface AuthUser {
   email: string;
   role: string;
   student?: StudentProfileData;
+  // Day 7 (Afif): teacher accounts
+  teacher?: { teacher_id?: string; teacher_code?: string; full_name?: string; designation?: string };
 }
 
 interface AuthResult {
