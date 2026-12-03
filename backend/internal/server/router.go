@@ -11,6 +11,7 @@ import (
 
 	"sust-cse-portal/internal/attendance"
 	"sust-cse-portal/internal/auth"
+	"sust-cse-portal/internal/classroom"
 	"sust-cse-portal/internal/config"
 	"sust-cse-portal/internal/course"
 	"sust-cse-portal/internal/db"
@@ -37,6 +38,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		if _, err := pgStore.FindByLogin(context.Background(), "2023331020"); errors.Is(err, auth.ErrUserNotFound) {
 			auth.SeedDemoStudents(context.Background(), pgStore)
 		}
+		auth.SeedDemoTeachers(context.Background(), pgStore) // Day 7: skips teachers that already exist
 		authStore = pgStore
 	} else {
 		if err := os.MkdirAll(dataDir, 0o755); err != nil {
@@ -46,6 +48,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		log.Printf("⚠️ Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
 		memStore := auth.NewPersistentMemoryStore(storeFile)
 		auth.SeedDemoStudents(context.Background(), memStore)
+		auth.SeedDemoTeachers(context.Background(), memStore) // Day 7: password Teacher@123
 		authStore = memStore
 	}
 
@@ -60,8 +63,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	courseHandler := course.NewHandler(courseService)
 
 	studentName := func(ctx context.Context, userID string) string {
-		if u, err := authStore.FindByID(ctx, userID); err == nil && u.Student != nil {
+		u, err := authStore.FindByID(ctx, userID)
+		switch {
+		case err != nil:
+			return ""
+		case u.Student != nil:
 			return u.Student.FullName
+		case u.Teacher != nil: // Day 7: teachers have a name too
+			return u.Teacher.FullName
 		}
 		return ""
 	}
@@ -79,11 +88,42 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	notice.SeedDemoNotices(context.Background(), noticeStore)
 	noticeHandler := notice.NewHandler(notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches), studentName)
 
+	// Day 7 (Afif): Teacher Panel (attendance + class updates) and student "My Class".
+	var classStore classroom.Store
+	if database != nil {
+		classStore = classroom.NewPostgresStore(database)
+	} else {
+		classStore = classroom.NewMemoryStore(filepath.Join(dataDir, "classroom.json"))
+	}
+	classRoster := func(ctx context.Context, batch string) ([]classroom.Student, error) {
+		users, err := authStore.ListStudents(ctx, batch)
+		if err != nil {
+			return nil, err
+		}
+		list := make([]classroom.Student, 0, len(users))
+		for _, u := range users {
+			if u.Student != nil {
+				list = append(list, classroom.Student{RegNo: u.Student.RegNo, Name: u.Student.FullName})
+			}
+		}
+		return list, nil
+	}
+	classService := classroom.NewService(classStore, classroom.DefaultOfferings, classRoster)
+	classService.SeedDemoData(context.Background())
+	classHandler := classroom.NewHandler(classService, func(ctx context.Context, userID string) (string, string) {
+		if u, err := authStore.FindByID(ctx, userID); err == nil {
+			return u.Email, studentName(ctx, userID)
+		}
+		return "", ""
+	})
+
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
 	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
 	// Day 6: posting notices is limited to 10 per minute per IP (burst 3) to stop spam.
 	noticePostLimiter := customMiddleware.NewIPRateLimiter(10, 3)
+	// Day 7: teacher writes (attendance, pushes) limited to 20 per minute per IP (burst 5).
+	teacherWriteLimiter := customMiddleware.NewIPRateLimiter(20, 5)
 
 	r := chi.NewRouter()
 	r.Use(chiMiddleware.RequestID)
@@ -152,6 +192,24 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			noticeRouter.Get("/permissions", noticeHandler.Permissions)
 			noticeRouter.With(customMiddleware.RateLimitMiddleware(noticePostLimiter)).Post("/", noticeHandler.Create)
 			noticeRouter.Delete("/{id}", noticeHandler.Delete)
+		})
+
+		// Day 7 (Afif): Teacher Panel + student "My Class".
+		// RequireRoles is the first gate (role); classroom.Service.ownedOffering is the
+		// second gate (is this teacher really the teacher of THIS course?).
+		api.Route("/classroom", func(cr chi.Router) {
+			cr.Use(requireJWT)
+			cr.With(customMiddleware.RequireRoles("student")).Get("/me", classHandler.StudentOverview)
+
+			cr.Route("/teacher", func(t chi.Router) {
+				t.Use(customMiddleware.RequireRoles("teacher", "admin"))
+				t.Get("/offerings", classHandler.MyOfferings)
+				t.Get("/offerings/{id}/roster", classHandler.Roster)
+				t.Get("/offerings/{id}/report", classHandler.Report)
+				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/attendance", classHandler.MarkAttendance)
+				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/posts", classHandler.CreatePost)
+				t.Delete("/posts/{postID}", classHandler.DeletePost)
+			})
 		})
 
 		api.Route("/auth", func(authRouter chi.Router) {

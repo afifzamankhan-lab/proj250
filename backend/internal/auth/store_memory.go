@@ -115,6 +115,10 @@ func cloneUser(u *UserRecord) *UserRecord {
 		stCopy := *u.Student
 		cp.Student = &stCopy
 	}
+	if u.Teacher != nil {
+		tCopy := *u.Teacher
+		cp.Teacher = &tCopy
+	}
 	return &cp
 }
 
@@ -153,6 +157,35 @@ func (m *MemoryStore) CreateStudent(_ context.Context, email, passwordHash, regN
 		Role:         "student",
 		CreatedAt:    time.Now(),
 		Student:      student,
+	}
+	m.users[rec.ID] = rec
+	m.saveToDiskLocked()
+	return cloneUser(rec), nil
+}
+
+// CreateTeacher adds a teacher account (Day 7). Role is fixed to "teacher" here.
+func (m *MemoryStore) CreateTeacher(_ context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	for _, u := range m.users {
+		if strings.ToLower(u.Email) == normEmail {
+			return nil, ErrEmailExists
+		}
+	}
+	rec := &UserRecord{
+		ID:           uuid.NewString(),
+		Email:        normEmail,
+		PasswordHash: passwordHash,
+		Role:         "teacher",
+		CreatedAt:    time.Now(),
+		Teacher: &TeacherProfileBrief{
+			TeacherID:   uuid.NewString(),
+			TeacherCode: teacherCode,
+			FullName:    fullName,
+			Designation: designation,
+		},
 	}
 	m.users[rec.ID] = rec
 	m.saveToDiskLocked()

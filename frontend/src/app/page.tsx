@@ -23,11 +23,13 @@ import {
   CourseDetailResponse,
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
+import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
+import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
-type View = "landing" | "login" | "signup" | "semester-select" | "dashboard";
-type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices";
+type View = "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
+type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom";
 
 interface User {
   id: string;
@@ -46,6 +48,7 @@ interface User {
   hallName: string;
   phone: string;
   authProvider: string;
+  designation?: string; // Day 7: teachers only
 }
 
 interface WeekSlot {
@@ -123,7 +126,7 @@ function toUiUser(u: AuthUser): User {
   const fallback = getBatchMeta(reg);
   return {
     id: u.id,
-    name: st?.full_name ?? u.email,
+    name: st?.full_name ?? u.teacher?.full_name ?? u.email,
     registration: reg,
     role: u.role,
     email: u.email,
@@ -138,6 +141,7 @@ function toUiUser(u: AuthUser): User {
     hallName: st?.hall_name ?? "Shah Paran Hall",
     phone: st?.phone ?? "",
     authProvider: st?.auth_provider ?? "local",
+    designation: u.teacher?.designation,
   };
 }
 
@@ -1319,6 +1323,29 @@ function AuthPage({
                       </button>
                     ))}
                   </div>
+                  <div style={{ fontWeight: 700, margin: "8px 0 4px" }}>
+                    👩‍🏫 Demo Teachers (Password: <code>Teacher@123</code>):
+                  </div>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                    {["rahman.dsa@sust.edu", "nasrin.db@sust.edu", "kabir.web@sust.edu"].map(t => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setForm(f => ({ ...f, registration: t }));
+                          setError("");
+                        }}
+                        style={{
+                          padding: "2px 8px", fontSize: 11, fontWeight: 700, borderRadius: 6,
+                          border: "1px solid #c4b5fd",
+                          background: form.registration === t ? "#f5f3ff" : "#ffffff",
+                          color: "#6d28d9", cursor: "pointer",
+                        }}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -1728,6 +1755,7 @@ function Dashboard({
     ...(is4thSem ? [{ id: "schedule" as DashTab, label: "Daily Schedule", icon: <IconCalendar /> }] : []),
     { id: "courses", label: is4thSem ? "2/2 Courses (10)" : `Sem ${selectedSemester} Courses`, icon: <IconBook /> },
     { id: "transcript", label: "Academic Records", icon: <IconChart /> },
+    { id: "classroom", label: "My Class & Attendance", icon: <span style={{ fontSize: 15 }}>✅</span> },
     { id: "notices", label: "Notice Board", icon: <span style={{ fontSize: 15 }}>📢</span> },
     { id: "profile", label: "Student Profile", icon: <IconUser /> },
   ];
@@ -2812,6 +2840,8 @@ function Dashboard({
           {tab === "notices" && (
             <NoticeBoard regNo={user.registration} role={user.role} batchLabel={user.batchLabel} />
           )}
+
+          {tab === "classroom" && <StudentClassroom batchLabel={user.batchLabel} />}
         </main>
       </div>
     </div>
@@ -2832,7 +2862,8 @@ export default function App() {
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
     setInitialTab(undefined);
-    setView("semester-select");
+    // Day 7: teachers go straight to the Teacher Panel (the server decides the role, not the browser).
+    setView(u.role === "teacher" || u.role === "admin" ? "teacher" : "semester-select");
   }, []);
 
   const handleSelectSemester = useCallback((semNumber: number) => {
@@ -2880,6 +2911,12 @@ export default function App() {
         onSuccess={handleAuthSuccess}
         onBack={() => setView("landing")}
       />
+    );
+  }
+
+  if (view === "teacher" && user) {
+    return (
+      <TeacherPanel name={user.name} email={user.email} designation={user.designation ?? ""} onLogout={handleLogout} />
     );
   }
 
