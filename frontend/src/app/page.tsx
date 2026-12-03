@@ -1767,7 +1767,7 @@ function Dashboard({
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", flexDirection: "column" }}>
       {/* Top Header */}
-      <header style={{
+      <header className="dash-header" style={{
         position: "sticky", top: 0, zIndex: 50, background: "rgba(255,255,255,0.98)",
         backdropFilter: "blur(12px)", borderBottom: "1.5px solid #cbd5e1", padding: "0 28px",
         display: "flex", alignItems: "center", justifyContent: "space-between", height: 64,
@@ -1792,7 +1792,7 @@ function Dashboard({
         </div>
 
         {/* Center: Semester & Section Badges */}
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="dash-badges" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {/* Day 2: Live Go Backend Status Pill */}
           <div style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px",
@@ -1856,13 +1856,13 @@ function Dashboard({
       </header>
 
       {/* Main Layout */}
-      <div style={{ display: "flex", flex: 1 }}>
+      <div className="dash-body" style={{ display: "flex", flex: 1 }}>
         {/* Sidebar Nav */}
-        <aside style={{
+        <aside className="dash-aside" style={{
           width: 240, background: "#ffffff", borderRight: "1.5px solid #cbd5e1",
           padding: "20px 14px", display: "flex", flexDirection: "column", gap: 6
         }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", padding: "0 10px 8px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+          <div className="hide-mobile" style={{ fontSize: 11, fontWeight: 800, color: "#64748b", padding: "0 10px 8px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             Menu
           </div>
           {navItems.map(item => (
@@ -1884,7 +1884,7 @@ function Dashboard({
           ))}
 
           {/* Section Information Box in Sidebar */}
-          <div style={{
+          <div className="dash-aside-extra" style={{
             marginTop: "auto", background: "#f8fafc", border: "1.5px solid #e2e8f0",
             borderRadius: 12, padding: "12px 14px"
           }}>
@@ -1901,7 +1901,7 @@ function Dashboard({
         </aside>
 
         {/* Content Area */}
-        <main style={{ flex: 1, padding: "24px 32px", overflowY: "auto" }}>
+        <main className="dash-main" style={{ flex: 1, padding: "24px 32px", overflowY: "auto", minWidth: 0 }}>
           {/* TAB 1: SCHEDULE (DAILY + WEEKLY) */}
           {tab === "schedule" && is4thSem && (
             <div>
@@ -2027,7 +2027,7 @@ function Dashboard({
 
               {/* MODE 1: DAILY TIMELINE */}
               {scheduleMode === "daily" ? (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 290px", gap: 18 }}>
+                <div className="stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 290px", gap: 18 }}>
                   {/* Daily Class Slots */}
                   <div>
                     {/* Header card */}
