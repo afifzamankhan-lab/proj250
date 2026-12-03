@@ -84,7 +84,7 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", flexDirection: "column" }}>
-      <header style={{
+      <header className="tp-header" style={{
         position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: "1.5px solid #cbd5e1",
         padding: "0 28px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between",
       }}>
@@ -99,13 +99,13 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>{email}</span>
+          <span className="hide-mobile" style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>{email}</span>
           <button onClick={onLogout} style={btn("#fef2f2", "#b91c1c")}>Logout</button>
         </div>
       </header>
 
-      <div style={{ display: "flex", flex: 1, flexWrap: "wrap" }}>
-        <aside style={{ width: 230, padding: 18, borderRight: "1.5px solid #e2e8f0", background: "#ffffff" }}>
+      <div className="tp-body" style={{ display: "flex", flex: 1 }}>
+        <aside className="tp-aside" style={{ width: 230, padding: 18, borderRight: "1.5px solid #e2e8f0", background: "#ffffff" }}>
           {navItems.map(n => (
             <button key={n.id} onClick={() => setTab(n.id)} style={{
               display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left",
@@ -118,7 +118,7 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
             </button>
           ))}
           {home && (
-            <div style={{ marginTop: 18, fontSize: 12, color: "#64748b", lineHeight: 1.6 }}>
+            <div className="tp-aside-extra" style={{ marginTop: 18, fontSize: 12, color: "#64748b", lineHeight: 1.6 }}>
               <b style={{ color: "#334155" }}>My courses ({home.offerings.length})</b>
               {home.offerings.map(o => (
                 <div key={o.id}>{o.course_code} · {batchLabel(o.batch)}</div>
@@ -127,7 +127,7 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
           )}
         </aside>
 
-        <main style={{ flex: 1, padding: 28, minWidth: 0 }}>
+        <main className="tp-main" style={{ flex: 1, padding: 28, minWidth: 0 }}>
           {homeError && <div style={{ ...card, color: "#b91c1c", fontWeight: 700 }}>{homeError}</div>}
 
           {tab !== "notices" && home && (
