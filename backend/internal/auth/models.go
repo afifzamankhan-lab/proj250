@@ -73,6 +73,7 @@ type TeacherProfileBrief struct {
 	TeacherID   string `json:"teacher_id,omitempty"`
 	TeacherCode string `json:"teacher_code,omitempty"`
 	FullName    string `json:"full_name,omitempty"`
+	Designation string `json:"designation,omitempty"`
 }
 
 // UserResponse is the SAFE user data we send to the browser.

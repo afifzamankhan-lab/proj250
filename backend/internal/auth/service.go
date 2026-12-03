@@ -320,6 +320,7 @@ func toUserResponse(u *UserRecord) UserResponse {
 		Email:     u.Email,
 		Role:      u.Role,
 		Student:   u.Student,
+		Teacher:   u.Teacher,
 		CreatedAt: u.CreatedAt,
 	}
 }
@@ -336,6 +337,12 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 		{"2023331020", "Afif Zaman Khan", "afif@student.sust.edu"},
 		{"2023331088", "Usama", "usama@student.sust.edu"},
 		{"2023331019", "Tanvir Ahmed", "tanvir@student.sust.edu"},
+		// Day 7: a few more CSE 23 classmates so the teacher's attendance sheet looks real
+		{"2023331004", "Maliha Chowdhury", "maliha23@student.sust.edu"},
+		{"2023331012", "Rakib Hasan", "rakib23@student.sust.edu"},
+		{"2023331027", "Sumaiya Akter", "sumaiya23@student.sust.edu"},
+		{"2023331041", "Arif Mahmud", "arif23@student.sust.edu"},
+		{"2023331056", "Nafisa Islam", "nafisa23@student.sust.edu"},
 		{"2024331020", "Farhan Sadik", "farhan24@student.sust.edu"},
 		{"2024331045", "Mehedi Hasan", "mehedi24@student.sust.edu"},
 		{"2025331020", "Zarin Tasnim", "zarin25@student.sust.edu"},
@@ -347,5 +354,33 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 	}
 	for _, d := range demo {
 		_, _ = store.CreateStudent(ctx, d.email, hash, d.reg, d.name, "local")
+	}
+}
+
+// DemoTeacher is one seeded teacher account (Day 7). Teachers cannot sign up
+// themselves: only the server creates them, so the "teacher" role can't be faked.
+type DemoTeacher struct {
+	Email, Code, Name, Designation string
+}
+
+// DemoTeachers are the fictional demo teachers. classroom.DefaultOfferings
+// assigns each of them to courses by Email. Password for all: Teacher@123
+var DemoTeachers = []DemoTeacher{
+	{"rahman.dsa@sust.edu", "T-DSA", "Dr. Mahmudur Rahman", "Professor"},
+	{"nasrin.db@sust.edu", "T-DBS", "Nasrin Akter", "Associate Professor"},
+	{"kabir.web@sust.edu", "T-WEB", "Kabir Hossain", "Lecturer"},
+}
+
+// SeedDemoTeachers creates the demo teacher accounts if they don't exist yet.
+func SeedDemoTeachers(ctx context.Context, store Store) {
+	hash, err := HashPassword("Teacher@123")
+	if err != nil {
+		return
+	}
+	for _, t := range DemoTeachers {
+		if _, err := store.FindByEmail(ctx, t.Email); err == nil {
+			continue
+		}
+		_, _ = store.CreateTeacher(ctx, t.Email, hash, t.Code, t.Name, t.Designation)
 	}
 }
