@@ -2,6 +2,11 @@ package auth
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -9,10 +14,12 @@ import (
 )
 
 // MemoryStore implements Store with Go maps, protected by a mutex.
-// It is used only when PostgreSQL is not running (local demo mode).
-// Data is lost when the server restarts.
+// When filePath is set, user records are saved atomically as JSON (containing ONLY
+// bcrypt hashes, never plain-text passwords) so newly registered students stay
+// logged-in-capable across server restarts even without PostgreSQL.
 type MemoryStore struct {
 	mu            sync.Mutex
+	filePath      string
 	users         map[string]*UserRecord // key: user ID
 	refreshTokens map[string]*RefreshRecord
 }
@@ -24,44 +31,155 @@ func NewMemoryStore() *MemoryStore {
 	}
 }
 
-func (m *MemoryStore) CreateStudent(_ context.Context, email, passwordHash, regNo, fullName string) (*UserRecord, error) {
+// NewPersistentMemoryStore loads previously registered students from disk (if present)
+// and saves changes whenever students sign up or update their profile.
+func NewPersistentMemoryStore(filePath string) *MemoryStore {
+	m := &MemoryStore{
+		filePath:      filePath,
+		users:         make(map[string]*UserRecord),
+		refreshTokens: make(map[string]*RefreshRecord),
+	}
+	m.loadFromDisk()
+	return m
+}
+
+func (m *MemoryStore) loadFromDisk() {
+	if m.filePath == "" {
+		return
+	}
+	data, err := os.ReadFile(m.filePath)
+	if err != nil {
+		return
+	}
+	var records []*UserRecord
+	if err := json.Unmarshal(data, &records); err != nil {
+		return
+	}
+	for _, r := range records {
+		if r != nil && r.ID != "" {
+			if r.Student != nil {
+				enrichStudentProfile(r.Student)
+			}
+			m.users[r.ID] = r
+		}
+	}
+}
+
+func (m *MemoryStore) saveToDiskLocked() {
+	if m.filePath == "" {
+		return
+	}
+	if err := os.MkdirAll(filepath.Dir(m.filePath), 0o755); err != nil {
+		return
+	}
+	records := make([]*UserRecord, 0, len(m.users))
+	for _, u := range m.users {
+		records = append(records, u)
+	}
+	data, err := json.MarshalIndent(records, "", "  ")
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(m.filePath, data, 0o600)
+}
+
+// enrichStudentProfile fills derived batch/session/semester/section fields from regNo.
+func enrichStudentProfile(st *StudentProfileBrief) {
+	if st == nil || st.RegNo == "" {
+		return
+	}
+	info := ParseBatchInfo(st.RegNo)
+	st.Batch = info.Batch
+	st.BatchLabel = info.BatchLabel
+	st.Session = info.Session
+	st.SemesterNumber = info.SemesterNumber
+	st.CurrentSemester = info.CurrentSemester
+	st.Section = info.Section
+	if st.Department == "" {
+		st.Department = "Computer Science & Engineering"
+	}
+	if st.HallName == "" {
+		st.HallName = "Shah Paran Hall"
+	}
+	if st.AuthProvider == "" {
+		st.AuthProvider = "local"
+	}
+}
+
+func cloneUser(u *UserRecord) *UserRecord {
+	if u == nil {
+		return nil
+	}
+	cp := *u
+	if u.Student != nil {
+		stCopy := *u.Student
+		cp.Student = &stCopy
+	}
+	return &cp
+}
+
+func (m *MemoryStore) CreateStudent(_ context.Context, email, passwordHash, regNo, fullName, authProvider string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	normReg := strings.TrimSpace(regNo)
+
 	for _, u := range m.users {
-		if u.Student != nil && u.Student.RegNo == regNo {
+		if u.Student != nil && u.Student.RegNo == normReg {
 			return nil, ErrRegNoExists
 		}
-		if u.Email == email {
+		if strings.ToLower(u.Email) == normEmail {
 			return nil, ErrEmailExists
 		}
 	}
 
+	if authProvider == "" {
+		authProvider = "local"
+	}
+
+	student := &StudentProfileBrief{
+		StudentID:    uuid.NewString(),
+		RegNo:        normReg,
+		FullName:     fullName,
+		AuthProvider: authProvider,
+	}
+	enrichStudentProfile(student)
+
 	rec := &UserRecord{
 		ID:           uuid.NewString(),
-		Email:        email,
+		Email:        normEmail,
 		PasswordHash: passwordHash,
 		Role:         "student",
 		CreatedAt:    time.Now(),
-		Student: &StudentProfileBrief{
-			StudentID:       uuid.NewString(),
-			RegNo:           regNo,
-			FullName:        fullName,
-			CurrentSemester: "4th Semester",
-		},
+		Student:      student,
 	}
 	m.users[rec.ID] = rec
-	copy := *rec
-	return &copy, nil
+	m.saveToDiskLocked()
+	return cloneUser(rec), nil
 }
 
 func (m *MemoryStore) FindByLogin(_ context.Context, emailOrRegNo string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
+	needle := strings.ToLower(strings.TrimSpace(emailOrRegNo))
 	for _, u := range m.users {
-		if u.Email == emailOrRegNo || (u.Student != nil && u.Student.RegNo == emailOrRegNo) {
-			copy := *u
-			return &copy, nil
+		if strings.ToLower(u.Email) == needle || (u.Student != nil && u.Student.RegNo == needle) {
+			return cloneUser(u), nil
+		}
+	}
+	return nil, ErrUserNotFound
+}
+
+func (m *MemoryStore) FindByEmail(_ context.Context, email string) (*UserRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	needle := strings.ToLower(strings.TrimSpace(email))
+	for _, u := range m.users {
+		if strings.ToLower(u.Email) == needle {
+			return cloneUser(u), nil
 		}
 	}
 	return nil, ErrUserNotFound
@@ -70,12 +188,51 @@ func (m *MemoryStore) FindByLogin(_ context.Context, emailOrRegNo string) (*User
 func (m *MemoryStore) FindByID(_ context.Context, userID string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
 	u, ok := m.users[userID]
 	if !ok {
 		return nil, ErrUserNotFound
 	}
-	copy := *u
-	return &copy, nil
+	return cloneUser(u), nil
+}
+
+func (m *MemoryStore) ListStudents(_ context.Context, batch string) ([]UserResponse, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	batchFilter := strings.TrimSpace(batch)
+	var result []UserResponse
+	for _, u := range m.users {
+		if u.Role != "student" || u.Student == nil {
+			continue
+		}
+		if batchFilter != "" && u.Student.Batch != batchFilter {
+			continue
+		}
+		result = append(result, toUserResponse(cloneUser(u)))
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].Student.RegNo < result[j].Student.RegNo
+	})
+	return result, nil
+}
+
+func (m *MemoryStore) UpdateStudentProfile(_ context.Context, userID, fullName, phone, hallName string) (*UserRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	u, ok := m.users[userID]
+	if !ok || u.Student == nil {
+		return nil, ErrUserNotFound
+	}
+	u.Student.FullName = strings.TrimSpace(fullName)
+	u.Student.Phone = strings.TrimSpace(phone)
+	if strings.TrimSpace(hallName) != "" {
+		u.Student.HallName = strings.TrimSpace(hallName)
+	}
+	enrichStudentProfile(u.Student)
+	m.saveToDiskLocked()
+	return cloneUser(u), nil
 }
 
 func (m *MemoryStore) SetLoginFailures(_ context.Context, userID string, attempts int, lockedUntil *time.Time) error {
@@ -101,6 +258,7 @@ func (m *MemoryStore) UpdatePasswordAndRevokeSessions(_ context.Context, userID,
 			rt.Revoked = true
 		}
 	}
+	m.saveToDiskLocked()
 	return nil
 }
 

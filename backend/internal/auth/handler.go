@@ -112,6 +112,74 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Authenticated profile retrieved", user)
 }
 
+// GET /api/v1/auth/google/config (public)
+func (h *Handler) GoogleConfig(w http.ResponseWriter, r *http.Request) {
+	utils.Success(w, http.StatusOK, "Google OAuth configuration", h.service.GoogleConfig())
+}
+
+// POST /api/v1/auth/google (public, rate limited)
+func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
+	var req GoogleLoginRequest
+	if !h.decodeAndValidate(w, r, &req) {
+		return
+	}
+
+	res, err := h.service.GoogleLogin(r.Context(), req)
+	switch {
+	case err == nil:
+		if res.NeedsRegNo {
+			utils.Success(w, http.StatusOK, "Google verified; please enter your SUST CSE registration number", res)
+			return
+		}
+		utils.Success(w, http.StatusOK, "Google login successful", res)
+	case errors.Is(err, ErrGoogleNotConfigured):
+		utils.Error(w, http.StatusServiceUnavailable, err.Error(), nil)
+	case errors.Is(err, ErrAccountLocked):
+		utils.Error(w, http.StatusForbidden, err.Error(), nil)
+	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
+		utils.Error(w, http.StatusConflict, err.Error(), nil)
+	case errors.Is(err, ErrInvalidRegNo):
+		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
+	case errors.Is(err, ErrGoogleTokenInvalid), errors.Is(err, ErrGoogleUnverified), errors.Is(err, ErrGooglePendingBad):
+		utils.Error(w, http.StatusUnauthorized, err.Error(), nil)
+	default:
+		internalError(w, "google-login", err)
+	}
+}
+
+// PUT /api/v1/auth/profile (requires JWT)
+func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
+	userID, _ := r.Context().Value("user_id").(string)
+
+	var req UpdateProfileRequest
+	if !h.decodeAndValidate(w, r, &req) {
+		return
+	}
+
+	user, err := h.service.UpdateProfile(r.Context(), userID, req)
+	switch {
+	case err == nil:
+		utils.Success(w, http.StatusOK, "Profile updated successfully", user)
+	case errors.Is(err, ErrInvalidName):
+		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
+	case errors.Is(err, ErrUserNotFound):
+		utils.Error(w, http.StatusNotFound, "Student profile not found", nil)
+	default:
+		internalError(w, "update-profile", err)
+	}
+}
+
+// GET /api/v1/auth/students (requires JWT) — safe directory of students across batches 21-25
+func (h *Handler) ListStudents(w http.ResponseWriter, r *http.Request) {
+	batch := r.URL.Query().Get("batch")
+	students, err := h.service.ListStudents(r.Context(), batch)
+	if err != nil {
+		internalError(w, "list-students", err)
+		return
+	}
+	utils.Success(w, http.StatusOK, "Student directory retrieved", students)
+}
+
 // POST /api/v1/auth/change-password (requires JWT)
 func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value("user_id").(string)

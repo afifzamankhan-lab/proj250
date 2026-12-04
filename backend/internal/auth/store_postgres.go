@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"sust-cse-portal/internal/db"
@@ -22,12 +23,15 @@ func NewPostgresStore(database *db.DB) *PostgresStore {
 	return &PostgresStore{db: database}
 }
 
-func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName string) (*UserRecord, error) {
+func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName, authProvider string) (*UserRecord, error) {
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	normReg := strings.TrimSpace(regNo)
+
 	var emailTaken, regTaken bool
 	err := s.db.Pool.QueryRow(ctx, `
-		SELECT EXISTS(SELECT 1 FROM users WHERE email = $1),
+		SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email) = $1),
 		       EXISTS(SELECT 1 FROM students WHERE reg_no = $2)
-	`, email, regNo).Scan(&emailTaken, &regTaken)
+	`, normEmail, normReg).Scan(&emailTaken, &regTaken)
 	if err != nil {
 		return nil, err
 	}
@@ -38,55 +42,110 @@ func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, 
 		return nil, ErrEmailExists
 	}
 
-	// users + students rows must be created together, so we use a transaction:
-	// if the second INSERT fails, the first one is rolled back.
+	info := ParseBatchInfo(normReg)
+	if authProvider == "" {
+		authProvider = "local"
+	}
+
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
 
-	rec := &UserRecord{Email: email, Role: "student", Student: &StudentProfileBrief{RegNo: regNo, FullName: fullName}}
+	rec := &UserRecord{
+		Email: normEmail,
+		Role:  "student",
+		Student: &StudentProfileBrief{
+			RegNo:        normReg,
+			FullName:     fullName,
+			AuthProvider: authProvider,
+		},
+	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'student')
 		RETURNING id, created_at
-	`, email, passwordHash).Scan(&rec.ID, &rec.CreatedAt)
+	`, normEmail, passwordHash).Scan(&rec.ID, &rec.CreatedAt)
 	if err != nil {
 		return nil, mapUniqueViolation(err)
 	}
 
 	err = tx.QueryRow(ctx, `
 		INSERT INTO students (user_id, reg_no, full_name, batch, session, current_semester)
-		VALUES ($1, $2, $3, '2023', '2023-2024', '4th Semester')
-		RETURNING id, current_semester
-	`, rec.ID, regNo, fullName).Scan(&rec.Student.StudentID, &rec.Student.CurrentSemester)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id
+	`, rec.ID, normReg, fullName, info.Batch, info.Session, info.CurrentSemester).Scan(&rec.Student.StudentID)
 	if err != nil {
 		return nil, mapUniqueViolation(err)
 	}
 
+	enrichStudentProfile(rec.Student)
 	return rec, tx.Commit(ctx)
 }
 
 const selectUserWithStudent = `
 	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at,
-	       s.id, s.reg_no, s.full_name, s.current_semester
+	       s.id, s.reg_no, s.full_name, s.current_semester, COALESCE(s.phone, ''), COALESCE(s.hall_name, '')
 	FROM users u
 	LEFT JOIN students s ON s.user_id = u.id
 `
 
 func (s *PostgresStore) FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error) {
-	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE u.email = $1 OR s.reg_no = $1 LIMIT 1`, emailOrRegNo))
+	needle := strings.ToLower(strings.TrimSpace(emailOrRegNo))
+	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE LOWER(u.email) = $1 OR s.reg_no = $1 LIMIT 1`, needle))
+}
+
+func (s *PostgresStore) FindByEmail(ctx context.Context, email string) (*UserRecord, error) {
+	needle := strings.ToLower(strings.TrimSpace(email))
+	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE LOWER(u.email) = $1 LIMIT 1`, needle))
 }
 
 func (s *PostgresStore) FindByID(ctx context.Context, userID string) (*UserRecord, error) {
 	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE u.id = $1`, userID))
 }
 
+func (s *PostgresStore) ListStudents(ctx context.Context, batch string) ([]UserResponse, error) {
+	query := selectUserWithStudent + ` WHERE u.role = 'student' AND s.id IS NOT NULL`
+	var rows pgx.Rows
+	var err error
+	if strings.TrimSpace(batch) != "" {
+		rows, err = s.db.Pool.Query(ctx, query+` AND s.batch = $1 ORDER BY s.reg_no ASC`, strings.TrimSpace(batch))
+	} else {
+		rows, err = s.db.Pool.Query(ctx, query+` ORDER BY s.reg_no ASC`)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []UserResponse
+	for rows.Next() {
+		u, err := s.scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, toUserResponse(u))
+	}
+	return list, rows.Err()
+}
+
+func (s *PostgresStore) UpdateStudentProfile(ctx context.Context, userID, fullName, phone, hallName string) (*UserRecord, error) {
+	_, err := s.db.Pool.Exec(ctx, `
+		UPDATE students
+		SET full_name = $1, phone = $2, hall_name = COALESCE(NULLIF($3, ''), hall_name), updated_at = NOW()
+		WHERE user_id = $4
+	`, strings.TrimSpace(fullName), strings.TrimSpace(phone), strings.TrimSpace(hallName), userID)
+	if err != nil {
+		return nil, err
+	}
+	return s.FindByID(ctx, userID)
+}
+
 func (s *PostgresStore) scanUser(row pgx.Row) (*UserRecord, error) {
 	var rec UserRecord
-	var stID, reg, name, sem *string // nullable because of LEFT JOIN
+	var stID, reg, name, sem, phone, hall *string
 	err := row.Scan(&rec.ID, &rec.Email, &rec.PasswordHash, &rec.Role, &rec.FailedAttempts, &rec.LockedUntil, &rec.CreatedAt,
-		&stID, &reg, &name, &sem)
+		&stID, &reg, &name, &sem, &phone, &hall)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrUserNotFound
 	}
@@ -94,7 +153,20 @@ func (s *PostgresStore) scanUser(row pgx.Row) (*UserRecord, error) {
 		return nil, err
 	}
 	if stID != nil {
-		rec.Student = &StudentProfileBrief{StudentID: *stID, RegNo: *reg, FullName: *name, CurrentSemester: *sem}
+		st := &StudentProfileBrief{
+			StudentID:       *stID,
+			RegNo:           *reg,
+			FullName:        *name,
+			CurrentSemester: *sem,
+		}
+		if phone != nil {
+			st.Phone = *phone
+		}
+		if hall != nil {
+			st.HallName = *hall
+		}
+		enrichStudentProfile(st)
+		rec.Student = st
 	}
 	return &rec, nil
 }
@@ -142,8 +214,6 @@ func (s *PostgresStore) RevokeRefreshToken(ctx context.Context, tokenHash string
 	return err
 }
 
-// mapUniqueViolation turns a PostgreSQL "duplicate key" error (code 23505) into a friendly error.
-// This covers the rare race where two people sign up with the same reg no at the same moment.
 func mapUniqueViolation(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {

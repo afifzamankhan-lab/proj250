@@ -34,9 +34,12 @@ type RefreshRecord struct {
 // Because the Service only knows this interface, the login/signup logic is
 // written once and works with either storage.
 type Store interface {
-	CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName string) (*UserRecord, error)
+	CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName, authProvider string) (*UserRecord, error)
 	FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error)
+	FindByEmail(ctx context.Context, email string) (*UserRecord, error)
 	FindByID(ctx context.Context, userID string) (*UserRecord, error)
+	ListStudents(ctx context.Context, batch string) ([]UserResponse, error)
+	UpdateStudentProfile(ctx context.Context, userID, fullName, phone, hallName string) (*UserRecord, error)
 	SetLoginFailures(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID, newHash string) error
 

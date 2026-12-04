@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"sust-cse-portal/internal/config"
@@ -25,15 +26,20 @@ var (
 var dummyHash, _ = HashPassword("dummy-password-for-timing-1")
 
 type Service struct {
-	store Store
-	cfg   *config.Config
+	store          Store
+	cfg            *config.Config
+	googleVerifier *GoogleVerifier
 }
 
 func NewService(store Store, cfg *config.Config) *Service {
-	return &Service{store: store, cfg: cfg}
+	return &Service{
+		store:          store,
+		cfg:            cfg,
+		googleVerifier: NewGoogleVerifier(cfg.GoogleClientID),
+	}
 }
 
-// Signup: public student self-registration (only 2023331XXX reg numbers allowed).
+// Signup: public student self-registration for active SUST CSE batches (2021-2025).
 // On success the student is logged in immediately (tokens are returned).
 func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse, error) {
 	normalizeSignup(&req)
@@ -57,7 +63,7 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 		return nil, err
 	}
 
-	user, err := s.store.CreateStudent(ctx, req.Email, hash, req.RegNo, req.FullName)
+	user, err := s.store.CreateStudent(ctx, req.Email, hash, req.RegNo, req.FullName, "local")
 	if err != nil {
 		return nil, err
 	}
@@ -140,6 +146,129 @@ func (s *Service) Me(ctx context.Context, userID string) (*UserResponse, error) 
 	return &res, nil
 }
 
+// UpdateProfile lets the logged-in student update their own profile fields.
+func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdateProfileRequest) (*UserResponse, error) {
+	name := strings.TrimSpace(req.FullName)
+	if len(name) < 3 || len(name) > 100 {
+		return nil, ErrInvalidName
+	}
+	user, err := s.store.UpdateStudentProfile(ctx, userID, name, req.Phone, req.HallName)
+	if err != nil {
+		return nil, err
+	}
+	res := toUserResponse(user)
+	return &res, nil
+}
+
+// ListStudents returns the batch directory (safe UserResponse without passwords).
+func (s *Service) ListStudents(ctx context.Context, batch string) ([]UserResponse, error) {
+	return s.store.ListStudents(ctx, batch)
+}
+
+// GoogleConfig reports whether live Google Sign-In is configured or running in local dev sandbox.
+func (s *Service) GoogleConfig() map[string]interface{} {
+	enabled := strings.TrimSpace(s.cfg.GoogleClientID) != ""
+	sandbox := !enabled && s.cfg.Env != "production"
+	return map[string]interface{}{
+		"enabled":      enabled,
+		"client_id":    s.cfg.GoogleClientID,
+		"sandbox_mode": sandbox,
+	}
+}
+
+// GoogleLogin authenticates a student with Google OAuth 2.0.
+// In production or when GOOGLE_CLIENT_ID is set, it verifies the RS256 Google ID token.
+// First-time Google users supply their SUST CSE reg no (2021-2025) once via a signed pending_token.
+func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*GoogleAuthResult, error) {
+	var identity *GoogleIdentity
+	var err error
+
+	if strings.TrimSpace(req.PendingToken) != "" {
+		identity, err = verifyPendingToken(req.PendingToken, s.cfg.JWTSecret)
+		if err != nil {
+			return nil, err
+		}
+	} else if strings.TrimSpace(req.IDToken) != "" {
+		identity, err = s.googleVerifier.VerifyIDToken(ctx, req.IDToken)
+		if err != nil {
+			return nil, err
+		}
+	} else if s.cfg.GoogleClientID == "" && s.cfg.Env != "production" && strings.TrimSpace(req.DemoEmail) != "" {
+		email := strings.ToLower(strings.TrimSpace(req.DemoEmail))
+		if !strings.Contains(email, "@") || len(email) < 5 {
+			return nil, ErrGoogleTokenInvalid
+		}
+		name := strings.TrimSpace(req.DemoName)
+		if len(name) < 2 {
+			name = strings.Split(email, "@")[0]
+		}
+		identity = &GoogleIdentity{Email: email, Name: name}
+	} else {
+		if s.cfg.GoogleClientID == "" {
+			return nil, ErrGoogleNotConfigured
+		}
+		return nil, ErrGoogleTokenInvalid
+	}
+
+	// 1. Existing user with this Google email -> log in immediately!
+	existing, err := s.store.FindByEmail(ctx, identity.Email)
+	if err == nil && existing != nil {
+		if existing.LockedUntil != nil && existing.LockedUntil.After(time.Now()) {
+			return nil, ErrAccountLocked
+		}
+		loginRes, err := s.issueTokens(ctx, existing)
+		if err != nil {
+			return nil, err
+		}
+		return &GoogleAuthResult{Login: loginRes}, nil
+	}
+	if err != nil && !errors.Is(err, ErrUserNotFound) {
+		return nil, err
+	}
+
+	// 2. First-time Google student -> resolve or ask for SUST CSE registration number (2021-2025)
+	regNo := strings.TrimSpace(req.RegNo)
+	if regNo == "" {
+		regNo = extractRegFromEmail(identity.Email)
+	}
+	if regNo == "" {
+		pending, err := issuePendingToken(identity.Email, identity.Name, s.cfg.JWTSecret)
+		if err != nil {
+			return nil, err
+		}
+		return &GoogleAuthResult{
+			NeedsRegNo:   true,
+			PendingToken: pending,
+			GoogleEmail:  identity.Email,
+			GoogleName:   identity.Name,
+		}, nil
+	}
+
+	if err := ValidateRegNo(regNo); err != nil {
+		return nil, err
+	}
+
+	opaqueHash, err := randomOpaquePasswordHash()
+	if err != nil {
+		return nil, err
+	}
+
+	fullName := strings.TrimSpace(identity.Name)
+	if len(fullName) < 3 {
+		fullName = "SUST CSE Student"
+	}
+
+	created, err := s.store.CreateStudent(ctx, identity.Email, opaqueHash, regNo, fullName, "google")
+	if err != nil {
+		return nil, err
+	}
+	loginRes, err := s.issueTokens(ctx, created)
+	if err != nil {
+		return nil, err
+	}
+	return &GoogleAuthResult{Login: loginRes}, nil
+}
+
 // ChangePassword updates the password and logs the user out everywhere.
 func (s *Service) ChangePassword(ctx context.Context, userID, oldPass, newPass string) error {
 	user, err := s.store.FindByID(ctx, userID)
@@ -195,18 +324,28 @@ func toUserResponse(u *UserRecord) UserResponse {
 	}
 }
 
-// SeedDemoStudents adds the two project members to an empty MemoryStore so the
-// demo works without PostgreSQL. Passwords are bcrypt-hashed here, on the server.
+// SeedDemoStudents adds representative students across all running SUST CSE batches
+// (2021, 2022, 2023, 2024, 2025) so demo login works out of the box without PostgreSQL.
+// Passwords are bcrypt-hashed here on the server; existing accounts are skipped safely.
 func SeedDemoStudents(ctx context.Context, store Store) {
 	demo := []struct{ reg, name, email string }{
+		{"2021331020", "Tahmid Hasan", "tahmid21@student.sust.edu"},
+		{"2021331015", "Nusrat Jahan", "nusrat21@student.sust.edu"},
+		{"2022331020", "Sadia Rahman", "sadia22@student.sust.edu"},
+		{"2022331033", "Rafiqul Islam", "rafiq22@student.sust.edu"},
 		{"2023331020", "Afif Zaman Khan", "afif@student.sust.edu"},
 		{"2023331088", "Usama", "usama@student.sust.edu"},
+		{"2023331019", "Tanvir Ahmed", "tanvir@student.sust.edu"},
+		{"2024331020", "Farhan Sadik", "farhan24@student.sust.edu"},
+		{"2024331045", "Mehedi Hasan", "mehedi24@student.sust.edu"},
+		{"2025331020", "Zarin Tasnim", "zarin25@student.sust.edu"},
+		{"2025331011", "Nabil Chowdhury", "nabil25@student.sust.edu"},
+	}
+	hash, err := HashPassword("Password@123")
+	if err != nil {
+		return
 	}
 	for _, d := range demo {
-		hash, err := HashPassword("Password@123")
-		if err != nil {
-			continue
-		}
-		_, _ = store.CreateStudent(ctx, d.email, hash, d.reg, d.name)
+		_, _ = store.CreateStudent(ctx, d.email, hash, d.reg, d.name, "local")
 	}
 }
