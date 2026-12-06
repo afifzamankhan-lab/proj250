@@ -19,17 +19,26 @@ export default function CRPanel({ userName }: { userName: string }) {
   const [pendingCount, setPendingCount] = useState(0);
 
   // The server decides who is a CR (from the JWT); the tab only shows for them.
+  // Tried up to 3 times: the first request after a server cold start can fail,
+  // and then the CR would never see the tab.
   useEffect(() => {
     let active = true;
-    fetchPendingStudents()
-      .then(res => {
-        if (!active) return;
-        setCanApprove(res.can_approve);
-        setPendingCount(res.students.length);
-      })
-      .catch(() => {});
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = (attempt: number) => {
+      fetchPendingStudents()
+        .then(res => {
+          if (!active) return;
+          setCanApprove(res.can_approve);
+          setPendingCount(res.students.length);
+        })
+        .catch(() => {
+          if (active && attempt < 3) timer = setTimeout(() => load(attempt + 1), 1500);
+        });
+    };
+    load(1);
     return () => {
       active = false;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
