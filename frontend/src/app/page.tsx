@@ -24,6 +24,7 @@ import {
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
+import CourseDetailModal from "@/components/CourseDetailModal"; // Day 3 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
@@ -1644,13 +1645,18 @@ function Dashboard({
   const [directory, setDirectory] = useState<AuthUser[]>([]);
   const [batchFilter, setBatchFilter] = useState<string>("");
 
-  useEffect(() => {
+  // When the saved profile changes, refill the form. Done during render
+  // (React's recommended pattern) instead of in an effect, to avoid an extra render.
+  const profileKey = `${user.name}|${user.phone ?? ""}|${user.hallName ?? ""}`;
+  const [seenProfileKey, setSeenProfileKey] = useState(profileKey);
+  if (profileKey !== seenProfileKey) {
+    setSeenProfileKey(profileKey);
     setProfileForm({
       full_name: user.name,
       phone: user.phone || "",
       hall_name: user.hallName || "Shah Paran Hall",
     });
-  }, [user.name, user.phone, user.hallName]);
+  }
 
   useEffect(() => {
     if (tab !== "profile") return;
@@ -2637,6 +2643,17 @@ function Dashboard({
                   </div>
                 ))}
               </div>
+              {inspectCourseCode && (
+                <CourseDetailModal
+                  code={inspectCourseCode}
+                  data={courseDetailData}
+                  loading={loadingCourseDetail}
+                  submittingId={assignmentSubmitting}
+                  submittedId={submitSuccess}
+                  onSubmit={handleSubmitLabAssignment}
+                  onClose={() => { setInspectCourseCode(null); setCourseDetailData(null); }}
+                />
+              )}
             </div>
           )}
 
