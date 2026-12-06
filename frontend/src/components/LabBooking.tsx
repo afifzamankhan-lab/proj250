@@ -117,7 +117,7 @@ export default function LabBooking({ userName }: { userName: string }) {
       <div style={card}>
         <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
           {hours.map(h => (
-            <span key={h} style={{ position: "absolute", left: `${((h * 60 - OPEN_MIN) / span) * 100}%`, transform: "translateX(-50%)" }}>
+            <span key={h} className={h % 2 ? "lab-hour-odd" : undefined} style={{ position: "absolute", left: `${((h * 60 - OPEN_MIN) / span) * 100}%`, transform: "translateX(-50%)" }}>
               {h}:00
             </span>
           ))}
