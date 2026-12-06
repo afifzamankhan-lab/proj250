@@ -87,18 +87,27 @@ $$\text{CGPA} = \frac{\sum (\text{Grade Point} \times \text{Course Credit})}{\su
 
 ---
 
-## 👥 Seed Accounts (Pre-configured for Testing)
+## 👥 Demo Accounts (Pre-configured for Testing)
 
-All seed accounts use the password: `Password@123`
+Live site: **https://sust-cse-portal.netlify.app**
 
-| Role | Email | Description |
+### Admin Panel (Day 8)
+
+| Login | Password | What it can do |
 |---|---|---|
-| **Admin** | `admin@sust.edu` | Head of Department / Exam Controller |
-| **Teacher** | `teacher@sust.edu` | Prof. Dr. M. Rezaul Karim (Course Instructor & Head) |
-| **Student 1** | `student@student.sust.edu` | Afif Zaman Khan (Reg: `2023331020`, 4th Semester / 2-2) |
-| **Student 2** | `partner@student.sust.edu` | Usama (Reg: `2023331088`, 4th Semester / 2-2) |
-| **Parent** | `parent@sust.edu` | Guardian of Afif Zaman Khan |
-| **Accountant**| `accountant@sust.edu` | Academic & Hall Fees Section |
+| `admin@sust.edu` | `Admin@123` (set `ADMIN_PASSWORD` to change it) | See every account, students per batch, unlock locked accounts, post notices to any batch, open every course in the Teacher Panel |
+
+### Students
+
+Students log in with their registration number. Password: `Password@123`
+
+| Reg no | Who |
+|---|---|
+| `2023331020` | Afif Zaman Khan (CR of batch 2023, can post notices) |
+| `2023331088` | Usama |
+| `2023331004`, `2023331012`, `2023331019`, `2023331027`, `2023331041`, `2023331056` | Other 2023 students |
+| `2021331020`, `2022331020`, `2024331020`, `2025331020` | CRs of the other batches |
+| `2021331015`, `2022331033`, `2024331045`, `2025331011` | Other batch students |
 
 ### Teacher Panel accounts (Day 7)
 

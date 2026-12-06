@@ -121,6 +121,37 @@ func (s *PostgresStore) CreateTeacher(ctx context.Context, email, passwordHash, 
 	return rec, tx.Commit(ctx)
 }
 
+// CreateAdmin inserts an admin account (Day 8 seed only).
+func (s *PostgresStore) CreateAdmin(ctx context.Context, email, passwordHash string) (*UserRecord, error) {
+	rec := &UserRecord{Email: strings.ToLower(strings.TrimSpace(email)), Role: "admin"}
+	err := s.db.Pool.QueryRow(ctx, `
+		INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'admin')
+		RETURNING id, created_at
+	`, rec.Email, passwordHash).Scan(&rec.ID, &rec.CreatedAt)
+	if err != nil {
+		return nil, mapUniqueViolation(err)
+	}
+	return rec, nil
+}
+
+// ListUsers returns every account with its student or teacher profile.
+func (s *PostgresStore) ListUsers(ctx context.Context) ([]UserRecord, error) {
+	rows, err := s.db.Pool.Query(ctx, selectUserWithStudent+` ORDER BY u.role, u.email`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []UserRecord
+	for rows.Next() {
+		rec, err := s.scanUser(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, *rec)
+	}
+	return list, rows.Err()
+}
+
 func (s *PostgresStore) FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error) {
 	needle := strings.ToLower(strings.TrimSpace(emailOrRegNo))
 	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE LOWER(u.email) = $1 OR s.reg_no = $1 LIMIT 1`, needle))

@@ -1807,7 +1807,7 @@ function Dashboard({
               display: "inline-block",
               boxShadow: backendConnected ? "0 0 8px #16a34a" : "none"
             }} />
-            <span>{backendConnected ? "Live Go API (:8080)" : "Offline Mode"}</span>
+            <span>{backendConnected ? "Live · Go API connected" : "Offline Mode"}</span>
           </div>
           <span style={{
             background: "#eff6ff", border: "1px solid #bfdbfe", color: "#1a5fb4",
@@ -2916,7 +2916,7 @@ export default function App() {
 
   if (view === "teacher" && user) {
     return (
-      <TeacherPanel name={user.name} email={user.email} designation={user.designation ?? ""} onLogout={handleLogout} />
+      <TeacherPanel name={user.name} email={user.email} designation={user.designation ?? ""} role={user.role} onLogout={handleLogout} />
     );
   }
 

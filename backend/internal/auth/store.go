@@ -39,6 +39,10 @@ type Store interface {
 	// CreateTeacher is used only by the server seed (Day 7). There is NO public
 	// signup for teachers, so nobody can make themselves a teacher.
 	CreateTeacher(ctx context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error)
+	// CreateAdmin is also seed-only (Day 8). Admins cannot be created from the API.
+	CreateAdmin(ctx context.Context, email, passwordHash string) (*UserRecord, error)
+	// ListUsers returns every account, for the Admin Panel (Day 8).
+	ListUsers(ctx context.Context) ([]UserRecord, error)
 	FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error)
 	FindByEmail(ctx context.Context, email string) (*UserRecord, error)
 	FindByID(ctx context.Context, userID string) (*UserRecord, error)

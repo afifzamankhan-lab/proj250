@@ -7,6 +7,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
+import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
 import {
   AttendanceReport,
   KIND_ICON,
@@ -24,12 +25,13 @@ import {
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "attendance" | "report" | "push" | "notices";
+type TeacherTab = "overview" | "users" | "attendance" | "report" | "push" | "notices";
 
 interface Props {
   name: string;
   email: string;
   designation: string;
+  role?: string; // Day 8: "admin" adds the Overview and Users tabs
   onLogout: () => void;
 }
 
@@ -53,8 +55,9 @@ function batchLabel(batch: string) {
   return `CSE ${batch.slice(2)}`;
 }
 
-export default function TeacherPanel({ name, email, designation, onLogout }: Props) {
-  const [tab, setTab] = useState<TeacherTab>("attendance");
+export default function TeacherPanel({ name, email, designation, role = "teacher", onLogout }: Props) {
+  const isAdmin = role === "admin";
+  const [tab, setTab] = useState<TeacherTab>(isAdmin ? "overview" : "attendance");
   const [home, setHome] = useState<TeacherHome | null>(null);
   const [homeError, setHomeError] = useState("");
   const [offeringId, setOfferingId] = useState("");
@@ -76,6 +79,12 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
   const offering = home?.offerings.find(o => o.id === offeringId) ?? null;
 
   const navItems: { id: TeacherTab; label: string; icon: string }[] = [
+    ...(isAdmin
+      ? [
+          { id: "overview" as TeacherTab, label: "Overview", icon: "🏛️" },
+          { id: "users" as TeacherTab, label: "Users", icon: "👥" },
+        ]
+      : []),
     { id: "attendance", label: "Take Attendance", icon: "✅" },
     { id: "report", label: "Attendance Report", icon: "📊" },
     { id: "push", label: "Push to Class", icon: "📣" },
@@ -90,12 +99,14 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{
-            width: 38, height: 38, borderRadius: 10, background: "#7c3aed", color: "#fff",
+            width: 38, height: 38, borderRadius: 10, background: isAdmin ? "#b91c1c" : "#7c3aed", color: "#fff",
             display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
-          }}>👩‍🏫</div>
+          }}>{isAdmin ? "🛡️" : "👩‍🏫"}</div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: "#0f172a" }}>SUST CSE · Teacher Panel</div>
-            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>{name} · {designation || "Teacher"}</div>
+            <div style={{ fontWeight: 800, fontSize: 16, color: "#0f172a" }}>SUST CSE · {isAdmin ? "Admin Panel" : "Teacher Panel"}</div>
+            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+              {isAdmin ? "Department Admin" : name} · {isAdmin ? "Administrator" : designation || "Teacher"}
+            </div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -119,7 +130,7 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
           ))}
           {home && (
             <div className="tp-aside-extra" style={{ marginTop: 18, fontSize: 12, color: "#64748b", lineHeight: 1.6 }}>
-              <b style={{ color: "#334155" }}>My courses ({home.offerings.length})</b>
+              <b style={{ color: "#334155" }}>{isAdmin ? "All courses" : "My courses"} ({home.offerings.length})</b>
               {home.offerings.map(o => (
                 <div key={o.id}>{o.course_code} · {batchLabel(o.batch)}</div>
               ))}
@@ -130,7 +141,7 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
         <main className="tp-main" style={{ flex: 1, padding: 28, minWidth: 0 }}>
           {homeError && <div style={{ ...card, color: "#b91c1c", fontWeight: 700 }}>{homeError}</div>}
 
-          {tab !== "notices" && home && (
+          {tab !== "notices" && tab !== "overview" && tab !== "users" && home && (
             <div style={{ ...card, marginBottom: 18, display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 260 }}>
                 <span style={label}>Course &amp; batch</span>
@@ -165,7 +176,9 @@ export default function TeacherPanel({ name, email, designation, onLogout }: Pro
           {tab === "push" && offering && home && (
             <PushToClass key={offering.id} offering={offering} kinds={home.post_kinds} />
           )}
-          {tab === "notices" && <NoticeBoard regNo="" role="teacher" batchLabel="All batches" />}
+          {tab === "notices" && <NoticeBoard regNo="" role={isAdmin ? "admin" : "teacher"} batchLabel="All batches" />}
+          {tab === "overview" && isAdmin && <AdminOverviewTab />}
+          {tab === "users" && isAdmin && <AdminUsersTab />}
         </main>
       </div>
     </div>

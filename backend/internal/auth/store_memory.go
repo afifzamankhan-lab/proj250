@@ -192,6 +192,41 @@ func (m *MemoryStore) CreateTeacher(_ context.Context, email, passwordHash, teac
 	return cloneUser(rec), nil
 }
 
+// CreateAdmin adds an admin account (Day 8 seed only).
+func (m *MemoryStore) CreateAdmin(_ context.Context, email, passwordHash string) (*UserRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	for _, u := range m.users {
+		if strings.ToLower(u.Email) == normEmail {
+			return nil, ErrEmailExists
+		}
+	}
+	rec := &UserRecord{ID: uuid.NewString(), Email: normEmail, PasswordHash: passwordHash, Role: "admin", CreatedAt: time.Now()}
+	m.users[rec.ID] = rec
+	m.saveToDiskLocked()
+	return cloneUser(rec), nil
+}
+
+// ListUsers returns a copy of every account, sorted by role and then email.
+func (m *MemoryStore) ListUsers(_ context.Context) ([]UserRecord, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	list := make([]UserRecord, 0, len(m.users))
+	for _, u := range m.users {
+		list = append(list, *cloneUser(u))
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i].Role != list[j].Role {
+			return list[i].Role < list[j].Role
+		}
+		return list[i].Email < list[j].Email
+	})
+	return list, nil
+}
+
 func (m *MemoryStore) FindByLogin(_ context.Context, emailOrRegNo string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -274,6 +309,7 @@ func (m *MemoryStore) SetLoginFailures(_ context.Context, userID string, attempt
 	if u, ok := m.users[userID]; ok {
 		u.FailedAttempts = attempts
 		u.LockedUntil = lockedUntil
+		m.saveToDiskLocked()
 	}
 	return nil
 }

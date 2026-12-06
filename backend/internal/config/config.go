@@ -22,6 +22,9 @@ type Config struct {
 	// Day 6 (Afif): Class Representatives allowed to post notices for their own batch.
 	CRRegNos []string
 
+	// Day 8 (Afif): password of the seeded admin@sust.edu account.
+	AdminPassword string
+
 	// Database
 	DatabaseURL string
 	DBHost      string
@@ -74,6 +77,7 @@ func Load() (*Config, error) {
 		DataDir:             getEnv("DATA_DIR", "data"),
 		GoogleClientID:      getEnv("GOOGLE_CLIENT_ID", ""),
 		CRRegNos:            splitList(getEnv("CR_REG_NOS", "2021331020,2022331020,2023331020,2024331020,2025331020")),
+		AdminPassword:       getEnv("ADMIN_PASSWORD", "Admin@123"),
 		DatabaseURL:         firstNonEmptyEnv("NETLIFY_DB_URL", "DATABASE_URL"),
 		DBHost:              getEnv("DB_HOST", "localhost"),
 		DBPort:              getEnv("DB_PORT", "5432"),

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"sust-cse-portal/internal/admin"
 	"sust-cse-portal/internal/attendance"
 	"sust-cse-portal/internal/auth"
 	"sust-cse-portal/internal/classroom"
@@ -38,7 +39,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		if _, err := pgStore.FindByLogin(context.Background(), "2023331020"); errors.Is(err, auth.ErrUserNotFound) {
 			auth.SeedDemoStudents(context.Background(), pgStore)
 		}
-		auth.SeedDemoTeachers(context.Background(), pgStore) // Day 7: skips teachers that already exist
+		auth.SeedDemoTeachers(context.Background(), pgStore)                 // Day 7: skips teachers that already exist
+		auth.SeedDemoAdmin(context.Background(), pgStore, cfg.AdminPassword) // Day 8
 		authStore = pgStore
 	} else {
 		if err := os.MkdirAll(dataDir, 0o755); err != nil {
@@ -48,7 +50,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		log.Printf("⚠️ Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
 		memStore := auth.NewPersistentMemoryStore(storeFile)
 		auth.SeedDemoStudents(context.Background(), memStore)
-		auth.SeedDemoTeachers(context.Background(), memStore) // Day 7: password Teacher@123
+		auth.SeedDemoTeachers(context.Background(), memStore)                 // Day 7: password Teacher@123
+		auth.SeedDemoAdmin(context.Background(), memStore, cfg.AdminPassword) // Day 8: admin@sust.edu
 		authStore = memStore
 	}
 
@@ -116,6 +119,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		return "", ""
 	})
+
+	adminHandler := admin.NewHandler(authStore) // Day 8 (Afif)
 
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
@@ -210,6 +215,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/posts", classHandler.CreatePost)
 				t.Delete("/posts/{postID}", classHandler.DeletePost)
 			})
+		})
+
+		// Day 8 (Afif): Admin Panel. Only role "admin" gets in.
+		api.Route("/admin", func(ad chi.Router) {
+			ad.Use(requireJWT, customMiddleware.RequireRoles("admin"))
+			ad.Get("/overview", adminHandler.Overview)
+			ad.Get("/users", adminHandler.Users)
+			ad.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/users/{id}/unlock", adminHandler.Unlock)
 		})
 
 		api.Route("/auth", func(authRouter chi.Router) {

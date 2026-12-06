@@ -372,6 +372,22 @@ var DemoTeachers = []DemoTeacher{
 }
 
 // SeedDemoTeachers creates the demo teacher accounts if they don't exist yet.
+// DemoAdminEmail is the one admin account the server creates (Day 8).
+const DemoAdminEmail = "admin@sust.edu"
+
+// SeedDemoAdmin creates admin@sust.edu if it does not exist yet.
+// The password comes from ADMIN_PASSWORD (see config), default Admin@123.
+func SeedDemoAdmin(ctx context.Context, store Store, password string) {
+	if _, err := store.FindByEmail(ctx, DemoAdminEmail); err == nil {
+		return
+	}
+	hash, err := HashPassword(password)
+	if err != nil {
+		return
+	}
+	_, _ = store.CreateAdmin(ctx, DemoAdminEmail, hash)
+}
+
 func SeedDemoTeachers(ctx context.Context, store Store) {
 	hash, err := HashPassword("Teacher@123")
 	if err != nil {
