@@ -89,7 +89,7 @@ export default function Discussion({ userName, isTeacher = false }: { userName: 
   const current = channels.find(c => c.id === channel);
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 16, minHeight: 480 }}>
+    <div className="chat-grid" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 16, minHeight: 480 }}>
       <div style={card}>
         <div style={{ fontSize: 12, fontWeight: 800, color: "#475569", marginBottom: 8 }}>CHANNELS</div>
         {channels.map(c => (

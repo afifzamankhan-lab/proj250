@@ -404,4 +404,6 @@ html[data-theme="dark"] [style*="border-color: rgb(221, 214, 254)"] { border-col
 /* Lab timeline on phones: show every second hour so the labels don't overlap */
 @media (max-width: 768px) {
   .lab-hour-odd { display: none; }
+  /* Chat: channel list above the messages instead of beside them */
+  .chat-grid { grid-template-columns: 1fr !important; min-height: 0 !important; }
 }
