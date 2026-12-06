@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+<<<<<<< HEAD
 	"sust-cse-portal/internal/attendance"
 	"sust-cse-portal/internal/auth"
 	"sust-cse-portal/internal/config"
@@ -28,11 +29,22 @@ func main() {
 	log.Println("🎓 Starting SUST CSE 23/24 Academic Management System API...")
 
 	// 1. Load Configuration
+=======
+	"sust-cse-portal/internal/config"
+	"sust-cse-portal/internal/db"
+	"sust-cse-portal/internal/server"
+)
+
+func main() {
+	log.Println("🎓 Starting SUST CSE Academic Management System API...")
+
+>>>>>>> old/main
 	cfg, err := config.Load()
 	if err != nil {
 		log.Fatalf("❌ Failed to load configuration: %v", err)
 	}
 
+<<<<<<< HEAD
 	// 2. Connect to PostgreSQL
 	database, err := db.Connect(cfg)
 	if err != nil {
@@ -41,6 +53,14 @@ func main() {
 		defer database.Close()
 
 		// Run Database Migrations
+=======
+	database, err := db.Connect(cfg)
+	if err != nil {
+		log.Printf("⚠️ Warning: PostgreSQL connection failed (%v). Server will start in local persistent mode.", err)
+	} else {
+		defer database.Close()
+
+>>>>>>> old/main
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
@@ -48,12 +68,16 @@ func main() {
 		if _, err := os.Stat(migrationsDir); os.IsNotExist(err) {
 			migrationsDir = "../../migrations"
 		}
+<<<<<<< HEAD
 
+=======
+>>>>>>> old/main
 		if err := database.RunMigrations(ctx, migrationsDir); err != nil {
 			log.Printf("⚠️ Migration warning: %v", err)
 		}
 	}
 
+<<<<<<< HEAD
 	// 3. Initialize Services and Handlers
 	var authHandler *auth.Handler
 	if database != nil {
@@ -163,6 +187,13 @@ func main() {
 	srv := &http.Server{
 		Addr:         ":" + cfg.Port,
 		Handler:      r,
+=======
+	handler := server.NewRouter(cfg, database)
+
+	srv := &http.Server{
+		Addr:         ":" + cfg.Port,
+		Handler:      handler,
+>>>>>>> old/main
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -180,13 +211,19 @@ func main() {
 	<-quit
 
 	log.Println("🛑 Shutting down server gracefully...")
+<<<<<<< HEAD
 
+=======
+>>>>>>> old/main
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		log.Fatalf("❌ Server forced to shutdown: %v", err)
 	}
+<<<<<<< HEAD
 
+=======
+>>>>>>> old/main
 	log.Println("✅ Server gracefully stopped. Goodbye!")
 }
