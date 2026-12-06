@@ -100,6 +100,16 @@ All seed accounts use the password: `Password@123`
 | **Parent** | `parent@sust.edu` | Guardian of Afif Zaman Khan |
 | **Accountant**| `accountant@sust.edu` | Academic & Hall Fees Section |
 
+### Teacher Panel accounts (Day 7)
+
+These use the password `Teacher@123`. Each teacher can take attendance and push updates only for their own course.
+
+| Email | Teacher | Courses (2023 batch) |
+|---|---|---|
+| `rahman.dsa@sust.edu` | Dr. Mahmudur Rahman (Professor) | Data Structures and Algorithms (theory + sessional) |
+| `nasrin.db@sust.edu` | Nasrin Akter | DBMS Sessional, Discrete Mathematics |
+| `kabir.web@sust.edu` | Kabir Hossain | Web Technologies Project, OOP Sessional |
+
 ---
 
 ## 📚 4th Semester (2-2) Courses Initialized

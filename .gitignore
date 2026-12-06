@@ -56,14 +56,3 @@ backend/data/
 frontend/.netlify/
 frontend/netlify/functions/
 netlify/functions/api
-
-# Usama's offline packages
-usama_backup/
-usama_part_day*/
-usama_part.zip
-usama_part_day2.zip
-usama_part_day3.zip
-usama_part_day4.zip
-usama_part_day5.zip
-usama_part_day6.zip
-usama_part_day7.zip
