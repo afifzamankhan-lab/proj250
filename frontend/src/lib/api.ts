@@ -163,7 +163,7 @@ async function postAuth(path: string, body: unknown): Promise<AuthUser> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the server. Is the Go backend running on port 8080?");
+    throw new ApiError(0, "Cannot reach the server. Please check your connection and try again.");
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.success) {
@@ -215,7 +215,7 @@ export async function googleLoginRequest(payload: {
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new ApiError(0, "Cannot reach the server. Is the Go backend running on port 8080?");
+    throw new ApiError(0, "Cannot reach the server. Please check your connection and try again.");
   }
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.success) {
