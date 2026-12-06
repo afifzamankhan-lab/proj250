@@ -17,6 +17,10 @@ type UserRecord struct {
 	LockedUntil    *time.Time
 	CreatedAt      time.Time
 	Student        *StudentProfileBrief // nil for non-students
+<<<<<<< HEAD
+=======
+	Teacher        *TeacherProfileBrief // nil for non-teachers (Day 7)
+>>>>>>> upstream/main
 }
 
 // RefreshRecord is one stored refresh token (only its SHA-256 hash is stored).
@@ -35,6 +39,12 @@ type RefreshRecord struct {
 // written once and works with either storage.
 type Store interface {
 	CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName, authProvider string) (*UserRecord, error)
+<<<<<<< HEAD
+=======
+	// CreateTeacher is used only by the server seed (Day 7). There is NO public
+	// signup for teachers, so nobody can make themselves a teacher.
+	CreateTeacher(ctx context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error)
+>>>>>>> upstream/main
 	FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error)
 	FindByEmail(ctx context.Context, email string) (*UserRecord, error)
 	FindByID(ctx context.Context, userID string) (*UserRecord, error)

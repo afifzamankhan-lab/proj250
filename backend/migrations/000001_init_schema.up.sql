@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS students (
     full_name VARCHAR(150) NOT NULL,
     batch VARCHAR(20) NOT NULL DEFAULT '2023',
     session VARCHAR(30) NOT NULL DEFAULT '2023-2024',
-    current_semester VARCHAR(20) NOT NULL DEFAULT '2-1',
+    current_semester VARCHAR(50) NOT NULL DEFAULT '4th Semester (2/2)',
     phone VARCHAR(30),
     guardian_name VARCHAR(150),
     guardian_phone VARCHAR(30),

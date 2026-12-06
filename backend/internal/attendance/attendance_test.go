@@ -80,4 +80,14 @@ func TestStudentAttendanceProfiles(t *testing.T) {
 	if usamaProf.OverallStatus != StatusCollegiate {
 		t.Errorf("Expected Usama to be Collegiate, got %s", usamaProf.OverallStatus)
 	}
+
+	// Dynamic multi-batch profile resolution (Batch 21 & Batch 24)
+	b21, _ := svc.GetAttendanceProfileWithName("2021331020", "Tahmid Hasan")
+	if b21.StudentName != "Tahmid Hasan" || b21.Semester != 8 || b21.Section != "B" {
+		t.Errorf("Unexpected batch 21 profile: %+v", b21)
+	}
+	b24, _ := svc.GetAttendanceProfileWithName("2024331019", "Farhan Sadik")
+	if b24.StudentName != "Farhan Sadik" || b24.Semester != 2 || b24.Section != "A" {
+		t.Errorf("Unexpected batch 24 profile: %+v", b24)
+	}
 }

@@ -83,6 +83,7 @@ func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, 
 	return rec, tx.Commit(ctx)
 }
 
+<<<<<<< HEAD
 const selectUserWithStudent = `
 	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at,
 	       s.id, s.reg_no, s.full_name, s.current_semester, COALESCE(s.phone, ''), COALESCE(s.hall_name, '')
@@ -90,6 +91,46 @@ const selectUserWithStudent = `
 	LEFT JOIN students s ON s.user_id = u.id
 `
 
+=======
+// Day 7: also LEFT JOIN teachers, so a teacher's name/code is loaded at login.
+const selectUserWithStudent = `
+	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at,
+	       s.id, s.reg_no, s.full_name, s.current_semester, COALESCE(s.phone, ''), COALESCE(s.hall_name, ''),
+	       t.id, t.teacher_code, t.full_name, t.designation
+	FROM users u
+	LEFT JOIN students s ON s.user_id = u.id
+	LEFT JOIN teachers t ON t.user_id = u.id
+`
+
+// CreateTeacher inserts a users row (role 'teacher') and its teachers row in one transaction.
+func (s *PostgresStore) CreateTeacher(ctx context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error) {
+	normEmail := strings.ToLower(strings.TrimSpace(email))
+	tx, err := s.db.Pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+
+	rec := &UserRecord{Email: normEmail, Role: "teacher",
+		Teacher: &TeacherProfileBrief{TeacherCode: teacherCode, FullName: fullName, Designation: designation}}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'teacher')
+		RETURNING id, created_at
+	`, normEmail, passwordHash).Scan(&rec.ID, &rec.CreatedAt)
+	if err != nil {
+		return nil, mapUniqueViolation(err)
+	}
+	err = tx.QueryRow(ctx, `
+		INSERT INTO teachers (user_id, teacher_code, full_name, designation) VALUES ($1, $2, $3, $4)
+		RETURNING id
+	`, rec.ID, teacherCode, fullName, designation).Scan(&rec.Teacher.TeacherID)
+	if err != nil {
+		return nil, mapUniqueViolation(err)
+	}
+	return rec, tx.Commit(ctx)
+}
+
+>>>>>>> upstream/main
 func (s *PostgresStore) FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error) {
 	needle := strings.ToLower(strings.TrimSpace(emailOrRegNo))
 	return s.scanUser(s.db.Pool.QueryRow(ctx, selectUserWithStudent+` WHERE LOWER(u.email) = $1 OR s.reg_no = $1 LIMIT 1`, needle))
@@ -144,8 +185,14 @@ func (s *PostgresStore) UpdateStudentProfile(ctx context.Context, userID, fullNa
 func (s *PostgresStore) scanUser(row pgx.Row) (*UserRecord, error) {
 	var rec UserRecord
 	var stID, reg, name, sem, phone, hall *string
+<<<<<<< HEAD
 	err := row.Scan(&rec.ID, &rec.Email, &rec.PasswordHash, &rec.Role, &rec.FailedAttempts, &rec.LockedUntil, &rec.CreatedAt,
 		&stID, &reg, &name, &sem, &phone, &hall)
+=======
+	var tID, tCode, tName, tDesig *string
+	err := row.Scan(&rec.ID, &rec.Email, &rec.PasswordHash, &rec.Role, &rec.FailedAttempts, &rec.LockedUntil, &rec.CreatedAt,
+		&stID, &reg, &name, &sem, &phone, &hall, &tID, &tCode, &tName, &tDesig)
+>>>>>>> upstream/main
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrUserNotFound
 	}
@@ -168,6 +215,12 @@ func (s *PostgresStore) scanUser(row pgx.Row) (*UserRecord, error) {
 		enrichStudentProfile(st)
 		rec.Student = st
 	}
+<<<<<<< HEAD
+=======
+	if tID != nil {
+		rec.Teacher = &TeacherProfileBrief{TeacherID: *tID, TeacherCode: *tCode, FullName: *tName, Designation: *tDesig}
+	}
+>>>>>>> upstream/main
 	return &rec, nil
 }
 

@@ -14,10 +14,14 @@ func TestJWTGenerateAndValidate(t *testing.T) {
 	role := "student"
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 	tokens, hash, err := GenerateTokenPair(userID, role, accessSecret, refreshSecret, 15*time.Minute, 7*24*time.Hour)
 =======
 	tokens, hash, err := GenerateTokenPair(userID, role, "2023331020", accessSecret, refreshSecret, 15*time.Minute, 7*24*time.Hour)
 >>>>>>> old/main
+=======
+	tokens, hash, err := GenerateTokenPair(userID, role, "2023331020", accessSecret, refreshSecret, 15*time.Minute, 7*24*time.Hour)
+>>>>>>> upstream/main
 	if err != nil {
 		t.Fatalf("expected no error generating tokens, got: %v", err)
 	}
@@ -41,12 +45,18 @@ func TestJWTGenerateAndValidate(t *testing.T) {
 	}
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> upstream/main
 	if claims.RegNo != "2023331020" {
 		t.Errorf("expected reg_no claim 2023331020, got %s", claims.RegNo)
 	}
 
+<<<<<<< HEAD
 >>>>>>> old/main
+=======
+>>>>>>> upstream/main
 	if claims.Role != role {
 		t.Errorf("expected role %s, got %s", role, claims.Role)
 	}

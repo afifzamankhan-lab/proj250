@@ -17,6 +17,7 @@ var (
 )
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 // CustomClaims contains ONLY user_id and role as required by strict security rules
 type CustomClaims struct {
 	UserID string `json:"user_id"`
@@ -30,6 +31,15 @@ type CustomClaims struct {
 	Role   string `json:"role"`
 	RegNo  string `json:"reg_no,omitempty"` // lets handlers know "which student" without trusting the request
 >>>>>>> old/main
+=======
+// CustomClaims is what we put inside the JWT payload.
+// A JWT payload is only base64-encoded (anyone can decode it at jwt.io), NOT encrypted,
+// so we only store non-secret identifiers here: never the password or email.
+type CustomClaims struct {
+	UserID string `json:"user_id"`
+	Role   string `json:"role"`
+	RegNo  string `json:"reg_no,omitempty"` // lets handlers know "which student" without trusting the request
+>>>>>>> upstream/main
 	jwt.RegisteredClaims
 }
 
@@ -42,10 +52,14 @@ type TokenPair struct {
 
 // GenerateTokenPair generates a 15-minute access token and a 7-day refresh token
 <<<<<<< HEAD
+<<<<<<< HEAD
 func GenerateTokenPair(userID, role, accessSecret, refreshSecret string, accessExpiry, refreshExpiry time.Duration) (*TokenPair, string, error) {
 =======
 func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, accessExpiry, refreshExpiry time.Duration) (*TokenPair, string, error) {
 >>>>>>> old/main
+=======
+func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, accessExpiry, refreshExpiry time.Duration) (*TokenPair, string, error) {
+>>>>>>> upstream/main
 	now := time.Now()
 	accessExp := now.Add(accessExpiry)
 	refreshExp := now.Add(refreshExpiry)
@@ -55,9 +69,13 @@ func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, 
 		UserID: userID,
 		Role:   role,
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 		RegNo:  regNo,
 >>>>>>> old/main
+=======
+		RegNo:  regNo,
+>>>>>>> upstream/main
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(accessExp),
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -77,9 +95,13 @@ func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, 
 		UserID: userID,
 		Role:   role,
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
 		RegNo:  regNo,
 >>>>>>> old/main
+=======
+		RegNo:  regNo,
+>>>>>>> upstream/main
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(refreshExp),
 			IssuedAt:  jwt.NewNumericDate(now),

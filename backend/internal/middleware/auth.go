@@ -27,7 +27,7 @@ func AuthMiddleware(cfg *config.Config) func(http.Handler) http.Handler {
 				return
 			}
 
-			parts := strings.Split(authHeader, " ")
+			parts := strings.Fields(authHeader)
 			if len(parts) != 2 || strings.ToLower(parts[0]) != "bearer" {
 				utils.Error(w, http.StatusUnauthorized, "Invalid Authorization header format. Expected 'Bearer <token>'", nil)
 				return
@@ -47,6 +47,7 @@ func AuthMiddleware(cfg *config.Config) func(http.Handler) http.Handler {
 			// Also support string key lookup for convenience
 			ctx = context.WithValue(ctx, "user_id", claims.UserID)
 			ctx = context.WithValue(ctx, "role", claims.Role)
+			ctx = context.WithValue(ctx, "reg_no", claims.RegNo)
 
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})

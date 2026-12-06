@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"sust-cse-portal/internal/config"
+	"sust-cse-portal/migrations"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -25,14 +27,26 @@ func Connect(cfg *config.Config) (*DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseDSN())
+	dsn := cfg.DatabaseDSN()
+	poolConfig, err := pgxpool.ParseConfig(dsn)
 	if err != nil {
 		return nil, fmt.Errorf("unable to parse database config: %w", err)
 	}
 
-	// Optimize connection pooling for university load
-	poolConfig.MaxConns = 25
-	poolConfig.MinConns = 5
+	// Supabase Transaction Pooler (:6543) does not support binary prepared statements;
+	// switching to simple protocol makes both :5432 Session and :6543 Transaction poolers work.
+	if strings.Contains(dsn, ":6543") {
+		poolConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	}
+
+	// Optimize connection pooling (serverless-friendly when DatabaseURL is used)
+	if cfg.DatabaseURL != "" {
+		poolConfig.MaxConns = 5
+		poolConfig.MinConns = 0
+	} else {
+		poolConfig.MaxConns = 25
+		poolConfig.MinConns = 5
+	}
 	poolConfig.MaxConnLifetime = 1 * time.Hour
 	poolConfig.MaxConnIdleTime = 15 * time.Minute
 
@@ -48,6 +62,31 @@ func Connect(cfg *config.Config) (*DB, error) {
 
 	log.Println("✅ Successfully connected to PostgreSQL database:", cfg.DBName)
 	return &DB{Pool: pool}, nil
+}
+
+// EnsureSchema runs the embedded initial schema once if the users table does not exist yet,
+// and then always applies the idempotent Day 6 migration.
+// This lets serverless deployments (Netlify + Supabase) self-initialize on first request.
+func (db *DB) EnsureSchema(ctx context.Context) error {
+	var exists bool
+	if err := db.Pool.QueryRow(ctx, `SELECT to_regclass('public.users') IS NOT NULL`).Scan(&exists); err != nil {
+		return err
+	}
+	if !exists {
+		if _, err := db.Pool.Exec(ctx, migrations.InitSchemaSQL); err != nil {
+			return err
+		}
+		log.Println("🚀 Applied embedded initial schema to PostgreSQL")
+	}
+	// Day 6 tables/columns: idempotent, so this also upgrades databases created before Day 6.
+	if _, err := db.Pool.Exec(ctx, migrations.Day6SQL); err != nil {
+		return fmt.Errorf("applying day 6 schema: %w", err)
+	}
+	// Day 7 (Afif): teacher attendance + class updates.
+	if _, err := db.Pool.Exec(ctx, migrations.Day7ClassroomSQL); err != nil {
+		return fmt.Errorf("applying day 7 classroom schema: %w", err)
+	}
+	return nil
 }
 
 // Close gracefully closes the database pool
