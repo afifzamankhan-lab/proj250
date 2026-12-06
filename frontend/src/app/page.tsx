@@ -10,13 +10,10 @@ import {
   submitLabAssignment,
   loginRequest,
   signupRequest,
-  fetchGoogleConfig,
-  googleLoginRequest,
   updateProfileRequest,
   fetchStudentsDirectory,
   logoutRequest,
   AuthUser,
-  GoogleConfigResponse,
   LiveCurrentClass,
   LiveAttendanceProfile,
   LiveRoomConflict,
@@ -763,13 +760,17 @@ function AuthPage({
   onSuccess,
   onBack,
   presetReg,
+  resetLink,
 }: {
   mode: "login" | "signup";
   onSwitch: () => void;
   onSuccess: (u: User) => void;
   onBack: () => void;
   presetReg?: string;
+  resetLink?: { login: string; code: string } | null; // opened from the reset email
 }) {
+  // Simple login (Afif): reg no + password to sign in; reg no + real email + password to register.
+  // A new account waits until the CR of its batch approves it in the CR Panel.
   const [form, setForm] = useState({
     registration: presetReg || "",
     name: "",
@@ -778,35 +779,19 @@ function AuthPage({
     confirm: "",
   });
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [forgotOpen, setForgotOpen] = useState(false); // Day 6 (Usama): forgot-password panel
-  const [resetNotice, setResetNotice] = useState("");
-  // Signup email OTP (Afif): code is sent first, the account is created only with the right code.
+  const [forgotOpen, setForgotOpen] = useState(Boolean(resetLink));
+
+  // Email code: sent first, the account is created only with the right code.
   const [otpNeeded, setOtpNeeded] = useState(false);
   const [otp, setOtp] = useState("");
   const [emailToken, setEmailToken] = useState("");
   const [codeSentTo, setCodeSentTo] = useState("");
-  const [codeNotice, setCodeNotice] = useState("");
-
-  // Google OAuth state (live Google Identity Services OR local dev sandbox + 1-time reg linking)
-  const [googleCfg, setGoogleCfg] = useState<GoogleConfigResponse | null>(null);
-  const [googleBoxOpen, setGoogleBoxOpen] = useState(false);
-  const [googleDemoEmail, setGoogleDemoEmail] = useState("");
-  const [googleDemoName, setGoogleDemoName] = useState("");
-  const [googlePending, setGooglePending] = useState<{
-    pendingToken: string;
-    email: string;
-    name: string;
-    regNo: string;
-  } | null>(null);
-  const gsiContainerRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
-    fetchGoogleConfig().then(cfg => {
-      if (active) setGoogleCfg(cfg);
-    });
     signupOtpEnabled().then(on => {
       if (active) setOtpNeeded(on);
     });
@@ -815,155 +800,88 @@ function AuthPage({
     };
   }, []);
 
-  const handleGoogleResponse = useCallback(
-    async (payload: {
-      id_token?: string;
-      pending_token?: string;
-      reg_no?: string;
-      demo_email?: string;
-      demo_name?: string;
-    }) => {
-      setError("");
-      setLoading(true);
-      try {
-        const res = await googleLoginRequest(payload);
-        if (res.needs_registration_number && res.pending_token) {
-          setGooglePending({
-            pendingToken: res.pending_token,
-            email: res.google_email || "",
-            name: res.google_name || "",
-            regNo: "",
-          });
-          setGoogleBoxOpen(false);
-          return;
-        }
-        if (res.user) {
-          onSuccess(toUiUser(res.user));
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Google Sign-In failed.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [onSuccess]
-  );
-
-  // Render official Google Sign-In button when GOOGLE_CLIENT_ID is configured
-  useEffect(() => {
-    if (!googleCfg?.enabled || !googleCfg.client_id || !gsiContainerRef.current) return;
-    const renderGSI = () => {
-      const g = (window as unknown as {
-        google?: {
-          accounts?: {
-            id?: {
-              initialize: (opts: unknown) => void;
-              renderButton: (el: HTMLElement, opts: unknown) => void;
-            };
-          };
-        };
-      }).google;
-      if (!g?.accounts?.id || !gsiContainerRef.current) return;
-      g.accounts.id.initialize({
-        client_id: googleCfg.client_id,
-        callback: (resp: { credential?: string }) => {
-          if (resp.credential) {
-            void handleGoogleResponse({ id_token: resp.credential });
-          }
-        },
-      });
-      gsiContainerRef.current.innerHTML = "";
-      g.accounts.id.renderButton(gsiContainerRef.current, {
-        theme: "outline",
-        size: "large",
-        width: 360,
-        text: "continue_with",
-      });
-    };
-
-    const existing = document.getElementById("google-gsi-script");
-    if (existing) {
-      renderGSI();
-      return;
-    }
-    const script = document.createElement("script");
-    script.id = "google-gsi-script";
-    script.src = "https://accounts.google.com/gsi/client";
-    script.async = true;
-    script.defer = true;
-    script.onload = renderGSI;
-    document.head.appendChild(script);
-  }, [googleCfg, handleGoogleResponse]);
-
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm(f => ({ ...f, [k]: e.target.value }));
     setError("");
   };
 
+  const email = form.email.trim().toLowerCase();
+  const codeStep = mode === "signup" && otpNeeded && emailToken !== "" && codeSentTo === email;
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNotice("");
 
-    // Quick checks in the browser for a nicer UX.
-    // The Go backend checks all of these again: client-side checks can be bypassed.
+    // Quick checks for a nicer UX. The Go backend checks all of these again.
     const reg = form.registration.trim();
-    if (mode === "signup") {
-      if (!form.name.trim() || !reg || !form.email.trim() || !form.password) {
-        setError("All fields are required.");
+    if (mode === "login") {
+      if (!reg || !form.password) {
+        setError("Enter your registration number and password.");
+        return;
+      }
+    } else {
+      if (!form.name.trim() || !reg || !email || !form.password) {
+        setError("Please fill in every field.");
         return;
       }
       if (!REG_PATTERN.test(reg)) {
-        setError("Registration number must be an active SUST CSE batch (2021331XXX to 2025331XXX).");
+        setError("Registration number must be like 2023331045 (batches 2021–2025).");
         return;
       }
       if (form.password !== form.confirm) {
         setError("Passwords do not match.");
         return;
       }
-      if (otpNeeded) {
-        const email = form.email.trim().toLowerCase();
-        // Step 1: no code sent yet (or the email changed) -> send the code first.
-        if (!emailToken || codeSentTo !== email) {
-          setLoading(true);
-          try {
-            const res = await sendSignupCodeRequest(email, reg);
-            setEmailToken(res.data.email_token);
-            setCodeSentTo(email);
-            setOtp(res.data.dev_otp || "");
-            setCodeNotice(`A 6-digit code was sent to ${email}. It works for 10 minutes.`);
-          } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not send the code.");
-          } finally {
-            setLoading(false);
-          }
-          return;
+      if (otpNeeded && !codeStep) {
+        setLoading(true);
+        try {
+          const res = await sendSignupCodeRequest(email, reg);
+          setEmailToken(res.data.email_token);
+          setCodeSentTo(email);
+          setOtp(res.data.dev_otp || "");
+          setNotice(`We sent a 6-digit code to ${email}. Check Inbox and Spam.`);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Could not send the code.");
+        } finally {
+          setLoading(false);
         }
-        if (!/^\d{6}$/.test(otp.trim())) {
-          setError("Enter the 6-digit code from your email.");
-          return;
-        }
+        return;
       }
-    } else if (!reg || !form.password) {
-      setError("Enter your registration number or email, and password.");
-      return;
+      if (otpNeeded && !/^\d{6}$/.test(otp.trim())) {
+        setError("Enter the 6-digit code from your email.");
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      const authUser =
-        mode === "login"
-          ? await loginRequest(reg, form.password)
-          : await signupRequest({
-              reg_no: reg,
-              full_name: form.name.trim(),
-              email: form.email.trim(),
-              password: form.password,
-              confirm_password: form.confirm,
-              otp: otpNeeded ? otp.trim() : undefined,
-              email_token: otpNeeded ? emailToken : undefined,
-            });
-      setForm(f => ({ ...f, password: "", confirm: "" })); // don't keep the password in memory
-      onSuccess(toUiUser(authUser));
+      if (mode === "login") {
+        const authUser = await loginRequest(reg, form.password);
+        setForm(f => ({ ...f, password: "", confirm: "" })); // don't keep the password in memory
+        onSuccess(toUiUser(authUser));
+        return;
+      }
+      const res = await signupRequest({
+        reg_no: reg,
+        full_name: form.name.trim(),
+        email,
+        password: form.password,
+        confirm_password: form.confirm,
+        otp: otpNeeded ? otp.trim() : undefined,
+        email_token: otpNeeded ? emailToken : undefined,
+      });
+      if (res.user) {
+        onSuccess(toUiUser(res.user));
+        return;
+      }
+      // Pending: back to Sign In with a clear message.
+      setForm({ registration: reg, name: "", email: "", password: "", confirm: "" });
+      setOtp("");
+      setEmailToken("");
+      setCodeSentTo("");
+      onSwitch();
+      setNotice("Account created! Your class CR will approve it. After that, sign in with your registration number and password.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -971,35 +889,33 @@ function AuthPage({
     }
   };
 
-  const submitGoogleLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!googlePending) return;
-    const reg = googlePending.regNo.trim();
-    if (!REG_PATTERN.test(reg)) {
-      setError("Enter a valid SUST CSE batch registration number (2021331XXX – 2025331XXX).");
-      return;
-    }
-    await handleGoogleResponse({
-      pending_token: googlePending.pendingToken,
-      reg_no: reg,
-    });
-  };
+  const tab = (id: "login" | "signup", text: string) => (
+    <button
+      id={id === "login" ? "auth-tab-signin" : "auth-tab-signup"}
+      type="button"
+      onClick={() => {
+        if (mode !== id) {
+          setError("");
+          setNotice("");
+          setForgotOpen(false);
+          onSwitch();
+        }
+      }}
+      style={{
+        flex: 1, padding: "10px 14px", borderRadius: 9, fontWeight: 800, fontSize: 14,
+        border: "none", cursor: "pointer",
+        background: mode === id ? "#ffffff" : "transparent",
+        color: mode === id ? "#1a5fb4" : "#64748b",
+        boxShadow: mode === id ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
+      }}
+    >
+      {text}
+    </button>
+  );
 
-  const submitSandboxGoogle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!googleDemoEmail.trim().includes("@")) {
-      setError("Enter a valid Google email address.");
-      return;
-    }
-    await handleGoogleResponse({
-      demo_email: googleDemoEmail.trim(),
-      demo_name: googleDemoName.trim() || googleDemoEmail.split("@")[0],
-    });
-  };
-
-  const parsedSignupMeta = REG_PATTERN.test(form.registration.trim())
-    ? getBatchMeta(form.registration.trim())
-    : null;
+  const buttonText = loading
+    ? mode === "login" ? "Signing in…" : codeStep ? "Creating account…" : otpNeeded ? "Sending code…" : "Creating account…"
+    : mode === "login" ? "Sign In" : otpNeeded && !codeStep ? "Send Email Code" : "Create Account";
 
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", flexDirection: "column" }}>
@@ -1011,221 +927,80 @@ function AuthPage({
 
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
         <div style={{
-          background: "#ffffff", border: "2px solid #cbd5e1", borderRadius: 20,
-          padding: "32px 32px", width: "100%", maxWidth: 460,
-          boxShadow: "0 10px 30px rgba(15,23,42,0.1)"
+          background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 20,
+          padding: "32px", width: "100%", maxWidth: 420,
+          boxShadow: "0 10px 30px rgba(15,23,42,0.08)",
         }}>
-          <div style={{ textAlign: "center", marginBottom: 18 }}>
+          <div style={{ textAlign: "center", marginBottom: 20 }}>
             <div style={{
               width: 52, height: 52, borderRadius: 14, background: "#1a5fb4",
               display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff",
-              margin: "0 auto 12px", boxShadow: "0 4px 12px rgba(26,95,180,0.3)"
+              margin: "0 auto 12px",
             }}>
               <IconGrad />
             </div>
-            <h2 style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 4 }}>
-              {googlePending
-                ? "Link Your SUST CSE Roll"
-                : mode === "login"
-                  ? "Student Sign In"
-                  : "Student Registration"}
-            </h2>
-            <p style={{ color: "#475569", fontSize: 13, fontWeight: 500 }}>
-              SUST CSE Running Batches (21, 22, 23, 24, 25) Portal
+            <h2 style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 2 }}>SUST CSE Portal</h2>
+            <p style={{ color: "#64748b", fontSize: 13 }}>
+              {forgotOpen ? "Forgot your password?" : mode === "login" ? "Sign in to your account" : "Create your student account"}
             </p>
           </div>
 
-          {!googlePending && (
-            <div style={{
-              display: "flex",
-              background: "#f1f5f9",
-              borderRadius: 12,
-              padding: 4,
-              marginBottom: 16,
-              border: "1.5px solid #cbd5e1",
-            }}>
-              <button
-                id="auth-tab-signin"
-                type="button"
-                onClick={() => {
-                  if (mode !== "login") onSwitch();
-                }}
-                style={{
-                  flex: 1, padding: "10px 14px", borderRadius: 9, fontWeight: 800, fontSize: 13,
-                  border: "none", cursor: "pointer",
-                  background: mode === "login" ? "#ffffff" : "transparent",
-                  color: mode === "login" ? "#1a5fb4" : "#64748b",
-                  boxShadow: mode === "login" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                🔑 Sign In
-              </button>
-              <button
-                id="auth-tab-signup"
-                type="button"
-                onClick={() => {
-                  if (mode !== "signup") onSwitch();
-                }}
-                style={{
-                  flex: 1, padding: "10px 14px", borderRadius: 9, fontWeight: 800, fontSize: 13,
-                  border: "none", cursor: "pointer",
-                  background: mode === "signup" ? "#ffffff" : "transparent",
-                  color: mode === "signup" ? "#1a5fb4" : "#64748b",
-                  boxShadow: mode === "signup" ? "0 2px 8px rgba(15,23,42,0.12)" : "none",
-                  transition: "all 0.15s ease",
-                }}
-              >
-                📝 Student Sign Up
-              </button>
-            </div>
-          )}
-
-          {/* Active Security Callout */}
-          <div style={{
-            background: "#eff6ff",
-            border: "1px solid #bfdbfe",
-            borderRadius: 10,
-            padding: "10px 12px",
-            marginBottom: 16,
-            fontSize: 12,
-            color: "#1e40af",
-            lineHeight: 1.5,
-            textAlign: "left",
-          }}>
-            <div style={{ fontWeight: 800, marginBottom: 2 }}>
-              🛡️ Go Security Active (Batches 21–25):
-            </div>
-            <div>• <b>Running Batches:</b> <code>2021331</code> – <code>2025331</code> verified by Go regex</div>
-            <div>• <b>Go Token-Bucket Limiter:</b> 5 req/min on Auth to block brute force</div>
-            <div>• <b>JWT + Bcrypt + Google OAuth:</b> Zero passwords in API responses</div>
-          </div>
-
-          {error && (
-            <div style={{
-              background: error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#fef3c7" : "#fef2f2",
-              border: `1.5px solid ${error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#f59e0b" : "#fecaca"}`,
-              borderRadius: 10,
-              padding: "12px 14px",
-              marginBottom: 16,
-              fontSize: 13,
-              color: error.toLowerCase().includes("too many requests") || error.toLowerCase().includes("rate") ? "#92400e" : "#b91c1c",
-              fontWeight: 600,
-              lineHeight: 1.5,
-            }}>
-              {error.toLowerCase().includes("too many requests") ? (
-                <>
-                  <div style={{ fontWeight: 800, marginBottom: 4 }}>🛑 Go Rate Limiter Triggered (HTTP 429)</div>
-                  <div>{error}</div>
-                  <div style={{ fontSize: 11, marginTop: 4, color: "#78350f" }}>
-                    (The Go Token-Bucket limiter successfully protected the server against brute-force request floods)
-                  </div>
-                </>
-              ) : (
-                <>⚠️ {error}</>
-              )}
-            </div>
-          )}
-
-          {/* First-time Google User: Link SUST CSE Reg No */}
-          {googlePending ? (
-            <form onSubmit={submitGoogleLink} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              <div style={{
-                background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10,
-                padding: "12px 14px", fontSize: 13, color: "#166534", fontWeight: 600,
-              }}>
-                ✓ Google account verified: <b>{googlePending.name}</b> ({googlePending.email})
-              </div>
-              <div>
-                <label className="input-label">Enter Your SUST CSE Registration Number</label>
-                <input
-                  id="google-reg-input"
-                  className="input-field"
-                  placeholder="e.g. 2021331020 or 2023331045"
-                  value={googlePending.regNo}
-                  onChange={e => {
-                    setError("");
-                    setGooglePending(p => (p ? { ...p, regNo: e.target.value } : null));
-                  }}
-                />
-                <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
-                  Required once to auto-assign your Batch (21–25) &amp; Section (A/B).
-                </span>
-              </div>
-              <button type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%" }}>
-                {loading ? "Linking Profile..." : "Complete Google Sign-In →"}
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setGooglePending(null)}
-                style={{ width: "100%", fontSize: 13 }}
-              >
-                Cancel
-              </button>
-            </form>
+          {forgotOpen ? (
+            <ForgotPassword
+              initialLogin={resetLink?.login || form.registration}
+              initialCode={resetLink?.code}
+              onCancel={() => setForgotOpen(false)}
+              onDone={login => {
+                setForgotOpen(false);
+                setForm(f => ({ ...f, registration: login, password: "" }));
+                setNotice("Password changed. Sign in with your new password.");
+              }}
+            />
           ) : (
             <>
-              {forgotOpen && mode === "login" ? (
-                <ForgotPassword
-                  initialLogin={form.registration}
-                  onCancel={() => setForgotOpen(false)}
-                  onDone={login => {
-                    setForgotOpen(false);
-                    setForm(f => ({ ...f, registration: login, password: "" }));
-                    setResetNotice("Password reset successful. Please sign in with your new password.");
-                  }}
-                />
-              ) : (
+              <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 12, padding: 4, marginBottom: 18 }}>
+                {tab("login", "Sign In")}
+                {tab("signup", "Register")}
+              </div>
+
+              {notice && (
+                <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#166534", fontWeight: 600, marginBottom: 14, lineHeight: 1.5 }}>
+                  ✓ {notice}
+                </div>
+              )}
+              {error && (
+                <div style={{ background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "10px 12px", fontSize: 13, color: "#b91c1c", fontWeight: 600, marginBottom: 14, lineHeight: 1.5 }}>
+                  {error.charAt(0).toUpperCase() + error.slice(1)}
+                </div>
+              )}
+
               <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                {resetNotice && mode === "login" && (
-                  <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 700 }}>
-                    ✓ {resetNotice}
-                  </div>
-                )}
                 {mode === "signup" && (
                   <div>
                     <label className="input-label">Full Name</label>
-                    <input id="f-name" className="input-field" placeholder="e.g. Afif Zaman Khan" value={form.name} onChange={set("name")} />
+                    <input id="f-name" className="input-field" placeholder="Your name" value={form.name} onChange={set("name")} />
                   </div>
                 )}
 
                 <div>
-                  <label className="input-label">
-                    {mode === "login" ? "Registration Number or Email" : "Registration Number (Batches 21–25)"}
-                  </label>
+                  <label className="input-label">Registration Number</label>
                   <input
                     id="f-reg"
                     className="input-field"
-                    placeholder={mode === "login" ? "e.g. 2023331020 or email" : "e.g. 2021331020 / 2023331045"}
+                    inputMode={mode === "signup" ? "numeric" : undefined}
+                    placeholder="e.g. 2023331045"
                     value={form.registration}
                     onChange={set("registration")}
                   />
-                  {mode === "signup" && (
-                    <div style={{ fontSize: 12, marginTop: 4 }}>
-                      {form.registration.trim().length >= 7 ? (
-                        parsedSignupMeta ? (
-                          <span style={{ color: "#166534", fontWeight: 700 }}>
-                            ✓ {parsedSignupMeta.batchLabel} ({parsedSignupMeta.session}) · Section {getSectionByReg(form.registration.trim())}
-                          </span>
-                        ) : (
-                          <span style={{ color: "#b91c1c", fontWeight: 700 }}>
-                            ✗ Must be an active batch: 2021331XXX – 2025331XXX (10 digits)
-                          </span>
-                        )
-                      ) : (
-                        <span style={{ color: "#64748b" }}>
-                          Active SUST CSE Batches: 2021, 2022, 2023, 2024, 2025 (`YYYY331XXX`).
-                        </span>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {mode === "signup" && (
                   <div>
-                    <label className="input-label">Student Email</label>
-                    <input id="f-email" className="input-field" type="email" placeholder="e.g. student@student.sust.edu" value={form.email} onChange={set("email")} />
+                    <label className="input-label">Email (your real Gmail)</label>
+                    <input id="f-email" className="input-field" type="email" placeholder="you@gmail.com" value={form.email} onChange={set("email")} />
+                    <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
+                      Password reset links are sent here.
+                    </span>
                   </div>
                 )}
 
@@ -1247,7 +1022,7 @@ function AuthPage({
                       style={{
                         position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
                         background: "none", border: "none", cursor: "pointer", color: "#475569",
-                        fontSize: 12, fontWeight: 700
+                        fontSize: 12, fontWeight: 700,
                       }}
                     >
                       {showPass ? "HIDE" : "SHOW"}
@@ -1258,16 +1033,6 @@ function AuthPage({
                       At least 8 characters, with a letter and a digit.
                     </span>
                   )}
-                  {mode === "login" && (
-                    <button
-                      id="forgot-password-link"
-                      type="button"
-                      onClick={() => { setError(""); setResetNotice(""); setForgotOpen(true); }}
-                      style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#1a5fb4", fontSize: 13, fontWeight: 700 }}
-                    >
-                      Forgot password?
-                    </button>
-                  )}
                 </div>
 
                 {mode === "signup" && (
@@ -1277,13 +1042,8 @@ function AuthPage({
                   </div>
                 )}
 
-                {mode === "signup" && otpNeeded && emailToken && codeSentTo === form.email.trim().toLowerCase() && (
+                {codeStep && (
                   <div>
-                    {codeNotice && (
-                      <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 700, marginBottom: 8 }}>
-                        ✓ {codeNotice}
-                      </div>
-                    )}
                     <label className="input-label">Email Code</label>
                     <input
                       id="f-otp"
@@ -1293,10 +1053,11 @@ function AuthPage({
                       placeholder="6-digit code"
                       value={otp}
                       onChange={e => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }}
+                      style={{ letterSpacing: "0.3em", fontWeight: 800 }}
                     />
                     <button
                       type="button"
-                      onClick={() => { setEmailToken(""); setOtp(""); setCodeNotice(""); }}
+                      onClick={() => { setEmailToken(""); setOtp(""); setNotice(""); }}
                       style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#1a5fb4", fontSize: 13, fontWeight: 700 }}
                     >
                       Didn&apos;t get it? Send a new code
@@ -1305,166 +1066,20 @@ function AuthPage({
                 )}
 
                 <button id="auth-submit-btn" type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: 4 }}>
-                  {loading
-                    ? (mode === "login" ? "Verifying Credentials..." : otpNeeded && !emailToken ? "Sending Code..." : "Creating Account...")
-                    : mode === "login"
-                      ? "Sign In →"
-                      : otpNeeded && (!emailToken || codeSentTo !== form.email.trim().toLowerCase())
-                        ? "Send Email Code →"
-                        : "Create Student Account →"}
+                  {buttonText}
                 </button>
-              </form>
-              )}
 
-              {/* Divider + Google Sign-In */}
-              <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "16px 0" }}>
-                <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>or continue with Google</span>
-                <div style={{ flex: 1, height: 1, background: "#e2e8f0" }} />
-              </div>
-
-              {googleCfg?.enabled && googleCfg.client_id ? (
-                <div ref={gsiContainerRef} style={{ display: "flex", justifyContent: "center" }} />
-              ) : (
-                <div>
+                {mode === "login" && (
                   <button
-                    id="google-signin-btn"
+                    id="forgot-password-link"
                     type="button"
-                    onClick={() => {
-                      setError("");
-                      setGoogleBoxOpen(v => !v);
-                    }}
-                    className="btn btn-secondary"
-                    style={{ width: "100%", padding: "11px 16px", fontSize: 14, fontWeight: 700, gap: 10 }}
+                    onClick={() => { setError(""); setNotice(""); setForgotOpen(true); }}
+                    style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "#1a5fb4", fontSize: 14, fontWeight: 700 }}
                   >
-                    <svg width="18" height="18" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                      <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-                    </svg>
-                    <span>Continue with Google Account</span>
+                    Forgot password?
                   </button>
-
-                  {googleBoxOpen && (
-                    <form
-                      onSubmit={submitSandboxGoogle}
-                      style={{
-                        marginTop: 12,
-                        padding: 14,
-                        background: "#f8fafc",
-                        border: "1.5px solid #cbd5e1",
-                        borderRadius: 12,
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 10,
-                      }}
-                    >
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#1e40af" }}>
-                        Google OAuth Local Sandbox (Set <code>GOOGLE_CLIENT_ID</code> in .env for live Google popup)
-                      </div>
-                      <input
-                        id="google-demo-email"
-                        className="input-field"
-                        type="email"
-                        placeholder="Google email (e.g. yourname@gmail.com)"
-                        value={googleDemoEmail}
-                        onChange={e => setGoogleDemoEmail(e.target.value)}
-                      />
-                      <input
-                        id="google-demo-name"
-                        className="input-field"
-                        placeholder="Google full name (e.g. Tahmid Hasan)"
-                        value={googleDemoName}
-                        onChange={e => setGoogleDemoName(e.target.value)}
-                      />
-                      <button type="submit" disabled={loading} className="btn btn-primary" style={{ width: "100%", padding: "10px 14px" }}>
-                        {loading ? "Verifying Google..." : "Sign In with Google →"}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              )}
-
-              {mode === "login" && (
-                <div style={{
-                  marginTop: 14,
-                  padding: "10px 12px",
-                  background: "#f8fafc",
-                  border: "1px dashed #cbd5e1",
-                  borderRadius: 10,
-                  fontSize: 11.5,
-                  color: "#475569",
-                  lineHeight: 1.5,
-                }}>
-                  <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                    💡 Quick Test Rolls (Batches 21–25 · Password: <code>Password@123</code>):
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {["2021331020", "2022331020", "2023331020", "2023331088", "2024331020", "2025331020"].map(r => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => {
-                          setForm(f => ({ ...f, registration: r }));
-                          setError("");
-                        }}
-                        style={{
-                          padding: "2px 8px",
-                          fontSize: 11,
-                          fontWeight: 700,
-                          borderRadius: 6,
-                          border: "1px solid #cbd5e1",
-                          background: form.registration === r ? "#eff6ff" : "#ffffff",
-                          color: "#1a5fb4",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                  <div style={{ fontWeight: 700, margin: "8px 0 4px" }}>
-                    👩‍🏫 Demo Teachers (Password: <code>Teacher@123</code>):
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                    {["rahman.dsa@sust.edu", "nasrin.db@sust.edu", "kabir.web@sust.edu"].map(t => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => {
-                          setForm(f => ({ ...f, registration: t }));
-                          setError("");
-                        }}
-                        style={{
-                          padding: "2px 8px", fontSize: 11, fontWeight: 700, borderRadius: 6,
-                          border: "1px solid #c4b5fd",
-                          background: form.registration === t ? "#f5f3ff" : "#ffffff",
-                          color: "#6d28d9", cursor: "pointer",
-                        }}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div style={{ textAlign: "center", marginTop: 16 }}>
-                <span style={{ fontSize: 13, color: "#475569" }}>
-                  {mode === "login" ? "New student without an account?" : "Already registered?"}
-                </span>{" "}
-                <button
-                  id="auth-switch-btn"
-                  onClick={onSwitch}
-                  style={{
-                    background: "none", border: "none", color: "#1a5fb4",
-                    fontWeight: 700, fontSize: 13, cursor: "pointer", textDecoration: "underline"
-                  }}
-                >
-                  {mode === "login" ? "Register here" : "Sign in here"}
-                </button>
-              </div>
+                )}
+              </form>
             </>
           )}
         </div>
@@ -2988,6 +2603,27 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<number>(4);
   const [initialTab, setInitialTab] = useState<DashTab | undefined>(undefined);
+  const [resetLink, setResetLink] = useState<{ login: string; code: string } | null>(null);
+
+  // Afif: the password reset email links to /?reset=1#login=...&code=...
+  // Open the reset form with both filled in, then remove them from the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("reset") !== "1") return;
+    const h = new URLSearchParams(url.hash.replace(/^#/, ""));
+    const login = h.get("login") || "";
+    const code = h.get("code") || "";
+    // Done inside the frame callback: React dev mode runs effects twice, and the
+    // address must still contain the link on the second run.
+    const id = requestAnimationFrame(() => {
+      window.history.replaceState(null, "", url.pathname);
+      if (!login || !/^\d{6}$/.test(code)) return;
+      setResetLink({ login, code });
+      setAuthMode("login");
+      setView("login");
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
@@ -3037,9 +2673,13 @@ export default function App() {
       <AuthPage
         mode={authMode}
         presetReg={presetReg}
+        resetLink={resetLink}
         onSwitch={() => setAuthMode(m => (m === "login" ? "signup" : "login"))}
         onSuccess={handleAuthSuccess}
-        onBack={() => setView("landing")}
+        onBack={() => {
+          setResetLink(null);
+          setView("landing");
+        }}
       />
     );
   }

@@ -97,9 +97,16 @@ Live site: **https://sust-cse-portal.netlify.app**
 |---|---|---|
 | `admin@sust.edu` | `Admin@123` (set `ADMIN_PASSWORD` to change it) | See every account, students per batch, unlock locked accounts, post notices to any batch, open every course in the Teacher Panel |
 
+### How students join (sign up → CR approval → sign in)
+
+1. **Register:** full name, registration number, real Gmail and password. A 6-digit code is emailed to check the Gmail is real.
+2. **CR approval:** the account stays *pending* until the CR of that batch approves it in **CR Panel → Approvals** (admins can approve any batch). A pending student cannot sign in.
+3. **Sign in** with registration number and password.
+4. **Forgot password:** the email contains a one-click reset link (and the code). Check Spam if it is not in Inbox.
+
 ### Students
 
-Students log in with their registration number. Password: `Password@123`
+Students log in with their registration number. Password: `Password@123`. Afif (`2023331020`) and Usama (`2023331088`) have real Gmail addresses, so password reset emails reach them.
 
 | Reg no | Who |
 |---|---|
@@ -225,7 +232,9 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 | `/classroom` | student `/me`; teacher/admin `/teacher/*` | roster, take attendance, report, push updates |
 | `/labs` | all view; CR/teacher book | day schedule, book (409 on clash), cancel |
 | `/discussion` | channel members | channels, messages, post, delete |
-| `/auth/forgot-password`, `/auth/reset-password` | public | email OTP reset |
+| `/auth/signup/send-code` | public | email a 6-digit code before signup |
+| `/auth/forgot-password`, `/auth/reset-password` | public | email reset link + code |
+| `/approvals` | CR (own batch) / admin | list pending students, approve, reject |
 | `/admin` | admin | overview, users, unlock |
 
 ---

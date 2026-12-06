@@ -114,6 +114,8 @@ export interface AuthUser {
   student?: StudentProfileData;
   // Day 7 (Afif): teacher accounts
   teacher?: { teacher_id?: string; teacher_code?: string; full_name?: string; designation?: string };
+  pending?: boolean; // waiting for CR approval (Afif)
+  created_at?: string;
 }
 
 interface AuthResult {
@@ -184,8 +186,28 @@ export function signupRequest(input: {
   confirm_password: string;
   otp?: string;
   email_token?: string;
-}): Promise<AuthUser> {
-  return postAuth("signup", input);
+}): Promise<{ pending: boolean; message: string; user?: AuthUser }> {
+  // Afif: a new student is "pending" until their CR approves, so there are no tokens yet.
+  return (async () => {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/auth/signup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(input),
+      });
+    } catch {
+      throw new ApiError(0, "Cannot reach the server. Please check your connection and try again.");
+    }
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) {
+      throw new ApiError(res.status, json?.message || "Request failed");
+    }
+    if (json.data?.pending) {
+      return { pending: true, message: json.message as string };
+    }
+    return { pending: false, message: json.message as string, user: storeTokens(json.data as AuthResult) };
+  })();
 }
 
 export async function fetchGoogleConfig(): Promise<GoogleConfigResponse> {

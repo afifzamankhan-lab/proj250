@@ -6,14 +6,15 @@ import { forgotPasswordRequest, passwordProblems, resetPasswordRequest } from "@
 
 interface Props {
   initialLogin?: string;
+  initialCode?: string; // Afif: filled from the link in the reset email
   onDone: (login: string) => void; // back to the login form after a successful reset
   onCancel: () => void;
 }
 
-export default function ForgotPassword({ initialLogin = "", onDone, onCancel }: Props) {
-  const [step, setStep] = useState<"request" | "reset">("request");
+export default function ForgotPassword({ initialLogin = "", initialCode = "", onDone, onCancel }: Props) {
+  const [step, setStep] = useState<"request" | "reset">(initialCode ? "reset" : "request");
   const [login, setLogin] = useState(initialLogin);
-  const [otp, setOtp] = useState("");
+  const [otp, setOtp] = useState(initialCode);
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [info, setInfo] = useState("");
@@ -62,8 +63,10 @@ export default function ForgotPassword({ initialLogin = "", onDone, onCancel }: 
         <h3 style={{ fontWeight: 800, fontSize: 18, color: "#0f172a" }}>🔐 Reset your password</h3>
         <p style={{ fontSize: 13, color: "#475569" }}>
           {step === "request"
-            ? "We will email a 6-digit code to the address on your account."
-            : "Enter the code from your email and choose a new password."}
+            ? "We will email a reset link and a 6-digit code to the address on your account. Check Inbox and Spam."
+            : initialCode && otp === initialCode
+              ? "Your code is filled in from the email link. Choose a new password."
+              : "Enter the code from your email and choose a new password."}
         </p>
       </div>
 
@@ -76,7 +79,7 @@ export default function ForgotPassword({ initialLogin = "", onDone, onCancel }: 
           </div>
           {error && <div style={{ color: "#b91c1c", fontSize: 13, fontWeight: 700 }}>✗ {error}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width: "100%" }}>
-            {loading ? "Sending code…" : "Send 6-digit code"}
+            {loading ? "Sending…" : "Send reset link"}
           </button>
         </form>
       ) : (
