@@ -15,6 +15,7 @@ import (
 	"sust-cse-portal/internal/classroom"
 	"sust-cse-portal/internal/config"
 	"sust-cse-portal/internal/course"
+	"sust-cse-portal/internal/cr"
 	"sust-cse-portal/internal/db"
 	"sust-cse-portal/internal/discussion"
 	"sust-cse-portal/internal/labbooking"
@@ -64,6 +65,25 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	authService.EnableApproval(cfg.CRRegNos)
 	requireJWT := customMiddleware.AuthMiddleware(cfg)
 
+	// Usama: CRs are chosen by the developer (admin) per batch, or by a CR election.
+	// The CR list lives in the database; every service asks crService.IsCR.
+	var crStore cr.Store
+	if database != nil {
+		crStore = cr.NewPostgresStore(database)
+	} else {
+		crStore = cr.NewMemoryStore(filepath.Join(dataDir, "cr.json"))
+	}
+	crService := cr.NewService(crStore, auth.RunningBatches, func(ctx context.Context, regNo string) (cr.Student, bool) {
+		u, err := authStore.FindByLogin(ctx, regNo)
+		if err != nil || u.Role != "student" || u.Student == nil {
+			return cr.Student{}, false
+		}
+		return cr.Student{RegNo: u.Student.RegNo, Name: u.Student.FullName, Approved: !u.Pending}, true
+	})
+	crService.SeedDefaults(context.Background(), cfg.CRRegNos) // first CRs only; the developer changes them later
+	crHandler := cr.NewHandler(crService)
+	authService.SetCRChecker(crService.IsCR)
+
 	routineService := routine.NewService()
 	routineHandler := routine.NewHandler(routineService)
 
@@ -97,7 +117,9 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		otpStore = reset.NewMemoryStore()
 	}
 	notice.SeedDemoNotices(context.Background(), noticeStore)
-	noticeHandler := notice.NewHandler(notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+	noticeService := notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches)
+	noticeService.SetCRChecker(crService.IsCR)
+	noticeHandler := notice.NewHandler(noticeService, studentName)
 
 	// Day 7 (Afif): Teacher Panel (attendance + class updates) and student "My Class".
 	var classStore classroom.Store
@@ -181,8 +203,12 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		labStore = labbooking.NewMemoryStore(filepath.Join(dataDir, "lab_bookings.json"))
 		chatStore = discussion.NewMemoryStore(filepath.Join(dataDir, "discussion.json"))
 	}
-	labHandler := labbooking.NewHandler(labbooking.NewService(labStore, cfg.CRRegNos, auth.RunningBatches), studentName)
-	chatHandler := discussion.NewHandler(discussion.NewService(chatStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+	labService := labbooking.NewService(labStore, cfg.CRRegNos, auth.RunningBatches)
+	labService.SetCRChecker(crService.IsCR)
+	labHandler := labbooking.NewHandler(labService, studentName)
+	chatService := discussion.NewService(chatStore, cfg.CRRegNos, auth.RunningBatches)
+	chatService.SetCRChecker(crService.IsCR)
+	chatHandler := discussion.NewHandler(chatService, studentName)
 
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
@@ -304,6 +330,20 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ap.Get("/", authHandler.PendingStudents)
 			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/approve", authHandler.ApproveStudent)
 			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/reject", authHandler.RejectStudent)
+		})
+
+		// Usama: CR management + CR election. Developer actions check role "admin"
+		// in cr.Service; students vote only in their own batch's election.
+		api.Route("/cr", func(c chi.Router) {
+			c.Use(requireJWT)
+			c.Get("/batches", crHandler.ListCRs)
+			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/batches/{batch}", crHandler.SetCR)
+			c.Get("/elections", crHandler.ListElections)
+			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections", crHandler.OpenElection)
+			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections/{id}/close", crHandler.CloseElection)
+			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections/{id}/appoint", crHandler.AppointWinner)
+			c.Get("/my-election", crHandler.MyElection)
+			c.With(customMiddleware.RateLimitMiddleware(chatPostLimiter)).Post("/elections/{id}/vote", crHandler.Vote)
 		})
 
 		// Day 7 (Usama): CR Panel. Everyone logged in can VIEW the lab schedule;

@@ -55,6 +55,7 @@ type PostRequest struct {
 type Service struct {
 	store          Store
 	crs            map[string]bool
+	crCheck        func(regNo string) bool
 	runningBatches []string
 }
 
@@ -75,7 +76,7 @@ func batchOf(regNo string) string {
 	return ""
 }
 
-func (s *Service) IsCR(c Caller) bool { return c.Role == "student" && s.crs[c.RegNo] }
+func (s *Service) IsCR(c Caller) bool { return c.Role == "student" && s.isCR(c.RegNo) }
 
 // ChannelsFor lists the channels this user may open. The same rule is used by
 // canAccess, so a student cannot read another batch's channel by typing its id.
@@ -179,4 +180,15 @@ func cleanText(s string) string {
 		return r
 	}, s)
 	return strings.TrimSpace(s)
+}
+
+// SetCRChecker (Usama): CRs now live in the database and change every year.
+// When set, this is asked instead of the fixed CR_REG_NOS list.
+func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
+
+func (s *Service) isCR(regNo string) bool {
+	if s.crCheck != nil {
+		return s.crCheck(regNo)
+	}
+	return s.crs[regNo]
 }

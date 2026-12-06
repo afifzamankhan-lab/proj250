@@ -29,3 +29,8 @@ var StudentApprovalSQL string
 //
 //go:embed 000007_teachers_student_email.up.sql
 var TeachersSQL string
+
+// CRElectionSQL (Usama): batch CRs and CR elections. Idempotent.
+//
+//go:embed 000008_cr_election.up.sql
+var CRElectionSQL string

@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS cr_votes;
+DROP TABLE IF EXISTS cr_candidates;
+DROP TABLE IF EXISTS cr_elections;
+DROP TABLE IF EXISTS batch_crs;
