@@ -342,8 +342,8 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 		{"2021331015", "Nusrat Jahan", "nusrat21@student.sust.edu"},
 		{"2022331020", "Sadia Rahman", "sadia22@student.sust.edu"},
 		{"2022331033", "Rafiqul Islam", "rafiq22@student.sust.edu"},
-		{"2023331020", "Afif Zaman Khan", "afif@student.sust.edu"},
-		{"2023331088", "Usama", "usama@student.sust.edu"},
+		{"2023331020", "Afif Zaman Khan", "afifzamankhan@gmail.com"}, // real inbox, so forgot-password works
+		{"2023331088", "Usama", "editingshop005@gmail.com"},
 		{"2023331019", "Tanvir Ahmed", "tanvir@student.sust.edu"},
 		// Day 7: a few more CSE 23 classmates so the teacher's attendance sheet looks real
 		{"2023331004", "Maliha Chowdhury", "maliha23@student.sust.edu"},
