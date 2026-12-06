@@ -24,3 +24,8 @@ var Day7LabsSQL string
 //
 //go:embed 000006_student_approval.up.sql
 var StudentApprovalSQL string
+
+// TeachersSQL (Afif): course allocation + SUST student emails. Idempotent.
+//
+//go:embed 000007_teachers_student_email.up.sql
+var TeachersSQL string

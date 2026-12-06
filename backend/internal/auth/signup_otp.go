@@ -42,8 +42,9 @@ type Mailer interface {
 
 // SignupCodeRequest: step 1 of registration.
 type SignupCodeRequest struct {
-	Email string `json:"email" validate:"required,email,max=255"`
-	RegNo string `json:"reg_no" validate:"required"`
+	Email string `json:"email" validate:"omitempty,email,max=255"`
+	RegNo string `json:"reg_no" validate:"max=20"`
+	Role  string `json:"role" validate:"omitempty,oneof=student teacher"` // "" means student
 }
 
 // EnableSignupOTP turns on email verification for signup.
@@ -60,17 +61,29 @@ func (s *Service) SignupOTPEnabled() bool { return s.mailer != nil }
 func (s *Service) SendSignupCode(ctx context.Context, req SignupCodeRequest) (token, devOTP string, err error) {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	regNo := strings.TrimSpace(req.RegNo)
-	if err := ValidateRegNo(regNo); err != nil {
-		return "", "", err
+	if req.Role == "teacher" {
+		if email == "" {
+			return "", "", ErrTeacherEmail
+		}
+		if strings.HasSuffix(email, "@"+StudentEmailDomain) {
+			return "", "", ErrTeacherEmail
+		}
+	} else {
+		if err := ValidateRegNo(regNo); err != nil {
+			return "", "", err
+		}
+		if err := checkStudentEmail(regNo, &email); err != nil {
+			return "", "", err
+		}
+		if _, err := s.store.FindByLogin(ctx, regNo); err == nil {
+			return "", "", ErrRegNoExists
+		} else if !errors.Is(err, ErrUserNotFound) {
+			return "", "", err
+		}
 	}
 	// Tell the user now (not after typing the code) if the account already exists.
 	if _, err := s.store.FindByEmail(ctx, email); err == nil {
 		return "", "", ErrEmailExists
-	} else if !errors.Is(err, ErrUserNotFound) {
-		return "", "", err
-	}
-	if _, err := s.store.FindByLogin(ctx, regNo); err == nil {
-		return "", "", ErrRegNoExists
 	} else if !errors.Is(err, ErrUserNotFound) {
 		return "", "", err
 	}

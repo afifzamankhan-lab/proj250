@@ -8,7 +8,7 @@ import "time"
 type SignupRequest struct {
 	RegNo           string `json:"reg_no" validate:"required"`
 	FullName        string `json:"full_name" validate:"required"`
-	Email           string `json:"email" validate:"required,email,max=255"`
+	Email           string `json:"email" validate:"omitempty,email,max=255"` // must be <reg>@student.sust.edu (filled if empty)
 	Password        string `json:"password" validate:"required"`
 	ConfirmPassword string `json:"confirm_password" validate:"required"`
 	OTP             string `json:"otp" validate:"max=10"`          // code from the email

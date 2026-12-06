@@ -32,7 +32,8 @@ type Service struct {
 	mailer         Mailer // set by EnableSignupOTP: signup then needs the email code
 	devOTP         bool
 	approval       bool            // set by EnableApproval: new students wait for their CR
-	crs            map[string]bool // CR registration numbers
+	crs            map[string]bool // CR registration numbers (fallback)
+	crCheck        func(regNo string) bool
 }
 
 func NewService(store Store, cfg *config.Config) *Service {
@@ -49,6 +50,9 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	normalizeSignup(&req)
 
 	if err := ValidateRegNo(req.RegNo); err != nil {
+		return nil, err
+	}
+	if err := checkStudentEmail(req.RegNo, &req.Email); err != nil {
 		return nil, err
 	}
 	if len(req.FullName) < 3 || len(req.FullName) > 100 {
@@ -80,7 +84,7 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	// CR approval: no tokens yet, the student logs in after the CR approves.
 	if s.approval {
 		if err := s.store.SetPending(ctx, user.ID, true); err != nil {
-			_ = s.store.DeletePendingStudent(ctx, user.ID) // best effort; never leave it half-made
+			_ = s.store.DeletePendingUser(ctx, user.ID) // best effort; never leave it half-made
 			return nil, err
 		}
 		user.Pending = true
@@ -273,6 +277,9 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 	if err := ValidateRegNo(regNo); err != nil {
 		return nil, err
 	}
+	if strings.ToLower(identity.Email) != StudentEmail(regNo) { // only the SUST student email
+		return nil, ErrStudentEmail
+	}
 
 	opaqueHash, err := randomOpaquePasswordHash()
 	if err != nil {
@@ -363,23 +370,23 @@ func toUserResponse(u *UserRecord) UserResponse {
 // Passwords are bcrypt-hashed here on the server; existing accounts are skipped safely.
 func SeedDemoStudents(ctx context.Context, store Store) {
 	demo := []struct{ reg, name, email string }{
-		{"2021331020", "Tahmid Hasan", "tahmid21@student.sust.edu"},
-		{"2021331015", "Nusrat Jahan", "nusrat21@student.sust.edu"},
-		{"2022331020", "Sadia Rahman", "sadia22@student.sust.edu"},
-		{"2022331033", "Rafiqul Islam", "rafiq22@student.sust.edu"},
-		{"2023331020", "Afif Zaman Khan", "afifzamankhan@gmail.com"}, // real inbox, so forgot-password works
-		{"2023331088", "Usama", "editingshop005@gmail.com"},
-		{"2023331019", "Tanvir Ahmed", "tanvir@student.sust.edu"},
+		{"2021331020", "Tahmid Hasan", "2021331020@student.sust.edu"},
+		{"2021331015", "Nusrat Jahan", "2021331015@student.sust.edu"},
+		{"2022331020", "Sadia Rahman", "2022331020@student.sust.edu"},
+		{"2022331033", "Rafiqul Islam", "2022331033@student.sust.edu"},
+		{"2023331020", "Afif Zaman Khan", "2023331020@student.sust.edu"},
+		{"2023331088", "Usama", "2023331088@student.sust.edu"},
+		{"2023331019", "Tanvir Ahmed", "2023331019@student.sust.edu"},
 		// Day 7: a few more CSE 23 classmates so the teacher's attendance sheet looks real
-		{"2023331004", "Maliha Chowdhury", "maliha23@student.sust.edu"},
-		{"2023331012", "Rakib Hasan", "rakib23@student.sust.edu"},
-		{"2023331027", "Sumaiya Akter", "sumaiya23@student.sust.edu"},
-		{"2023331041", "Arif Mahmud", "arif23@student.sust.edu"},
-		{"2023331056", "Nafisa Islam", "nafisa23@student.sust.edu"},
-		{"2024331020", "Farhan Sadik", "farhan24@student.sust.edu"},
-		{"2024331045", "Mehedi Hasan", "mehedi24@student.sust.edu"},
-		{"2025331020", "Zarin Tasnim", "zarin25@student.sust.edu"},
-		{"2025331011", "Nabil Chowdhury", "nabil25@student.sust.edu"},
+		{"2023331004", "Maliha Chowdhury", "2023331004@student.sust.edu"},
+		{"2023331012", "Rakib Hasan", "2023331012@student.sust.edu"},
+		{"2023331027", "Sumaiya Akter", "2023331027@student.sust.edu"},
+		{"2023331041", "Arif Mahmud", "2023331041@student.sust.edu"},
+		{"2023331056", "Nafisa Islam", "2023331056@student.sust.edu"},
+		{"2024331020", "Farhan Sadik", "2024331020@student.sust.edu"},
+		{"2024331045", "Mehedi Hasan", "2024331045@student.sust.edu"},
+		{"2025331020", "Zarin Tasnim", "2025331020@student.sust.edu"},
+		{"2025331011", "Nabil Chowdhury", "2025331011@student.sust.edu"},
 	}
 	hash, err := HashPassword("Password@123")
 	if err != nil {

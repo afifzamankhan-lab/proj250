@@ -99,14 +99,20 @@ Live site: **https://sust-cse-portal.netlify.app**
 
 ### How students join (sign up → CR approval → sign in)
 
-1. **Register:** full name, registration number, real Gmail and password. A 6-digit code is emailed to check the Gmail is real.
-2. **CR approval:** the account stays *pending* until the CR of that batch approves it in **CR Panel → Approvals** (admins can approve any batch). A pending student cannot sign in.
+1. **Register:** full name, registration number and password. The email is always the SUST student email `<registration number>@student.sust.edu` (for example `2023331020@student.sust.edu`); no other email is accepted for students. A 6-digit code is sent there.
+2. **CR approval:** the account stays *pending* until the CR of that batch approves it in **CR Panel → Approvals** (the developer can approve any batch). A pending student cannot sign in.
 3. **Sign in** with registration number and password.
-4. **Forgot password:** the email contains a one-click reset link (and the code). Check Spam if it is not in Inbox.
+4. **Forgot password:** the reset link and code go to the student email. Check Spam if it is not in Inbox.
+
+### How teachers join
+
+1. **Register → "I am a teacher":** name, designation, any email (Gmail or official) and password, plus the emailed code.
+2. **Developer approval:** only the developer account (`admin@sust.edu`) sees and approves teacher requests (Developer Panel → Approvals).
+3. **Course allocation:** the developer gives courses to approved teachers in **Developer Panel → Teachers & Courses**. Course teachers can be changed every year.
 
 ### Students
 
-Students log in with their registration number. Password: `Password@123`. Afif (`2023331020`) and Usama (`2023331088`) have real Gmail addresses, so password reset emails reach them.
+Students log in with their registration number. Password: `Password@123`. Every student's email is `<reg>@student.sust.edu`, so password reset emails go there.
 
 | Reg no | Who |
 |---|---|
@@ -234,7 +240,9 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 | `/discussion` | channel members | channels, messages, post, delete |
 | `/auth/signup/send-code` | public | email a 6-digit code before signup |
 | `/auth/forgot-password`, `/auth/reset-password` | public | email reset link + code |
-| `/approvals` | CR (own batch) / admin | list pending students, approve, reject |
+| `/approvals` | CR (own batch) / admin | list pending students (and teachers, admin only), approve, reject |
+| `/auth/teacher-signup` | public | teacher registers with any email; waits for the developer |
+| `/classroom/allocations` | admin | courses + approved teachers, `PUT /{id}` gives a course to a teacher |
 | `/admin` | admin | overview, users, unlock |
 
 ---

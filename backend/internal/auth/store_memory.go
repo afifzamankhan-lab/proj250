@@ -362,7 +362,7 @@ func (m *MemoryStore) SetPending(_ context.Context, userID string, pending bool)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	u, ok := m.users[userID]
-	if !ok || u.Role != "student" {
+	if !ok || (u.Role != "student" && u.Role != "teacher") {
 		return ErrUserNotFound
 	}
 	u.Pending = pending
@@ -370,11 +370,11 @@ func (m *MemoryStore) SetPending(_ context.Context, userID string, pending bool)
 	return nil
 }
 
-func (m *MemoryStore) DeletePendingStudent(_ context.Context, userID string) error {
+func (m *MemoryStore) DeletePendingUser(_ context.Context, userID string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	u, ok := m.users[userID]
-	if !ok || u.Role != "student" || !u.Pending {
+	if !ok || (u.Role != "student" && u.Role != "teacher") || !u.Pending {
 		return ErrUserNotFound
 	}
 	delete(m.users, userID)

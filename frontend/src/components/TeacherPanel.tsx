@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
 import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
 import StudentApprovals from "@/components/StudentApprovals"; // Afif: approve new students
+import CourseAllocation from "@/components/CourseAllocation"; // Afif: course teachers per year
 import LabBooking from "@/components/LabBooking"; // Day 7 (Usama)
 import Discussion from "@/components/Discussion"; // Day 7 (Usama)
 import {
@@ -28,7 +29,7 @@ import {
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "overview" | "users" | "approvals" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
+type TeacherTab = "overview" | "users" | "approvals" | "courses" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
 
 interface Props {
   name: string;
@@ -87,6 +88,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           { id: "overview" as TeacherTab, label: "Overview", icon: "🏛️" },
           { id: "users" as TeacherTab, label: "Users", icon: "👥" },
           { id: "approvals" as TeacherTab, label: "Approvals", icon: "✅" },
+          { id: "courses" as TeacherTab, label: "Teachers & Courses", icon: "👩‍🏫" },
         ]
       : []),
     { id: "attendance", label: "Take Attendance", icon: "✅" },
@@ -109,7 +111,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
             display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
           }}>{isAdmin ? "🛡️" : "👩‍🏫"}</div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: "#0f172a" }}>SUST CSE · {isAdmin ? "Admin Panel" : "Teacher Panel"}</div>
+            <div style={{ fontWeight: 800, fontSize: 16, color: "#0f172a" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
             <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
               {isAdmin ? "Department Admin" : name} · {isAdmin ? "Administrator" : designation || "Teacher"}
             </div>
@@ -186,6 +188,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "overview" && isAdmin && <AdminOverviewTab />}
           {tab === "users" && isAdmin && <AdminUsersTab />}
           {tab === "approvals" && isAdmin && <StudentApprovals />}
+          {tab === "courses" && isAdmin && <CourseAllocation />}
           {tab === "labs" && <LabBooking userName={name} />}
           {tab === "chat" && <Discussion userName={name} isTeacher />}
         </main>

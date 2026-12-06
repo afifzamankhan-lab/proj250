@@ -35,7 +35,7 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 	if devOTP != "" {
 		t.Fatal("the code must not be returned outside dev mode")
 	}
-	if mail.to != "test@student.sust.edu" {
+	if mail.to != "2023331045@student.sust.edu" {
 		t.Fatalf("email sent to %q", mail.to)
 	}
 	otp := regexp.MustCompile(`\d{6}`).FindString(mail.body)
@@ -53,7 +53,7 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 		t.Fatalf("wrong code: want ErrSignupCodeInvalid, got %v", err)
 	}
 	other := req
-	other.Email, other.RegNo, other.OTP = "someone.else@student.sust.edu", "2023331046", otp
+	other.Email, other.RegNo, other.OTP = "2023331046@student.sust.edu", "2023331046", otp
 	if _, err := svc.Signup(ctx, other); !errors.Is(err, ErrSignupCodeInvalid) {
 		t.Fatalf("other email: want ErrSignupCodeInvalid, got %v", err)
 	}
@@ -65,10 +65,10 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 	}
 
 	// 5. Asking again for a registered email or reg no is refused before any email.
-	if _, _, err := svc.SendSignupCode(ctx, SignupCodeRequest{Email: req.Email, RegNo: "2023331047"}); !errors.Is(err, ErrEmailExists) {
-		t.Fatalf("want ErrEmailExists, got %v", err)
+	if _, _, err := svc.SendSignupCode(ctx, SignupCodeRequest{Email: "x@gmail.com", RegNo: "2023331047"}); !errors.Is(err, ErrStudentEmail) {
+		t.Fatalf("want ErrStudentEmail, got %v", err)
 	}
-	if _, _, err := svc.SendSignupCode(ctx, SignupCodeRequest{Email: "new@student.sust.edu", RegNo: req.RegNo}); !errors.Is(err, ErrRegNoExists) {
+	if _, _, err := svc.SendSignupCode(ctx, SignupCodeRequest{RegNo: req.RegNo}); !errors.Is(err, ErrRegNoExists) {
 		t.Fatalf("want ErrRegNoExists, got %v", err)
 	}
 }

@@ -54,7 +54,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, approve bool) {
 	}
 	switch {
 	case err == nil && approve:
-		utils.Success(w, http.StatusOK, "Student approved; they can log in now", nil)
+		utils.Success(w, http.StatusOK, "Account approved; they can log in now", nil)
 	case err == nil:
 		utils.Success(w, http.StatusOK, "Request rejected and removed", nil)
 	case errors.Is(err, ErrNotApprover):

@@ -77,11 +77,13 @@ func TestGoogleRS256VerificationAndFirstTimeLinking(t *testing.T) {
 		t.Fatalf("expected NeedsRegNo with pending token, got %+v (%v)", step1, err)
 	}
 
-	// 4. Complete registration with Batch 22 roll -> logs in and creates profile
-	step2, err := svc.GoogleLogin(ctx, GoogleLoginRequest{
-		PendingToken: step1.PendingToken,
-		RegNo:        "2022331044",
-	})
+	// 4. A gmail account cannot become a student account (SUST student email only)
+	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{PendingToken: step1.PendingToken, RegNo: "2022331044"}); !errors.Is(err, ErrStudentEmail) {
+		t.Fatalf("gmail student signup must be refused, got %v", err)
+	}
+	// The SUST student email works; the reg no is read from the address.
+	goodTok = signGoogleJWT("2022331044@student.sust.edu", true, cfg.GoogleClientID)
+	step2, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: goodTok})
 	if err != nil || step2.Login == nil || step2.Login.User.Student.Batch != "2022" {
 		t.Fatalf("expected successful batch 22 Google registration, got %+v (%v)", step2, err)
 	}
@@ -112,7 +114,7 @@ func TestPersistentStoreAndProfileUpdate(t *testing.T) {
 	svc1 := NewService(store1, cfg)
 
 	signupRes, err := svc1.Signup(ctx, SignupRequest{
-		RegNo: "2021331055", FullName: "Tahmid Batch 21", Email: "tahmid@student.sust.edu",
+		RegNo: "2021331055", FullName: "Tahmid Batch 21", Email: "2021331055@student.sust.edu",
 		Password: "Password1", ConfirmPassword: "Password1",
 	})
 	if err != nil {

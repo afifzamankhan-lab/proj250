@@ -18,7 +18,7 @@ import (
 )
 
 var (
-	ErrAccountPending = errors.New("your account is waiting for your CR's approval; please ask your class CR to approve it")
+	ErrAccountPending = errors.New("your account is waiting for approval (students: your class CR, teachers: the developer)")
 	ErrNotApprover    = errors.New("only a CR (for their own batch) or an admin can approve students")
 )
 
@@ -33,6 +33,16 @@ func (s *Service) EnableApproval(crRegNos []string) {
 	s.approval = true
 }
 
+// SetCRChecker (Afif): CRs live in the database (package cr) and change every year.
+func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
+
+func (s *Service) isCR(regNo string) bool {
+	if s.crCheck != nil {
+		return s.crCheck(regNo)
+	}
+	return s.crs[regNo]
+}
+
 // Approver is the logged-in user asking to see or approve requests.
 type Approver struct {
 	Role  string
@@ -45,7 +55,7 @@ func (s *Service) approverBatch(a Approver) (string, error) {
 	if a.Role == "admin" {
 		return "", nil
 	}
-	if a.Role == "student" && s.crs[a.RegNo] && len(a.RegNo) >= 4 {
+	if a.Role == "student" && len(a.RegNo) >= 4 && s.isCR(a.RegNo) {
 		return a.RegNo[:4], nil
 	}
 	return "", ErrNotApprover
@@ -57,7 +67,8 @@ func (s *Service) CanApprove(a Approver) bool {
 	return err == nil
 }
 
-// PendingStudents lists sign-ups waiting for this CR (or all, for admin).
+// PendingStudents lists sign-ups waiting for this CR. The developer (admin)
+// sees every batch and also pending teacher sign-ups.
 func (s *Service) PendingStudents(ctx context.Context, a Approver) ([]UserResponse, error) {
 	batch, err := s.approverBatch(a)
 	if err != nil {
@@ -70,15 +81,17 @@ func (s *Service) PendingStudents(ctx context.Context, a Approver) ([]UserRespon
 	list := []UserResponse{}
 	for i := range users {
 		u := &users[i]
-		if !u.Pending || u.Role != "student" || u.Student == nil {
+		if !u.Pending {
 			continue
 		}
-		if batch != "" && u.Student.Batch != batch {
-			continue
+		switch {
+		case u.Role == "teacher" && a.Role == "admin":
+			list = append(list, toUserResponse(u))
+		case u.Role == "student" && u.Student != nil && (batch == "" || u.Student.Batch == batch):
+			list = append(list, toUserResponse(u))
 		}
-		list = append(list, toUserResponse(u))
 	}
-	sort.Slice(list, func(i, j int) bool { return list[i].Student.RegNo < list[j].Student.RegNo })
+	sort.Slice(list, func(i, j int) bool { return sortKey(list[i]) < sortKey(list[j]) })
 	return list, nil
 }
 
@@ -92,13 +105,30 @@ func (s *Service) pendingStudentFor(ctx context.Context, a Approver, userID stri
 	if err != nil {
 		return nil, err
 	}
-	if !u.Pending || u.Role != "student" || u.Student == nil {
+	if !u.Pending {
 		return nil, ErrUserNotFound
 	}
-	if batch != "" && u.Student.Batch != batch {
-		return nil, ErrNotApprover // a CR cannot approve another batch
+	switch {
+	case u.Role == "teacher": // only the developer approves teachers
+		if a.Role != "admin" {
+			return nil, ErrNotApprover
+		}
+	case u.Role == "student" && u.Student != nil:
+		if batch != "" && u.Student.Batch != batch {
+			return nil, ErrNotApprover // a CR cannot approve another batch
+		}
+	default:
+		return nil, ErrUserNotFound
 	}
 	return u, nil
+}
+
+// sortKey: teachers first (by email), then students by reg no.
+func sortKey(u UserResponse) string {
+	if u.Student != nil {
+		return "1" + u.Student.RegNo
+	}
+	return "0" + u.Email
 }
 
 // ApproveStudent lets the student log in.
@@ -114,5 +144,5 @@ func (s *Service) RejectStudent(ctx context.Context, a Approver, userID string) 
 	if _, err := s.pendingStudentFor(ctx, a, userID); err != nil {
 		return err
 	}
-	return s.store.DeletePendingStudent(ctx, userID)
+	return s.store.DeletePendingUser(ctx, userID)
 }

@@ -25,7 +25,7 @@ import CourseDetailModal from "@/components/CourseDetailModal"; // Day 3 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
-import { sendSignupCodeRequest, signupOtpEnabled } from "@/lib/security"; // signup email OTP (Afif)
+import { sendSignupCodeRequest, signupOtpEnabled, teacherSignupRequest } from "@/lib/security"; // signup email OTP (Afif)
 import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
@@ -769,15 +769,19 @@ function AuthPage({
   presetReg?: string;
   resetLink?: { login: string; code: string } | null; // opened from the reset email
 }) {
-  // Simple login (Afif): reg no + password to sign in; reg no + real email + password to register.
-  // A new account waits until the CR of its batch approves it in the CR Panel.
+  // Simple login (Afif): reg no (or email) + password to sign in.
+  // Students register with their SUST student email <reg>@student.sust.edu only;
+  // the CR of their batch approves them. Teachers register with any email; the
+  // developer approves them and gives them courses.
   const [form, setForm] = useState({
     registration: presetReg || "",
     name: "",
     email: "",
+    designation: "",
     password: "",
     confirm: "",
   });
+  const [who, setWho] = useState<"student" | "teacher">("student");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -805,7 +809,10 @@ function AuthPage({
     setError("");
   };
 
-  const email = form.email.trim().toLowerCase();
+  const regTyped = form.registration.trim();
+  const email = who === "student"
+    ? (REG_PATTERN.test(regTyped) ? `${regTyped}@student.sust.edu` : "")
+    : form.email.trim().toLowerCase();
   const codeStep = mode === "signup" && otpNeeded && emailToken !== "" && codeSentTo === email;
 
   const submit = async (e: React.FormEvent) => {
@@ -817,16 +824,20 @@ function AuthPage({
     const reg = form.registration.trim();
     if (mode === "login") {
       if (!reg || !form.password) {
-        setError("Enter your registration number and password.");
+        setError("Enter your registration number (or email) and password.");
         return;
       }
     } else {
-      if (!form.name.trim() || !reg || !email || !form.password) {
+      if (!form.name.trim() || (who === "student" ? !reg : !email) || !form.password) {
         setError("Please fill in every field.");
         return;
       }
-      if (!REG_PATTERN.test(reg)) {
+      if (who === "student" && !REG_PATTERN.test(reg)) {
         setError("Registration number must be like 2023331045 (batches 2021–2025).");
+        return;
+      }
+      if (who === "teacher" && email.endsWith("@student.sust.edu")) {
+        setError("Teachers should use a personal or official email, not a student.sust.edu address.");
         return;
       }
       if (form.password !== form.confirm) {
@@ -836,7 +847,7 @@ function AuthPage({
       if (otpNeeded && !codeStep) {
         setLoading(true);
         try {
-          const res = await sendSignupCodeRequest(email, reg);
+          const res = await sendSignupCodeRequest(email, who === "student" ? reg : "", who);
           setEmailToken(res.data.email_token);
           setCodeSentTo(email);
           setOtp(res.data.dev_otp || "");
@@ -862,6 +873,25 @@ function AuthPage({
         onSuccess(toUiUser(authUser));
         return;
       }
+      if (who === "teacher") {
+        await teacherSignupRequest({
+          full_name: form.name.trim(),
+          designation: form.designation.trim(),
+          email,
+          password: form.password,
+          confirm_password: form.confirm,
+          otp: otpNeeded ? otp.trim() : undefined,
+          email_token: otpNeeded ? emailToken : undefined,
+        });
+        setForm({ registration: email, name: "", email: "", designation: "", password: "", confirm: "" });
+        setOtp("");
+        setEmailToken("");
+        setCodeSentTo("");
+        setWho("student");
+        onSwitch();
+        setNotice("Teacher account created! The developer will approve it and give you your courses. After that, sign in with your email and password.");
+        return;
+      }
       const res = await signupRequest({
         reg_no: reg,
         full_name: form.name.trim(),
@@ -876,7 +906,7 @@ function AuthPage({
         return;
       }
       // Pending: back to Sign In with a clear message.
-      setForm({ registration: reg, name: "", email: "", password: "", confirm: "" });
+      setForm({ registration: reg, name: "", email: "", designation: "", password: "", confirm: "" });
       setOtp("");
       setEmailToken("");
       setCodeSentTo("");
@@ -941,7 +971,7 @@ function AuthPage({
             </div>
             <h2 style={{ fontWeight: 800, fontSize: 22, color: "#0f172a", marginBottom: 2 }}>SUST CSE Portal</h2>
             <p style={{ color: "#64748b", fontSize: 13 }}>
-              {forgotOpen ? "Forgot your password?" : mode === "login" ? "Sign in to your account" : "Create your student account"}
+              {forgotOpen ? "Forgot your password?" : mode === "login" ? "Sign in to your account" : who === "teacher" ? "Create your teacher account" : "Create your student account"}
             </p>
           </div>
 
@@ -976,32 +1006,75 @@ function AuthPage({
 
               <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 {mode === "signup" && (
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {(["student", "teacher"] as const).map(w => (
+                      <button
+                        key={w}
+                        id={`register-as-${w}`}
+                        type="button"
+                        onClick={() => { setWho(w); setError(""); setNotice(""); setEmailToken(""); setOtp(""); }}
+                        style={{
+                          flex: 1, padding: "8px 10px", borderRadius: 10, fontWeight: 800, fontSize: 13, cursor: "pointer",
+                          background: who === w ? "#eff6ff" : "#ffffff", color: who === w ? "#1a5fb4" : "#64748b",
+                          border: `1.5px solid ${who === w ? "#1a5fb4" : "#cbd5e1"}`,
+                        }}
+                      >
+                        {w === "student" ? "🎓 I am a student" : "👩‍🏫 I am a teacher"}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {mode === "signup" && (
                   <div>
                     <label className="input-label">Full Name</label>
                     <input id="f-name" className="input-field" placeholder="Your name" value={form.name} onChange={set("name")} />
                   </div>
                 )}
 
-                <div>
-                  <label className="input-label">Registration Number</label>
-                  <input
-                    id="f-reg"
-                    className="input-field"
-                    inputMode={mode === "signup" ? "numeric" : undefined}
-                    placeholder="e.g. 2023331045"
-                    value={form.registration}
-                    onChange={set("registration")}
-                  />
-                </div>
-
-                {mode === "signup" && (
+                {(mode === "login" || who === "student") && (
                   <div>
-                    <label className="input-label">Email (your real Gmail)</label>
-                    <input id="f-email" className="input-field" type="email" placeholder="you@gmail.com" value={form.email} onChange={set("email")} />
+                    <label className="input-label">{mode === "login" ? "Registration Number or Email" : "Registration Number"}</label>
+                    <input
+                      id="f-reg"
+                      className="input-field"
+                      inputMode={mode === "signup" ? "numeric" : undefined}
+                      placeholder={mode === "login" ? "e.g. 2023331045 (teachers: your email)" : "e.g. 2023331045"}
+                      value={form.registration}
+                      onChange={set("registration")}
+                    />
+                  </div>
+                )}
+
+                {mode === "signup" && who === "student" && (
+                  <div>
+                    <label className="input-label">Email</label>
+                    <div id="f-student-email" style={{
+                      padding: "11px 14px", borderRadius: 10, border: "1.5px solid #e2e8f0", background: "#f8fafc",
+                      fontSize: 14, fontWeight: 700, color: email ? "#0f172a" : "#94a3b8", wordBreak: "break-all",
+                    }}>
+                      {email || "<registration number>@student.sust.edu"}
+                    </div>
                     <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
-                      Password reset links are sent here.
+                      Students use only their SUST student email. Codes and reset links go here.
                     </span>
                   </div>
+                )}
+
+                {mode === "signup" && who === "teacher" && (
+                  <>
+                    <div>
+                      <label className="input-label">Designation</label>
+                      <input id="f-designation" className="input-field" placeholder="e.g. Lecturer, Assistant Professor" value={form.designation} onChange={set("designation")} />
+                    </div>
+                    <div>
+                      <label className="input-label">Email</label>
+                      <input id="f-email" className="input-field" type="email" placeholder="you@gmail.com or you@sust.edu" value={form.email} onChange={set("email")} />
+                      <span style={{ fontSize: 12, color: "#64748b", marginTop: 4, display: "block" }}>
+                        Any email you use. You sign in with it; reset links are sent here.
+                      </span>
+                    </div>
+                  </>
                 )}
 
                 <div>

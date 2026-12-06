@@ -94,6 +94,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.StudentApprovalSQL); err != nil {
 		return fmt.Errorf("applying student approval schema: %w", err)
 	}
+	// Afif: course allocation + SUST student emails.
+	if _, err := db.Pool.Exec(ctx, migrations.TeachersSQL); err != nil {
+		return fmt.Errorf("applying teachers schema: %w", err)
+	}
 	return nil
 }
 

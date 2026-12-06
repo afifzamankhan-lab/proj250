@@ -24,6 +24,7 @@ const feedLimit = 50
 type Service struct {
 	store          Store
 	crs            map[string]bool // reg nos of Class Representatives
+	crCheck        func(regNo string) bool
 	runningBatches []string
 }
 
@@ -55,7 +56,7 @@ func (s *Service) PermissionsFor(a Author) Permissions {
 	switch {
 	case isStaff(a.Role):
 		return Permissions{CanPost: true, AllowedBatches: append([]string{"all"}, s.runningBatches...)}
-	case a.Role == "student" && s.crs[a.RegNo]:
+	case a.Role == "student" && s.isCR(a.RegNo):
 		return Permissions{CanPost: true, IsCR: true, AllowedBatches: []string{batchOf(a.RegNo)}}
 	default:
 		return Permissions{CanPost: false, AllowedBatches: []string{}}
@@ -177,4 +178,15 @@ func SeedDemoNotices(ctx context.Context, store Store) {
 		demo[i].AuthorRole = "admin"
 		_ = store.Create(ctx, &demo[i])
 	}
+}
+
+// SetCRChecker (Afif): CRs now live in the database and change every year.
+// When set, this is asked instead of the fixed CR_REG_NOS list.
+func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
+
+func (s *Service) isCR(regNo string) bool {
+	if s.crCheck != nil {
+		return s.crCheck(regNo)
+	}
+	return s.crs[regNo]
 }

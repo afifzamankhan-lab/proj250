@@ -54,10 +54,33 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		utils.Error(w, http.StatusConflict, err.Error(), nil)
 	case errors.Is(err, ErrInvalidRegNo), errors.Is(err, ErrWeakPassword),
 		errors.Is(err, ErrInvalidName), errors.Is(err, ErrPasswordsDiffer),
-		errors.Is(err, ErrSignupCodeRequired), errors.Is(err, ErrSignupCodeInvalid):
+		errors.Is(err, ErrSignupCodeRequired), errors.Is(err, ErrSignupCodeInvalid),
+		errors.Is(err, ErrStudentEmail):
 		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
 	default:
 		internalError(w, "signup", err)
+	}
+}
+
+// POST /api/v1/auth/teacher-signup (public, rate limited) - waits for the developer
+func (h *Handler) TeacherSignup(w http.ResponseWriter, r *http.Request) {
+	var req TeacherSignupRequest
+	if !h.decodeAndValidate(w, r, &req) {
+		return
+	}
+	user, err := h.service.TeacherSignup(r.Context(), req)
+	switch {
+	case err == nil:
+		utils.Success(w, http.StatusCreated, "Teacher account created. The developer will approve it and allocate your courses.",
+			map[string]any{"pending": true, "user": user})
+	case errors.Is(err, ErrEmailExists), errors.Is(err, ErrRegNoExists):
+		utils.Error(w, http.StatusConflict, "this email is already registered", nil)
+	case errors.Is(err, ErrWeakPassword), errors.Is(err, ErrInvalidName), errors.Is(err, ErrPasswordsDiffer),
+		errors.Is(err, ErrSignupCodeRequired), errors.Is(err, ErrSignupCodeInvalid),
+		errors.Is(err, ErrTeacherEmail), errors.Is(err, ErrInvalidDesignate):
+		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
+	default:
+		internalError(w, "teacher signup", err)
 	}
 }
 
@@ -81,7 +104,7 @@ func (h *Handler) SendSignupCode(w http.ResponseWriter, r *http.Request) {
 		utils.Success(w, http.StatusOK, "A 6-digit code has been sent to your email", data)
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
 		utils.Error(w, http.StatusConflict, err.Error(), nil)
-	case errors.Is(err, ErrInvalidRegNo):
+	case errors.Is(err, ErrInvalidRegNo), errors.Is(err, ErrStudentEmail), errors.Is(err, ErrTeacherEmail):
 		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
 	case errors.Is(err, ErrEmailSendFailed):
 		utils.Error(w, http.StatusBadGateway, err.Error(), nil)
@@ -176,7 +199,7 @@ func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		utils.Error(w, http.StatusForbidden, err.Error(), nil)
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
 		utils.Error(w, http.StatusConflict, err.Error(), nil)
-	case errors.Is(err, ErrInvalidRegNo):
+	case errors.Is(err, ErrInvalidRegNo), errors.Is(err, ErrStudentEmail):
 		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
 	case errors.Is(err, ErrGoogleTokenInvalid), errors.Is(err, ErrGoogleUnverified), errors.Is(err, ErrGooglePendingBad):
 		utils.Error(w, http.StatusUnauthorized, err.Error(), nil)

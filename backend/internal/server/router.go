@@ -121,6 +121,26 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	}
 	classService := classroom.NewService(classStore, classroom.DefaultOfferings, classRoster)
 	classService.SeedDemoData(context.Background())
+	// Afif: the developer allocates courses to approved teachers (changes every year).
+	var allocStore classroom.AllocationStore
+	if database != nil {
+		allocStore = classroom.NewPostgresAllocationStore(database)
+	} else {
+		allocStore = classroom.NewMemoryAllocationStore(filepath.Join(dataDir, "course_allocation.json"))
+	}
+	classService.SetAllocations(allocStore, func(ctx context.Context) ([]classroom.Teacher, error) {
+		users, err := authStore.ListUsers(ctx)
+		if err != nil {
+			return nil, err
+		}
+		list := []classroom.Teacher{}
+		for _, u := range users {
+			if u.Role == "teacher" && !u.Pending && u.Teacher != nil {
+				list = append(list, classroom.Teacher{Email: u.Email, Name: u.Teacher.FullName})
+			}
+		}
+		return list, nil
+	})
 	classHandler := classroom.NewHandler(classService, func(ctx context.Context, userID string) (string, string) {
 		if u, err := authStore.FindByID(ctx, userID); err == nil {
 			return u.Email, studentName(ctx, userID)
@@ -260,6 +280,13 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/posts", classHandler.CreatePost)
 				t.Delete("/posts/{postID}", classHandler.DeletePost)
 			})
+
+			// Afif: course allocation, developer (admin) only.
+			cr.Route("/allocations", func(al chi.Router) {
+				al.Use(customMiddleware.RequireRoles("admin"))
+				al.Get("/", classHandler.Allocations)
+				al.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/{id}", classHandler.Allocate)
+			})
 		})
 
 		// Day 8 (Afif): Admin Panel. Only role "admin" gets in.
@@ -306,6 +333,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				public.Use(customMiddleware.RateLimitMiddleware(authRateLimiter))
 				public.Post("/signup", authHandler.Signup)
 				public.Post("/signup/send-code", authHandler.SendSignupCode) // email OTP (Afif)
+				public.Post("/teacher-signup", authHandler.TeacherSignup)    // Afif: waits for the developer
 				public.Post("/login", authHandler.Login)
 				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/refresh", authHandler.Refresh)

@@ -62,9 +62,24 @@ export async function signupOtpEnabled(): Promise<boolean> {
 }
 
 // Step 1 of registration: email a 6-digit code. Returns a signed token to send back with the code.
-export function sendSignupCodeRequest(email: string, regNo: string) {
+// Students: email is always <reg>@student.sust.edu (the server builds it from reg_no).
+// Teachers: any email, role "teacher".
+export function sendSignupCodeRequest(email: string, regNo: string, role: "student" | "teacher" = "student") {
   return postJson<{ email_token: string; expires_in_minutes: number; dev_otp?: string }>(
     "/auth/signup/send-code",
-    { email, reg_no: regNo }
+    { email, reg_no: regNo, role }
   );
+}
+
+// Afif: a teacher registers with any email; the account waits for the developer.
+export function teacherSignupRequest(input: {
+  full_name: string;
+  designation: string;
+  email: string;
+  password: string;
+  confirm_password: string;
+  otp?: string;
+  email_token?: string;
+}) {
+  return postJson<{ pending: boolean }>("/auth/teacher-signup", input);
 }

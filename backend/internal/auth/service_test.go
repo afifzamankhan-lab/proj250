@@ -25,7 +25,7 @@ func newTestService() *Service {
 
 func validSignup() SignupRequest {
 	return SignupRequest{
-		RegNo: "2023331045", FullName: "Test Student", Email: "Test@Student.sust.edu",
+		RegNo: "2023331045", FullName: "Test Student", Email: "2023331045@Student.SUST.edu",
 		Password: "Secret123", ConfirmPassword: "Secret123",
 	}
 }
@@ -75,7 +75,7 @@ func TestSignupThenLogin(t *testing.T) {
 	if res.AccessToken == "" || res.User.Role != "student" || res.User.Student.RegNo != "2023331045" {
 		t.Fatalf("unexpected signup response: %+v", res)
 	}
-	if res.User.Email != "test@student.sust.edu" {
+	if res.User.Email != "2023331045@student.sust.edu" {
 		t.Errorf("email should be normalised to lower case, got %s", res.User.Email)
 	}
 
@@ -86,7 +86,7 @@ func TestSignupThenLogin(t *testing.T) {
 	}
 
 	// Login works with reg no and with email
-	for _, login := range []string{"2023331045", "test@student.sust.edu"} {
+	for _, login := range []string{"2023331045", "2023331045@student.sust.edu"} {
 		if _, err := svc.Login(ctx, LoginRequest{Login: login, Password: "Secret123"}); err != nil {
 			t.Errorf("login with %q failed: %v", login, err)
 		}
@@ -113,9 +113,10 @@ func TestSignupRejections(t *testing.T) {
 		"other dept":      {func(r *SignupRequest) { r.RegNo = "2023332045" }, ErrInvalidRegNo},
 		"weak password":   {func(r *SignupRequest) { r.Password, r.ConfirmPassword = "password", "password" }, ErrWeakPassword},
 		"mismatch":        {func(r *SignupRequest) { r.ConfirmPassword = "Different1" }, ErrPasswordsDiffer},
-		"duplicate reg":   {func(r *SignupRequest) { r.Email = "new@student.sust.edu" }, ErrRegNoExists},
-		"duplicate email": {func(r *SignupRequest) { r.RegNo = "2023331046" }, ErrEmailExists},
-		"short name":      {func(r *SignupRequest) { r.RegNo, r.Email, r.FullName = "2023331047", "x@y.z", "Al" }, ErrInvalidName},
+		"duplicate reg":   {func(r *SignupRequest) { r.Email = "" }, ErrRegNoExists},
+		"gmail refused":   {func(r *SignupRequest) { r.RegNo, r.Email = "2023331046", "someone@gmail.com" }, ErrStudentEmail},
+		"other student's": {func(r *SignupRequest) { r.RegNo = "2023331046" }, ErrStudentEmail},
+		"short name":      {func(r *SignupRequest) { r.RegNo, r.Email, r.FullName = "2023331047", "", "Al" }, ErrInvalidName},
 	}
 	for name, c := range cases {
 		req := validSignup()

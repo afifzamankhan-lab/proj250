@@ -48,6 +48,7 @@ type Service struct {
 	offerings []Offering
 	roster    RosterFunc
 	now       func() time.Time // replaced in tests
+	alloc     *allocState      // Afif: course allocation by the developer (optional)
 }
 
 func NewService(store Store, offerings []Offering, roster RosterFunc) *Service {
@@ -70,7 +71,7 @@ func (s *Service) today() string { return s.now().In(dhaka).Format("2006-01-02")
 // TeacherOfferings: a teacher sees only their own courses; an admin sees all.
 func (s *Service) TeacherOfferings(c Caller) []Offering {
 	out := []Offering{}
-	for _, o := range s.offerings {
+	for _, o := range s.currentOfferings() {
 		if c.Role == "admin" || (c.Role == "teacher" && strings.EqualFold(o.TeacherEmail, c.Email)) {
 			out = append(out, o)
 		}
@@ -81,7 +82,7 @@ func (s *Service) TeacherOfferings(c Caller) []Offering {
 // ownedOffering is the object-level RBAC check used by every teacher action:
 // being a "teacher" is not enough, you must be THE teacher of this course.
 func (s *Service) ownedOffering(c Caller, id string) (Offering, error) {
-	for _, o := range s.offerings {
+	for _, o := range s.currentOfferings() {
 		if o.ID == id {
 			if c.Role == "admin" || (c.Role == "teacher" && c.Email != "" && strings.EqualFold(o.TeacherEmail, c.Email)) {
 				return o, nil
@@ -320,7 +321,7 @@ func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOvervi
 
 	var ids []string
 	totalHeld, totalAttended := 0, 0
-	for _, o := range s.offerings {
+	for _, o := range s.currentOfferings() {
 		if o.Batch != batch {
 			continue
 		}

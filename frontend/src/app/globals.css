@@ -407,3 +407,10 @@ html[data-theme="dark"] [style*="border-color: rgb(221, 214, 254)"] { border-col
   /* Chat: channel list above the messages instead of beside them */
   .chat-grid { grid-template-columns: 1fr !important; min-height: 0 !important; }
 }
+
+/* Afif: a disabled button should look disabled */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}

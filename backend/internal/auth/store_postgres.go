@@ -283,6 +283,9 @@ func (s *PostgresStore) RevokeRefreshToken(ctx context.Context, tokenHash string
 func mapUniqueViolation(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if strings.Contains(pgErr.ConstraintName, "email") {
+			return ErrEmailExists
+		}
 		return ErrRegNoExists
 	}
 	return err
@@ -290,7 +293,7 @@ func mapUniqueViolation(err error) error {
 
 // SetPending marks a student as waiting for (true) or approved by (false) their CR.
 func (s *PostgresStore) SetPending(ctx context.Context, userID string, pending bool) error {
-	tag, err := s.db.Pool.Exec(ctx, `UPDATE users SET pending = $1, updated_at = NOW() WHERE id = $2 AND role = 'student'`, pending, userID)
+	tag, err := s.db.Pool.Exec(ctx, `UPDATE users SET pending = $1, updated_at = NOW() WHERE id = $2 AND role IN ('student', 'teacher')`, pending, userID)
 	if err != nil {
 		return err
 	}
@@ -300,9 +303,9 @@ func (s *PostgresStore) SetPending(ctx context.Context, userID string, pending b
 	return nil
 }
 
-// DeletePendingStudent deletes a rejected signup (the students row goes too: ON DELETE CASCADE).
-func (s *PostgresStore) DeletePendingStudent(ctx context.Context, userID string) error {
-	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND role = 'student' AND pending`, userID)
+// DeletePendingUser deletes a rejected signup (the students/teachers row goes too: ON DELETE CASCADE).
+func (s *PostgresStore) DeletePendingUser(ctx context.Context, userID string) error {
+	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND role IN ('student', 'teacher') AND pending`, userID)
 	if err != nil {
 		return err
 	}

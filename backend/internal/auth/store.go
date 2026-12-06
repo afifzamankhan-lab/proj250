@@ -51,10 +51,10 @@ type Store interface {
 	UpdateStudentProfile(ctx context.Context, userID, fullName, phone, hallName string) (*UserRecord, error)
 	SetLoginFailures(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID, newHash string) error
-	// CR approval (Afif): pending students cannot log in until approved.
+	// Approval (Afif): pending students/teachers cannot log in until approved.
 	SetPending(ctx context.Context, userID string, pending bool) error
-	// DeletePendingStudent removes a rejected signup. It never deletes an approved account.
-	DeletePendingStudent(ctx context.Context, userID string) error
+	// DeletePendingUser removes a rejected signup. It never deletes an approved account.
+	DeletePendingUser(ctx context.Context, userID string) error
 
 	SaveRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	FindRefreshToken(ctx context.Context, tokenHash string) (*RefreshRecord, error)
