@@ -10,9 +10,20 @@ type Theme = "light" | "dark";
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme | null>(null);
 
-  // Read the theme that layout.tsx already put on <html> (only runs in the browser).
+  // Work out the theme again after React has loaded (only runs in the browser):
+  // saved choice first, otherwise the phone/laptop setting. React can drop the
+  // attribute that layout.tsx set, so we put it back on <html> here.
   useEffect(() => {
-    const t = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("sust-theme");
+    } catch {
+      /* private mode */
+    }
+    const t: Theme = saved === "dark" || saved === "light"
+      ? saved
+      : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
     const id = requestAnimationFrame(() => setTheme(t));
     return () => cancelAnimationFrame(id);
   }, []);
