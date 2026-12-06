@@ -142,7 +142,7 @@ These use the password `Teacher@123`. Each teacher can take attendance and push 
 ---
 
 ## 📖 Viva Defense Guide
-See [VIVA_DEFENSE_DAY1.md](file:///Users/afif/Documents/proj250'/VIVA_DEFENSE_DAY1.md) for complete questions, answers, and architectural explanations for your university examiner.
+See [VIVA_DEFENSE_DAY1.md](VIVA_DEFENSE_DAY1.md) for complete questions, answers, and architectural explanations for your university examiner.
 
 ---
 
@@ -184,70 +184,57 @@ docker-compose up --build
 
 ## 📡 Core API Documentation
 
+Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localhost:8080/api/v1` (local).
+
 ### 1. Health Check
 - **Endpoint:** `GET /api/v1/health`
-- **Response:**
-  ```json
-  {
-    "success": true,
-    "message": "SUST CSE 23/24 API is operational",
-    "data": {
-      "database": "connected",
-      "status": "healthy",
-      "version": "1.0.0"
-    }
-  }
-  ```
+- **Response:** `{"success": true, "data": {"status": "healthy", "database": "connected", ...}}`
+  (`database` is `local_persistent_store` when no PostgreSQL is configured.)
 
-### 2. User Login
+### 2. Login
 - **Endpoint:** `POST /api/v1/auth/login`
-- **Rate Limit:** 5 requests/min per IP
-- **Request Body:**
+- **Rate Limit:** 5 requests/min per IP; 5 wrong passwords lock the account for 15 minutes.
+- **Request Body:** `login` is a registration number or an email.
   ```json
-  {
-    "email": "student@student.sust.edu",
-    "password": "Password@123"
-  }
+  { "login": "2023331020", "password": "Password@123" }
   ```
-- **Response (HTTP 200):**
-  ```json
-  {
-    "success": true,
-    "message": "Login successful",
-    "data": {
-      "user": {
-        "id": "33333333-3333-3333-3333-333333333333",
-        "email": "student@student.sust.edu",
-        "role": "student"
-      },
-      "access_token": "eyJhbGciOiJIUzI1NiIs...",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIs...",
-      "expires_at": "2026-10-18T18:30:00Z"
-    }
-  }
-  ```
+- **Response (HTTP 200):** `user`, `access_token` (15 min), `refresh_token` (7 days), `expires_at`.
 
 ### 3. Refresh Token
-- **Endpoint:** `POST /api/v1/auth/refresh`
-- **Rate Limit:** 5 requests/min per IP
-- **Request Body:**
+- **Endpoint:** `POST /api/v1/auth/refresh`, body `{"refresh_token": "<refresh_token>"}`
+
+### 4. Student Self-Registration
+- **Endpoint:** `POST /api/v1/auth/signup` (public, rate limited). Only SUST CSE reg nos of batches 2021–2025 are accepted. Nobody can sign up as a teacher or admin.
   ```json
   {
-    "refresh_token": "<refresh_token>"
+    "reg_no": "2023331099",
+    "full_name": "New Student",
+    "email": "new.student@student.sust.edu",
+    "password": "SecurePassword@123",
+    "confirm_password": "SecurePassword@123"
   }
   ```
 
-### 4. User Registration (Admin Only)
-- **Endpoint:** `POST /api/v1/auth/register`
-- **Header:** `Authorization: Bearer <admin_access_token>`
-- **Request Body:**
-  ```json
-  {
-    "email": "new.student@student.sust.edu",
-    "password": "SecurePassword@123",
-    "role": "student"
-  }
-  ```
+### 5. Other route groups (all need `Authorization: Bearer <access_token>`)
+
+| Group | Who | Examples |
+|---|---|---|
+| `/routines`, `/courses` | everyone | weekly grid, current class, room check, course details |
+| `/attendance` | student | per-course attendance, safe-bunk analysis |
+| `/notices` | all logged in; CR/teacher/admin post | feed, permissions, post, delete |
+| `/classroom` | student `/me`; teacher/admin `/teacher/*` | roster, take attendance, report, push updates |
+| `/labs` | all view; CR/teacher book | day schedule, book (409 on clash), cancel |
+| `/discussion` | channel members | channels, messages, post, delete |
+| `/auth/forgot-password`, `/auth/reset-password` | public | email OTP reset |
+| `/admin` | admin | overview, users, unlock |
+
+---
+
+## ☁️ Deployment
+
+- **Netlify:** Next.js site plus the Go API as a Netlify Function (`backend/cmd/netlify`). Database: Supabase PostgreSQL through `DATABASE_URL` (transaction pooler, port 6543). Tables are created automatically on first start.
+- **Auto deploy:** `.github/workflows/deploy.yml` runs the Go tests on every push to `main` and deploys when the `NETLIFY_AUTH_TOKEN` and `NETLIFY_SITE_ID` secrets are set.
+- **Docker:** `docker compose up --build`. See `docs/DOCKER_BACKUP_DAY8.md`.
 
 ---
 
