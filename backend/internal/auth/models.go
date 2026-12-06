@@ -11,6 +11,8 @@ type SignupRequest struct {
 	Email           string `json:"email" validate:"required,email,max=255"`
 	Password        string `json:"password" validate:"required"`
 	ConfirmPassword string `json:"confirm_password" validate:"required"`
+	OTP             string `json:"otp" validate:"max=10"`          // code from the email
+	EmailToken      string `json:"email_token" validate:"max=512"` // from /auth/signup/send-code
 }
 
 // LoginRequest: "login" can be either the registration number or the email.

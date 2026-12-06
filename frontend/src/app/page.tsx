@@ -28,6 +28,7 @@ import CourseDetailModal from "@/components/CourseDetailModal"; // Day 3 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
+import { sendSignupCodeRequest, signupOtpEnabled } from "@/lib/security"; // signup email OTP (Afif)
 import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
@@ -781,6 +782,12 @@ function AuthPage({
   const [showPass, setShowPass] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false); // Day 6 (Usama): forgot-password panel
   const [resetNotice, setResetNotice] = useState("");
+  // Signup email OTP (Afif): code is sent first, the account is created only with the right code.
+  const [otpNeeded, setOtpNeeded] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [emailToken, setEmailToken] = useState("");
+  const [codeSentTo, setCodeSentTo] = useState("");
+  const [codeNotice, setCodeNotice] = useState("");
 
   // Google OAuth state (live Google Identity Services OR local dev sandbox + 1-time reg linking)
   const [googleCfg, setGoogleCfg] = useState<GoogleConfigResponse | null>(null);
@@ -799,6 +806,9 @@ function AuthPage({
     let active = true;
     fetchGoogleConfig().then(cfg => {
       if (active) setGoogleCfg(cfg);
+    });
+    signupOtpEnabled().then(on => {
+      if (active) setOtpNeeded(on);
     });
     return () => {
       active = false;
@@ -910,6 +920,29 @@ function AuthPage({
         setError("Passwords do not match.");
         return;
       }
+      if (otpNeeded) {
+        const email = form.email.trim().toLowerCase();
+        // Step 1: no code sent yet (or the email changed) -> send the code first.
+        if (!emailToken || codeSentTo !== email) {
+          setLoading(true);
+          try {
+            const res = await sendSignupCodeRequest(email, reg);
+            setEmailToken(res.data.email_token);
+            setCodeSentTo(email);
+            setOtp(res.data.dev_otp || "");
+            setCodeNotice(`A 6-digit code was sent to ${email}. It works for 10 minutes.`);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not send the code.");
+          } finally {
+            setLoading(false);
+          }
+          return;
+        }
+        if (!/^\d{6}$/.test(otp.trim())) {
+          setError("Enter the 6-digit code from your email.");
+          return;
+        }
+      }
     } else if (!reg || !form.password) {
       setError("Enter your registration number or email, and password.");
       return;
@@ -926,6 +959,8 @@ function AuthPage({
               email: form.email.trim(),
               password: form.password,
               confirm_password: form.confirm,
+              otp: otpNeeded ? otp.trim() : undefined,
+              email_token: otpNeeded ? emailToken : undefined,
             });
       setForm(f => ({ ...f, password: "", confirm: "" })); // don't keep the password in memory
       onSuccess(toUiUser(authUser));
@@ -1242,8 +1277,41 @@ function AuthPage({
                   </div>
                 )}
 
+                {mode === "signup" && otpNeeded && emailToken && codeSentTo === form.email.trim().toLowerCase() && (
+                  <div>
+                    {codeNotice && (
+                      <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 700, marginBottom: 8 }}>
+                        ✓ {codeNotice}
+                      </div>
+                    )}
+                    <label className="input-label">Email Code</label>
+                    <input
+                      id="f-otp"
+                      className="input-field"
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="6-digit code"
+                      value={otp}
+                      onChange={e => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => { setEmailToken(""); setOtp(""); setCodeNotice(""); }}
+                      style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#1a5fb4", fontSize: 13, fontWeight: 700 }}
+                    >
+                      Didn&apos;t get it? Send a new code
+                    </button>
+                  </div>
+                )}
+
                 <button id="auth-submit-btn" type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: "100%", marginTop: 4 }}>
-                  {loading ? (mode === "login" ? "Verifying Credentials..." : "Creating Account...") : mode === "login" ? "Sign In →" : "Create Student Account →"}
+                  {loading
+                    ? (mode === "login" ? "Verifying Credentials..." : otpNeeded && !emailToken ? "Sending Code..." : "Creating Account...")
+                    : mode === "login"
+                      ? "Sign In →"
+                      : otpNeeded && (!emailToken || codeSentTo !== form.email.trim().toLowerCase())
+                        ? "Send Email Code →"
+                        : "Create Student Account →"}
                 </button>
               </form>
               )}

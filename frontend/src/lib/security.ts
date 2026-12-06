@@ -49,3 +49,22 @@ export function passwordProblems(pw: string): string[] {
   if (!/\d/.test(pw)) problems.push("one digit");
   return problems;
 }
+
+// Signup email OTP (Afif): does this server ask for a code before registering?
+export async function signupOtpEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/signup/config`, { cache: "no-store" });
+    const json = await res.json().catch(() => null);
+    return Boolean(json?.data?.email_otp);
+  } catch {
+    return false;
+  }
+}
+
+// Step 1 of registration: email a 6-digit code. Returns a signed token to send back with the code.
+export function sendSignupCodeRequest(email: string, regNo: string) {
+  return postJson<{ email_token: string; expires_in_minutes: number; dev_otp?: string }>(
+    "/auth/signup/send-code",
+    { email, reg_no: regNo }
+  );
+}

@@ -142,6 +142,10 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		devOTP = true
 	}
 	resetHandler := reset.NewHandler(reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP))
+	// Afif: the same mailer sends the signup email code. Without a mailer, signup works without it.
+	if mailer != nil {
+		authService.EnableSignupOTP(mailer, devOTP)
+	}
 
 	// Day 7 (Usama): CR Panel - lab booking (Lab 630/303/304) + class discussion channels.
 	var labStore labbooking.Store
@@ -283,10 +287,12 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 		api.Route("/auth", func(authRouter chi.Router) {
 			authRouter.Get("/google/config", authHandler.GoogleConfig)
+			authRouter.Get("/signup/config", authHandler.SignupConfig)
 
 			authRouter.Group(func(public chi.Router) {
 				public.Use(customMiddleware.RateLimitMiddleware(authRateLimiter))
 				public.Post("/signup", authHandler.Signup)
+				public.Post("/signup/send-code", authHandler.SendSignupCode) // email OTP (Afif)
 				public.Post("/login", authHandler.Login)
 				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/refresh", authHandler.Refresh)

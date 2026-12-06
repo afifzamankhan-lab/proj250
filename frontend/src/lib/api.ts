@@ -182,6 +182,8 @@ export function signupRequest(input: {
   email: string;
   password: string;
   confirm_password: string;
+  otp?: string;
+  email_token?: string;
 }): Promise<AuthUser> {
   return postAuth("signup", input);
 }

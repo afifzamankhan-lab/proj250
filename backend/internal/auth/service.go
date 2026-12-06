@@ -29,6 +29,8 @@ type Service struct {
 	store          Store
 	cfg            *config.Config
 	googleVerifier *GoogleVerifier
+	mailer         Mailer // set by EnableSignupOTP: signup then needs the email code
+	devOTP         bool
 }
 
 func NewService(store Store, cfg *config.Config) *Service {
@@ -55,6 +57,12 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	}
 	if err := ValidatePasswordStrength(req.Password); err != nil {
 		return nil, err
+	}
+	// Email OTP: the account is created only if the code sent to this email is right.
+	if s.mailer != nil {
+		if err := s.checkSignupCode(req.Email, req.EmailToken, req.OTP); err != nil {
+			return nil, err
+		}
 	}
 
 	// Only the bcrypt hash is stored, never the plain password.

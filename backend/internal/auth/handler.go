@@ -50,11 +50,46 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
 		utils.Error(w, http.StatusConflict, err.Error(), nil)
 	case errors.Is(err, ErrInvalidRegNo), errors.Is(err, ErrWeakPassword),
-		errors.Is(err, ErrInvalidName), errors.Is(err, ErrPasswordsDiffer):
+		errors.Is(err, ErrInvalidName), errors.Is(err, ErrPasswordsDiffer),
+		errors.Is(err, ErrSignupCodeRequired), errors.Is(err, ErrSignupCodeInvalid):
 		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
 	default:
 		internalError(w, "signup", err)
 	}
+}
+
+// POST /api/v1/auth/signup/send-code (public, rate limited) - emails a 6-digit code
+func (h *Handler) SendSignupCode(w http.ResponseWriter, r *http.Request) {
+	if !h.service.SignupOTPEnabled() {
+		utils.Error(w, http.StatusServiceUnavailable, "Email verification is not configured on this server", nil)
+		return
+	}
+	var req SignupCodeRequest
+	if !h.decodeAndValidate(w, r, &req) {
+		return
+	}
+	token, devOTP, err := h.service.SendSignupCode(r.Context(), req)
+	switch {
+	case err == nil:
+		data := map[string]any{"email_token": token, "expires_in_minutes": 10}
+		if devOTP != "" {
+			data["dev_otp"] = devOTP // local development only
+		}
+		utils.Success(w, http.StatusOK, "A 6-digit code has been sent to your email", data)
+	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
+		utils.Error(w, http.StatusConflict, err.Error(), nil)
+	case errors.Is(err, ErrInvalidRegNo):
+		utils.Error(w, http.StatusUnprocessableEntity, err.Error(), nil)
+	case errors.Is(err, ErrEmailSendFailed):
+		utils.Error(w, http.StatusBadGateway, err.Error(), nil)
+	default:
+		internalError(w, "signup code", err)
+	}
+}
+
+// GET /api/v1/auth/signup/config - does signup need an email code?
+func (h *Handler) SignupConfig(w http.ResponseWriter, r *http.Request) {
+	utils.Success(w, http.StatusOK, "Signup config", map[string]bool{"email_otp": h.service.SignupOTPEnabled()})
 }
 
 // POST /api/v1/auth/login (public, rate limited)
