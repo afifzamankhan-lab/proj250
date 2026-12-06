@@ -25,11 +25,14 @@ import {
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
+import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
+import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
+import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
 type View = "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
-type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom";
+type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom" | "settings" | "crpanel";
 
 interface User {
   id: string;
@@ -775,6 +778,8 @@ function AuthPage({
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false); // Day 6 (Usama): forgot-password panel
+  const [resetNotice, setResetNotice] = useState("");
 
   // Google OAuth state (live Google Identity Services OR local dev sandbox + 1-time reg linking)
   const [googleCfg, setGoogleCfg] = useState<GoogleConfigResponse | null>(null);
@@ -1125,7 +1130,23 @@ function AuthPage({
             </form>
           ) : (
             <>
+              {forgotOpen && mode === "login" ? (
+                <ForgotPassword
+                  initialLogin={form.registration}
+                  onCancel={() => setForgotOpen(false)}
+                  onDone={login => {
+                    setForgotOpen(false);
+                    setForm(f => ({ ...f, registration: login, password: "" }));
+                    setResetNotice("Password reset successful. Please sign in with your new password.");
+                  }}
+                />
+              ) : (
               <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {resetNotice && mode === "login" && (
+                  <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 700 }}>
+                    ✓ {resetNotice}
+                  </div>
+                )}
                 {mode === "signup" && (
                   <div>
                     <label className="input-label">Full Name</label>
@@ -1201,6 +1222,16 @@ function AuthPage({
                       At least 8 characters, with a letter and a digit.
                     </span>
                   )}
+                  {mode === "login" && (
+                    <button
+                      id="forgot-password-link"
+                      type="button"
+                      onClick={() => { setError(""); setResetNotice(""); setForgotOpen(true); }}
+                      style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#1a5fb4", fontSize: 13, fontWeight: 700 }}
+                    >
+                      Forgot password?
+                    </button>
+                  )}
                 </div>
 
                 {mode === "signup" && (
@@ -1214,6 +1245,7 @@ function AuthPage({
                   {loading ? (mode === "login" ? "Verifying Credentials..." : "Creating Account...") : mode === "login" ? "Sign In →" : "Create Student Account →"}
                 </button>
               </form>
+              )}
 
               {/* Divider + Google Sign-In */}
               <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "16px 0" }}>
@@ -1757,7 +1789,9 @@ function Dashboard({
     { id: "transcript", label: "Academic Records", icon: <IconChart /> },
     { id: "classroom", label: "My Class & Attendance", icon: <span style={{ fontSize: 15 }}>✅</span> },
     { id: "notices", label: "Notice Board", icon: <span style={{ fontSize: 15 }}>📢</span> },
+    { id: "crpanel", label: "CR Panel · Labs & Chat", icon: <span style={{ fontSize: 15 }}>🧪</span> },
     { id: "profile", label: "Student Profile", icon: <IconUser /> },
+    { id: "settings", label: "Account & Security", icon: <span style={{ fontSize: 15 }}>🛡️</span> },
   ];
 
   const activeWeeklyGrid = section === "B" ? WEEKLY_GRID_B : WEEKLY_GRID_A;
@@ -2842,6 +2876,17 @@ function Dashboard({
           )}
 
           {tab === "classroom" && <StudentClassroom batchLabel={user.batchLabel} />}
+
+          {tab === "crpanel" && <CRPanel userName={user.name} />}
+
+          {tab === "settings" && (
+            <AccountSettings
+              email={user.email}
+              regNo={user.registration}
+              authProvider={user.authProvider}
+              onLoggedOutEverywhere={onLogout}
+            />
+          )}
         </main>
       </div>
     </div>

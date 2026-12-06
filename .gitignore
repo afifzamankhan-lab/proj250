@@ -56,3 +56,6 @@ backend/data/
 frontend/.netlify/
 frontend/netlify/functions/
 netlify/functions/api
+
+# Day 8 (Usama): database backups made by docker compose
+backups/

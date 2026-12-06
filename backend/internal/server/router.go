@@ -16,8 +16,11 @@ import (
 	"sust-cse-portal/internal/config"
 	"sust-cse-portal/internal/course"
 	"sust-cse-portal/internal/db"
+	"sust-cse-portal/internal/discussion"
+	"sust-cse-portal/internal/labbooking"
 	customMiddleware "sust-cse-portal/internal/middleware"
 	"sust-cse-portal/internal/notice"
+	"sust-cse-portal/internal/reset"
 	"sust-cse-portal/internal/routine"
 	"sust-cse-portal/internal/utils"
 
@@ -83,10 +86,13 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	// Day 6 (Afif): notice board — Postgres in production, JSON file locally.
 	var noticeStore notice.Store
+	var otpStore reset.Store
 	if database != nil {
 		noticeStore = notice.NewPostgresStore(database)
+		otpStore = reset.NewPostgresStore(database)
 	} else {
 		noticeStore = notice.NewMemoryStore(filepath.Join(dataDir, "notices.json"))
+		otpStore = reset.NewMemoryStore()
 	}
 	notice.SeedDemoNotices(context.Background(), noticeStore)
 	noticeHandler := notice.NewHandler(notice.NewService(noticeStore, cfg.CRRegNos, auth.RunningBatches), studentName)
@@ -122,6 +128,34 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	adminHandler := admin.NewHandler(authStore) // Day 8 (Afif)
 
+	// Day 6 (Usama): password reset OTP mailer.
+	//   SMTP configured           -> real email
+	//   development, no SMTP      -> OTP printed in the server log and returned as dev_otp
+	//   production, no SMTP       -> feature disabled (503), never leaks the OTP
+	var mailer reset.Mailer
+	devOTP := false
+	switch {
+	case cfg.SMTPHost != "":
+		mailer = reset.SMTPMailer{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.SMTPFrom}
+	case cfg.Env != "production":
+		mailer = reset.LogMailer{}
+		devOTP = true
+	}
+	resetHandler := reset.NewHandler(reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP))
+
+	// Day 7 (Usama): CR Panel - lab booking (Lab 630/303/304) + class discussion channels.
+	var labStore labbooking.Store
+	var chatStore discussion.Store
+	if database != nil {
+		labStore = labbooking.NewPostgresStore(database)
+		chatStore = discussion.NewPostgresStore(database)
+	} else {
+		labStore = labbooking.NewMemoryStore(filepath.Join(dataDir, "lab_bookings.json"))
+		chatStore = discussion.NewMemoryStore(filepath.Join(dataDir, "discussion.json"))
+	}
+	labHandler := labbooking.NewHandler(labbooking.NewService(labStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+	chatHandler := discussion.NewHandler(discussion.NewService(chatStore, cfg.CRRegNos, auth.RunningBatches), studentName)
+
 	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
 	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
@@ -129,6 +163,9 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	noticePostLimiter := customMiddleware.NewIPRateLimiter(10, 3)
 	// Day 7: teacher writes (attendance, pushes) limited to 20 per minute per IP (burst 5).
 	teacherWriteLimiter := customMiddleware.NewIPRateLimiter(20, 5)
+	// Day 7 (Usama): lab bookings 10/min (burst 3), chat messages 20/min (burst 5) per IP.
+	labBookLimiter := customMiddleware.NewIPRateLimiter(10, 3)
+	chatPostLimiter := customMiddleware.NewIPRateLimiter(20, 5)
 
 	r := chi.NewRouter()
 	r.Use(chiMiddleware.RequestID)
@@ -225,6 +262,25 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ad.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/users/{id}/unlock", adminHandler.Unlock)
 		})
 
+		// Day 7 (Usama): CR Panel. Everyone logged in can VIEW the lab schedule;
+		// who may book (CR of own batch / teacher) is decided in labbooking.PermissionsFor.
+		api.Route("/labs", func(lr chi.Router) {
+			lr.Use(requireJWT)
+			lr.Get("/", labHandler.Day)
+			lr.Get("/permissions", labHandler.Permissions)
+			lr.With(customMiddleware.RateLimitMiddleware(labBookLimiter)).Post("/bookings", labHandler.Book)
+			lr.Delete("/bookings/{id}", labHandler.Cancel)
+		})
+
+		// Day 7 (Usama): class discussion. Channel membership is checked in discussion.Service.
+		api.Route("/discussion", func(dr chi.Router) {
+			dr.Use(requireJWT)
+			dr.Get("/channels", chatHandler.Channels)
+			dr.Get("/channels/{channel}/messages", chatHandler.Messages)
+			dr.With(customMiddleware.RateLimitMiddleware(chatPostLimiter)).Post("/channels/{channel}/messages", chatHandler.Post)
+			dr.Delete("/messages/{id}", chatHandler.Delete)
+		})
+
 		api.Route("/auth", func(authRouter chi.Router) {
 			authRouter.Get("/google/config", authHandler.GoogleConfig)
 
@@ -235,6 +291,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/refresh", authHandler.Refresh)
 				public.Post("/logout", authHandler.Logout)
+				public.Post("/forgot-password", resetHandler.ForgotPassword) // Day 6 (Usama)
+				public.Post("/reset-password", resetHandler.ResetPassword)   // Day 6 (Usama)
 			})
 
 			authRouter.Group(func(private chi.Router) {
