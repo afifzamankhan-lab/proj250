@@ -1,0 +1,5 @@
+node_modules
+.next
+netlify
+.netlify
+npm-debug.log*

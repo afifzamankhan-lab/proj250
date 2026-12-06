@@ -1,3 +1,8 @@
+# SUST CSE Portal - full stack in Docker (Usama - Day 8)
+#   cp .env.docker.example .env      # then change the secrets
+#   docker compose up --build        # web: http://localhost:3000  api: http://localhost:8080
+# Secrets come from .env (never committed). The database is only reachable from
+# inside the Docker network; port 5432 is not opened on the host.
 services:
   postgres:
     image: postgres:16-alpine
@@ -5,10 +10,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword123
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: sust_cse_portal
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,22 +33,35 @@ services:
       PORT: 8080
       ENV: production
       FRONTEND_URL: http://localhost:3000
+      ALLOWED_ORIGINS: http://localhost:3000
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: postgres
-      DB_PASSWORD: postgrespassword123
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
       DB_NAME: sust_cse_portal
       DB_SSLMODE: disable
-      JWT_SECRET: sust_cse_2023_2024_secure_jwt_access_secret_key_12345
-      JWT_REFRESH_SECRET: sust_cse_2023_2024_secure_jwt_refresh_secret_key_67890
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
       JWT_ACCESS_EXPIRY_MINUTES: 15
       JWT_REFRESH_EXPIRY_DAYS: 7
       MAX_LOGIN_ATTEMPTS: 5
       LOCKOUT_DURATION_MINUTES: 15
       RATE_LIMIT_AUTH_PER_MIN: 5
       RATE_LIMIT_API_PER_MIN: 60
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
+      CR_REG_NOS: ${CR_REG_NOS:-2021331020,2022331020,2023331020,2024331020,2025331020}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     ports:
       - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/v1/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
   frontend:
     build:
@@ -55,10 +71,28 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
     ports:
       - "3000:3000"
+
+  # Day 8 (Usama): automatic daily backup with pg_dump. Files go to ./backups,
+  # only the newest BACKUP_KEEP files are kept. Restore with scripts/db_restore.sh.
+  backup:
+    image: postgres:16-alpine
+    container_name: sust_cse_backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: sust_cse_portal
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup_loop.sh:/backup_loop.sh:ro
+    entrypoint: ["sh", "/backup_loop.sh"]
 
 volumes:
   postgres_data:
