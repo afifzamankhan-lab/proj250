@@ -16,6 +16,7 @@ type UserRecord struct {
 	FailedAttempts int
 	LockedUntil    *time.Time
 	CreatedAt      time.Time
+	Pending        bool                 // new student waiting for CR approval (cannot log in yet)
 	Student        *StudentProfileBrief // nil for non-students
 	Teacher        *TeacherProfileBrief // nil for non-teachers (Day 7)
 }
@@ -50,6 +51,10 @@ type Store interface {
 	UpdateStudentProfile(ctx context.Context, userID, fullName, phone, hallName string) (*UserRecord, error)
 	SetLoginFailures(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID, newHash string) error
+	// CR approval (Afif): pending students cannot log in until approved.
+	SetPending(ctx context.Context, userID string, pending bool) error
+	// DeletePendingStudent removes a rejected signup. It never deletes an approved account.
+	DeletePendingStudent(ctx context.Context, userID string) error
 
 	SaveRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	FindRefreshToken(ctx context.Context, tokenHash string) (*RefreshRecord, error)

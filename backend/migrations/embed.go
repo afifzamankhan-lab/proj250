@@ -19,3 +19,8 @@ var Day7ClassroomSQL string
 //
 //go:embed 000005_day7_labs_discussion.up.sql
 var Day7LabsSQL string
+
+// StudentApprovalSQL (Afif): users.pending column for CR approval. Idempotent.
+//
+//go:embed 000006_student_approval.up.sql
+var StudentApprovalSQL string

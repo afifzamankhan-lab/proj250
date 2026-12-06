@@ -60,6 +60,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	authService := auth.NewService(authStore, cfg)
 	authHandler := auth.NewHandler(authService)
+	// Afif: new self-registered students wait until the CR of their batch approves them.
+	authService.EnableApproval(cfg.CRRegNos)
 	requireJWT := customMiddleware.AuthMiddleware(cfg)
 
 	routineService := routine.NewService()
@@ -141,7 +143,9 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		mailer = reset.LogMailer{}
 		devOTP = true
 	}
-	resetHandler := reset.NewHandler(reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP))
+	resetService := reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP)
+	resetService.SetResetLinkBase(cfg.FrontendURL) // Afif: one-click reset link in the email
+	resetHandler := reset.NewHandler(resetService)
 	// Afif: the same mailer sends the signup email code. Without a mailer, signup works without it.
 	if mailer != nil {
 		authService.EnableSignupOTP(mailer, devOTP)
@@ -264,6 +268,15 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ad.Get("/overview", adminHandler.Overview)
 			ad.Get("/users", adminHandler.Users)
 			ad.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/users/{id}/unlock", adminHandler.Unlock)
+		})
+
+		// Afif: CR approval of new students. Who may approve (CR of own batch / admin)
+		// is checked in auth.Service from the JWT, not from the request.
+		api.Route("/approvals", func(ap chi.Router) {
+			ap.Use(requireJWT)
+			ap.Get("/", authHandler.PendingStudents)
+			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/approve", authHandler.ApproveStudent)
+			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/reject", authHandler.RejectStudent)
 		})
 
 		// Day 7 (Usama): CR Panel. Everyone logged in can VIEW the lab schedule;

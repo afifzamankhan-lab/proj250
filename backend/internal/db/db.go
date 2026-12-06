@@ -90,6 +90,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.Day7LabsSQL); err != nil {
 		return fmt.Errorf("applying day 7 labs schema: %w", err)
 	}
+	// Afif: CR approval of new student accounts.
+	if _, err := db.Pool.Exec(ctx, migrations.StudentApprovalSQL); err != nil {
+		return fmt.Errorf("applying student approval schema: %w", err)
+	}
 	return nil
 }
 

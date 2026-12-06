@@ -85,7 +85,7 @@ func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, 
 
 // Day 7: also LEFT JOIN teachers, so a teacher's name/code is loaded at login.
 const selectUserWithStudent = `
-	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at,
+	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at, u.pending,
 	       s.id, s.reg_no, s.full_name, s.current_semester, COALESCE(s.phone, ''), COALESCE(s.hall_name, ''),
 	       t.id, t.teacher_code, t.full_name, t.designation
 	FROM users u
@@ -207,7 +207,7 @@ func (s *PostgresStore) scanUser(row pgx.Row) (*UserRecord, error) {
 	var rec UserRecord
 	var stID, reg, name, sem, phone, hall *string
 	var tID, tCode, tName, tDesig *string
-	err := row.Scan(&rec.ID, &rec.Email, &rec.PasswordHash, &rec.Role, &rec.FailedAttempts, &rec.LockedUntil, &rec.CreatedAt,
+	err := row.Scan(&rec.ID, &rec.Email, &rec.PasswordHash, &rec.Role, &rec.FailedAttempts, &rec.LockedUntil, &rec.CreatedAt, &rec.Pending,
 		&stID, &reg, &name, &sem, &phone, &hall, &tID, &tCode, &tName, &tDesig)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrUserNotFound
@@ -286,4 +286,28 @@ func mapUniqueViolation(err error) error {
 		return ErrRegNoExists
 	}
 	return err
+}
+
+// SetPending marks a student as waiting for (true) or approved by (false) their CR.
+func (s *PostgresStore) SetPending(ctx context.Context, userID string, pending bool) error {
+	tag, err := s.db.Pool.Exec(ctx, `UPDATE users SET pending = $1, updated_at = NOW() WHERE id = $2 AND role = 'student'`, pending, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// DeletePendingStudent deletes a rejected signup (the students row goes too: ON DELETE CASCADE).
+func (s *PostgresStore) DeletePendingStudent(ctx context.Context, userID string) error {
+	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND role = 'student' AND pending`, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }

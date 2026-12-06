@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS idx_users_pending;
+ALTER TABLE users DROP COLUMN IF EXISTS pending;

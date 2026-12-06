@@ -158,3 +158,17 @@ func TestNoMailerMeansNotConfigured(t *testing.T) {
 		t.Fatalf("want ErrEmailNotConfigured, got %v", err)
 	}
 }
+
+// Afif: the email carries a one-click link; the code sits after "#".
+func TestResetEmailHasLink(t *testing.T) {
+	s, _, mail, _ := setup(t)
+	s.SetResetLinkBase("https://sust-cse-portal.netlify.app/")
+	otp, err := s.RequestOTP(context.Background(), "2023331088")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "https://sust-cse-portal.netlify.app/?reset=1#login=usama%40student.sust.edu&code=" + otp
+	if !regexp.MustCompile(regexp.QuoteMeta(want)).MatchString(mail.body) {
+		t.Fatalf("link missing from email:\n%s", mail.body)
+	}
+}

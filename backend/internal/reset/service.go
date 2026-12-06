@@ -4,8 +4,8 @@ package reset
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
+	"net/url"
 	"strings"
 	"time"
 
@@ -39,6 +39,22 @@ type Service struct {
 	secret  string // HMAC key for OTP hashes (the server's JWT secret)
 	devMode bool   // true only in development without SMTP: OTP is returned in the response
 	now     func() time.Time
+	// linkBase (Afif): site address used to put a one-click reset link in the email.
+	linkBase string
+}
+
+// SetResetLinkBase makes the email contain a "reset your password" link to the site.
+func (s *Service) SetResetLinkBase(siteURL string) {
+	s.linkBase = strings.TrimRight(strings.TrimSpace(siteURL), "/")
+}
+
+// resetLink: the code is after "#", and browsers never send that part to any
+// server, so it does not end up in server or proxy logs.
+func (s *Service) resetLink(email, otp string) string {
+	if s.linkBase == "" {
+		return ""
+	}
+	return s.linkBase + "/?reset=1#login=" + url.QueryEscape(email) + "&code=" + otp
 }
 
 func NewService(users UserStore, otps Store, mailer Mailer, secret string, devMode bool) *Service {
@@ -80,8 +96,14 @@ func (s *Service) RequestOTP(ctx context.Context, login string) (devOTP string, 
 		return "", err
 	}
 
-	body := fmt.Sprintf("Your SUST CSE Portal password reset code is: %s\n\n"+
-		"It expires in 10 minutes. If you did not ask for this, you can ignore this email; your password has not changed.", otp)
+	body := "Hello,\n\nSomeone (hopefully you) asked to reset the password of your SUST CSE Portal account.\n\n"
+	if link := s.resetLink(user.Email, otp); link != "" {
+		body += "Click this link to choose a new password:\n" + link + "\n\n" +
+			"Or type this code on the reset page: " + otp + "\n\n"
+	} else {
+		body += "Your password reset code is: " + otp + "\n\n"
+	}
+	body += "The link and code work for 10 minutes. If you did not ask for this, ignore this email; your password has not changed."
 	if err := s.mailer.Send(user.Email, "SUST CSE Portal password reset code", body); err != nil {
 		log.Printf("reset: sending OTP email failed: %v", err)
 		_ = s.otps.Delete(ctx, user.ID)

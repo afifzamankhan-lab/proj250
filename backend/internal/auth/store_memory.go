@@ -357,3 +357,27 @@ func (m *MemoryStore) RevokeRefreshToken(_ context.Context, tokenHash string) er
 	}
 	return nil
 }
+
+func (m *MemoryStore) SetPending(_ context.Context, userID string, pending bool) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[userID]
+	if !ok || u.Role != "student" {
+		return ErrUserNotFound
+	}
+	u.Pending = pending
+	m.saveToDiskLocked()
+	return nil
+}
+
+func (m *MemoryStore) DeletePendingStudent(_ context.Context, userID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	u, ok := m.users[userID]
+	if !ok || u.Role != "student" || !u.Pending {
+		return ErrUserNotFound
+	}
+	delete(m.users, userID)
+	m.saveToDiskLocked()
+	return nil
+}

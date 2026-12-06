@@ -45,6 +45,9 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 
 	res, err := h.service.Signup(r.Context(), req)
 	switch {
+	case err == nil && res.User.Pending:
+		utils.Success(w, http.StatusCreated, "Account created. Your CR will approve it, then you can log in.",
+			map[string]any{"pending": true, "user": res.User})
 	case err == nil:
 		utils.Success(w, http.StatusCreated, "Account created successfully", res)
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
@@ -103,7 +106,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		utils.Success(w, http.StatusOK, "Login successful", res)
-	case errors.Is(err, ErrAccountLocked):
+	case errors.Is(err, ErrAccountLocked), errors.Is(err, ErrAccountPending):
 		utils.Error(w, http.StatusForbidden, err.Error(), nil)
 	case errors.Is(err, ErrInvalidCredentials):
 		utils.Error(w, http.StatusUnauthorized, err.Error(), nil)
@@ -169,7 +172,7 @@ func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 		utils.Success(w, http.StatusOK, "Google login successful", res)
 	case errors.Is(err, ErrGoogleNotConfigured):
 		utils.Error(w, http.StatusServiceUnavailable, err.Error(), nil)
-	case errors.Is(err, ErrAccountLocked):
+	case errors.Is(err, ErrAccountLocked), errors.Is(err, ErrAccountPending):
 		utils.Error(w, http.StatusForbidden, err.Error(), nil)
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
 		utils.Error(w, http.StatusConflict, err.Error(), nil)

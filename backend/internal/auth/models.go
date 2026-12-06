@@ -87,6 +87,7 @@ type UserResponse struct {
 	Role      string               `json:"role"`
 	Student   *StudentProfileBrief `json:"student,omitempty"`
 	Teacher   *TeacherProfileBrief `json:"teacher,omitempty"`
+	Pending   bool                 `json:"pending,omitempty"` // waiting for CR approval
 	CreatedAt time.Time            `json:"created_at"`
 }
 

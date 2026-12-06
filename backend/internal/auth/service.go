@@ -31,6 +31,8 @@ type Service struct {
 	googleVerifier *GoogleVerifier
 	mailer         Mailer // set by EnableSignupOTP: signup then needs the email code
 	devOTP         bool
+	approval       bool            // set by EnableApproval: new students wait for their CR
+	crs            map[string]bool // CR registration numbers
 }
 
 func NewService(store Store, cfg *config.Config) *Service {
@@ -75,6 +77,15 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	if err != nil {
 		return nil, err
 	}
+	// CR approval: no tokens yet, the student logs in after the CR approves.
+	if s.approval {
+		if err := s.store.SetPending(ctx, user.ID, true); err != nil {
+			_ = s.store.DeletePendingStudent(ctx, user.ID) // best effort; never leave it half-made
+			return nil, err
+		}
+		user.Pending = true
+		return &LoginResponse{User: toUserResponse(user)}, nil
+	}
 	return s.issueTokens(ctx, user)
 }
 
@@ -114,6 +125,10 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, 
 
 	// 3. Success: reset the failure counter and issue JWTs
 	_ = s.store.SetLoginFailures(ctx, user.ID, 0, nil)
+	// Checked only after the right password, so it does not reveal which accounts exist.
+	if user.Pending {
+		return nil, ErrAccountPending
+	}
 	return s.issueTokens(ctx, user)
 }
 
@@ -131,7 +146,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*LoginRespo
 	}
 
 	user, err := s.store.FindByID(ctx, rt.UserID)
-	if err != nil {
+	if err != nil || user.Pending {
 		return nil, ErrInvalidRefreshToken
 	}
 
@@ -224,6 +239,9 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 		if existing.LockedUntil != nil && existing.LockedUntil.After(time.Now()) {
 			return nil, ErrAccountLocked
 		}
+		if existing.Pending {
+			return nil, ErrAccountPending
+		}
 		loginRes, err := s.issueTokens(ctx, existing)
 		if err != nil {
 			return nil, err
@@ -269,6 +287,12 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 	created, err := s.store.CreateStudent(ctx, identity.Email, opaqueHash, regNo, fullName, "google")
 	if err != nil {
 		return nil, err
+	}
+	if s.approval { // same rule as normal signup: wait for the CR
+		if err := s.store.SetPending(ctx, created.ID, true); err != nil {
+			return nil, err
+		}
+		return nil, ErrAccountPending
 	}
 	loginRes, err := s.issueTokens(ctx, created)
 	if err != nil {
@@ -329,6 +353,7 @@ func toUserResponse(u *UserRecord) UserResponse {
 		Role:      u.Role,
 		Student:   u.Student,
 		Teacher:   u.Teacher,
+		Pending:   u.Pending,
 		CreatedAt: u.CreatedAt,
 	}
 }
