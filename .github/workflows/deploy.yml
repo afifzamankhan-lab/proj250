@@ -1,0 +1,49 @@
+# Auto deploy (Afif Zaman Khan - Day 8)
+# Every push to main runs the Go tests, builds the site and publishes it to
+# https://sust-cse-portal.netlify.app. If a test fails, nothing is deployed.
+#
+# Needs two repository secrets: NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID.
+name: Deploy to Netlify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: netlify-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Go tests
+        working-directory: backend
+        run: go test ./...
+
+      # The Netlify CLI looks for publish/functions folders from the repo root,
+      # which breaks with base = "frontend". So we run it from inside frontend/.
+      - name: Use frontend/ as the Netlify project root
+        run: |
+          sed '/^  base = "frontend"$/d' netlify.toml > frontend/netlify.toml
+          rm netlify.toml
+
+      - name: Build and deploy to production
+        if: env.NETLIFY_AUTH_TOKEN != '' && env.NETLIFY_SITE_ID != ''
+        working-directory: frontend
+        run: npx -y netlify-cli@27.23.0 deploy --build --prod --site "$NETLIFY_SITE_ID" --message "GitHub ${GITHUB_SHA::7}"
