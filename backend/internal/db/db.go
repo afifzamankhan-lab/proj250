@@ -98,6 +98,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.TeachersSQL); err != nil {
 		return fmt.Errorf("applying teachers schema: %w", err)
 	}
+	// Usama: batch CRs + CR elections.
+	if _, err := db.Pool.Exec(ctx, migrations.CRElectionSQL); err != nil {
+		return fmt.Errorf("applying CR election schema: %w", err)
+	}
 	return nil
 }
 

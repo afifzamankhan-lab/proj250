@@ -41,6 +41,7 @@ var dhaka = time.FixedZone("BDT", 6*60*60) // Bangladesh time, no tz database ne
 type Service struct {
 	store          Store
 	crs            map[string]bool
+	crCheck        func(regNo string) bool
 	runningBatches []string
 	now            func() time.Time
 }
@@ -70,7 +71,7 @@ func (s *Service) PermissionsFor(c Caller) Permissions {
 	switch {
 	case isStaff(c.Role):
 		return Permissions{CanBook: true, AllowedBatches: s.runningBatches}
-	case c.Role == "student" && s.crs[c.RegNo]:
+	case c.Role == "student" && s.isCR(c.RegNo):
 		return Permissions{CanBook: true, IsCR: true, AllowedBatches: []string{batchOf(c.RegNo)}}
 	default:
 		return Permissions{AllowedBatches: []string{}}
@@ -268,4 +269,15 @@ func contains(list []string, v string) bool {
 		}
 	}
 	return false
+}
+
+// SetCRChecker (Usama): CRs now live in the database and change every year.
+// When set, this is asked instead of the fixed CR_REG_NOS list.
+func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
+
+func (s *Service) isCR(regNo string) bool {
+	if s.crCheck != nil {
+		return s.crCheck(regNo)
+	}
+	return s.crs[regNo]
 }

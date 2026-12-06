@@ -110,13 +110,18 @@ Live site: **https://sust-cse-portal.netlify.app**
 2. **Developer approval:** only the developer account (`admin@sust.edu`) sees and approves teacher requests (Developer Panel → Approvals).
 3. **Course allocation:** the developer gives courses to approved teachers in **Developer Panel → Teachers & Courses**. Course teachers can be changed every year.
 
+### CRs and the CR election (Developer Panel)
+
+- **CR Management:** one CR per batch (CSE 21–25). The developer picks any approved student of that batch. The CR then approves new students of their own batch and books labs.
+- **CR Election:** the developer opens a vote for one batch with at least 2 candidates. Students of that batch vote once each in **🗳️ CR Election** (counts stay hidden until voting closes). The developer closes the vote and appoints the winner as CR with one click. A tie or zero votes gives no winner.
+
 ### Students
 
 Students log in with their registration number. Password: `Password@123`. Every student's email is `<reg>@student.sust.edu`, so password reset emails go there.
 
 | Reg no | Who |
 |---|---|
-| `2023331020` | Afif Zaman Khan (CR of batch 2023, can post notices) |
+| `2023331020` | Afif Zaman Khan (first CR of batch 2023; the developer can change it) |
 | `2023331088` | Usama |
 | `2023331004`, `2023331012`, `2023331019`, `2023331027`, `2023331041`, `2023331056` | Other 2023 students |
 | `2021331020`, `2022331020`, `2024331020`, `2025331020` | CRs of the other batches |
@@ -242,6 +247,9 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 | `/auth/forgot-password`, `/auth/reset-password` | public | email reset link + code |
 | `/approvals` | CR (own batch) / admin | list pending students (and teachers, admin only), approve, reject |
 | `/auth/teacher-signup` | public | teacher registers with any email; waits for the developer |
+| `/cr/batches` | admin | list CRs, `PUT /cr/batches/{batch}` sets a CR |
+| `/cr/elections` | admin | open, list, `/{id}/close`, `/{id}/appoint` |
+| `/cr/my-election`, `/cr/elections/{id}/vote` | student (own batch) | see the election, vote once |
 | `/classroom/allocations` | admin | courses + approved teachers, `PUT /{id}` gives a course to a teacher |
 | `/admin` | admin | overview, users, unlock |
 

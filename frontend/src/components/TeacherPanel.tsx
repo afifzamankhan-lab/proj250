@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
 import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
 import StudentApprovals from "@/components/StudentApprovals"; // Afif: approve new students
+import { CRManagerTab, ElectionsTab } from "@/components/DeveloperCR"; // Afif: CRs + CR election
 import CourseAllocation from "@/components/CourseAllocation"; // Afif: course teachers per year
 import LabBooking from "@/components/LabBooking"; // Day 7 (Usama)
 import Discussion from "@/components/Discussion"; // Day 7 (Usama)
@@ -29,7 +30,7 @@ import {
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "overview" | "users" | "approvals" | "courses" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
+type TeacherTab = "overview" | "users" | "approvals" | "crs" | "elections" | "courses" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
 
 interface Props {
   name: string;
@@ -88,6 +89,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           { id: "overview" as TeacherTab, label: "Overview", icon: "🏛️" },
           { id: "users" as TeacherTab, label: "Users", icon: "👥" },
           { id: "approvals" as TeacherTab, label: "Approvals", icon: "✅" },
+          { id: "crs" as TeacherTab, label: "CR Management", icon: "👑" },
+          { id: "elections" as TeacherTab, label: "CR Election", icon: "🗳️" },
           { id: "courses" as TeacherTab, label: "Teachers & Courses", icon: "👩‍🏫" },
         ]
       : []),
@@ -188,6 +191,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "overview" && isAdmin && <AdminOverviewTab />}
           {tab === "users" && isAdmin && <AdminUsersTab />}
           {tab === "approvals" && isAdmin && <StudentApprovals />}
+          {tab === "crs" && isAdmin && <CRManagerTab />}
+          {tab === "elections" && isAdmin && <ElectionsTab />}
           {tab === "courses" && isAdmin && <CourseAllocation />}
           {tab === "labs" && <LabBooking userName={name} />}
           {tab === "chat" && <Discussion userName={name} isTeacher />}
