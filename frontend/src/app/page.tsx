@@ -769,7 +769,7 @@ function Dashboard({
       const updatedAuth = await updateProfileRequest(profileForm);
       onUpdateUser(toUiUser(updatedAuth));
       setEditingProfile(false);
-      setProfileMsg("Profile saved securely on Go backend!");
+      setProfileMsg("Profile saved.");
     } catch (err) {
       setProfileMsg(err instanceof Error ? err.message : "Could not update profile.");
     } finally {

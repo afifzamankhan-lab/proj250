@@ -247,7 +247,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
 
       {/* feed */}
       {loading ? (
-        <div style={{ color: "#525252", fontWeight: 500 }}>Loading notices from the Go API…</div>
+        <div style={{ color: "#525252", fontWeight: 500 }}>Loading notices…</div>
       ) : loadError ? (
         <div style={{ background: "#f2f2f2", border: "1px solid #111111", borderRadius: 4, padding: 14, color: "#111111", fontWeight: 600 }}>
           {loadError} <button type="button" className="btn btn-secondary" onClick={load} style={{ marginLeft: 8 }}>Retry</button>
