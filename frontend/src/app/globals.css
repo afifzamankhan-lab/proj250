@@ -267,12 +267,13 @@ button:focus-visible, a:focus-visible, .input-field:focus-visible {
   color: #ffffff;
 }
 
-/* ═══ Day 8 (Afif): DARK MODE ═════════════════════════════════════════════
-   The pages use inline styles with fixed gray colours. Dark mode maps each
-   gray to its dark partner with attribute selectors, e.g.
+/* ═══ BLACK THEME (always on) ═════════════════════════════════════════════
+   The site is always white text on black. layout.tsx puts data-theme="dark" on
+   <html>. The pages use inline styles with fixed gray colours, so each gray is
+   mapped to its black-theme partner with attribute selectors, e.g.
    [style*="background: rgb(255, 255, 255)"] matches every element whose inline
    style has a white background. !important is needed because inline styles
-   normally win over CSS. ThemeToggle.tsx sets <html data-theme="dark">. */
+   normally win over CSS. */
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-theme="dark"] body { background: #0d0d0d; color: #ededed; }
 html[data-theme="dark"] {
