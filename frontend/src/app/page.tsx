@@ -53,7 +53,7 @@ function readNav<T>(key: string): T | null {
     return null;
   }
 }
-export function clearNav() {
+function clearNav() {
   try {
     [NAV_KEY, TAB_KEY, "sust-teacher-tab", "sust-teacher-course"].forEach(k => sessionStorage.removeItem(k));
   } catch {
