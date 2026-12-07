@@ -41,7 +41,7 @@ func writeErr(w http.ResponseWriter, err error) {
 		utils.Error(w, http.StatusForbidden, err.Error(), nil)
 	case errors.Is(err, ErrNoElection):
 		utils.Error(w, http.StatusNotFound, err.Error(), nil)
-	case errors.Is(err, ErrElectionOpen), errors.Is(err, ErrAlreadyVoted), errors.Is(err, ErrElectionClosed), errors.Is(err, ErrStillOpen):
+	case errors.Is(err, ErrElectionOpen), errors.Is(err, ErrAlreadyVoted), errors.Is(err, ErrElectionClosed), errors.Is(err, ErrStillOpen), errors.Is(err, ErrDeleteOpen):
 		utils.Error(w, http.StatusConflict, err.Error(), nil)
 	case errors.Is(err, ErrBadBatch), errors.Is(err, ErrNotInBatch), errors.Is(err, ErrTooFewCandidates),
 		errors.Is(err, ErrNotCandidate), errors.Is(err, ErrNoWinner), errors.Is(err, ErrBadTitle):
@@ -117,6 +117,15 @@ func (h *Handler) CloseElection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	utils.Success(w, http.StatusOK, "Election closed", e)
+}
+
+// DELETE /api/v1/cr/elections/{id} (developer)
+func (h *Handler) DeleteElection(w http.ResponseWriter, r *http.Request) {
+	if err := h.service.DeleteElection(r.Context(), caller(r), chi.URLParam(r, "id")); err != nil {
+		writeErr(w, err)
+		return
+	}
+	utils.Success(w, http.StatusOK, "Election deleted", nil)
 }
 
 // POST /api/v1/cr/elections/{id}/appoint (developer)

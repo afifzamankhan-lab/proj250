@@ -379,6 +379,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections", crHandler.OpenElection)
 			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections/{id}/close", crHandler.CloseElection)
 			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/elections/{id}/appoint", crHandler.AppointWinner)
+			c.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Delete("/elections/{id}", crHandler.DeleteElection)
 			c.Get("/my-election", crHandler.MyElection)
 			c.With(customMiddleware.RateLimitMiddleware(chatPostLimiter)).Post("/elections/{id}/vote", crHandler.Vote)
 		})

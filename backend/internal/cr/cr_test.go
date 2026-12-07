@@ -133,3 +133,31 @@ func TestWinnerTie(t *testing.T) {
 		t.Fatal("no votes means no winner")
 	}
 }
+
+// purono election muchte parbe shudhu developer, ar shudhu bondho hole.
+func TestDeleteElection(t *testing.T) {
+	ctx := context.Background()
+	s := NewService(NewMemoryStore(""), batches, lookup)
+	e, err := s.OpenElection(ctx, dev, "2023", "Test vote", []string{"2023331045", "2023331046"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteElection(ctx, dev, e.ID); !errors.Is(err, ErrDeleteOpen) {
+		t.Fatalf("open election: want ErrDeleteOpen, got %v", err)
+	}
+	if _, err := s.CloseElection(ctx, dev, e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteElection(ctx, Caller{Role: "student", RegNo: "2023331020"}, e.ID); !errors.Is(err, ErrNotDeveloper) {
+		t.Fatalf("student: want ErrNotDeveloper, got %v", err)
+	}
+	if err := s.DeleteElection(ctx, dev, e.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := s.ListElections(ctx, dev); len(list) != 0 {
+		t.Fatalf("want no elections after delete, got %d", len(list))
+	}
+	if err := s.DeleteElection(ctx, dev, e.ID); !errors.Is(err, ErrNoElection) {
+		t.Fatalf("second delete: want ErrNoElection, got %v", err)
+	}
+}

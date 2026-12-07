@@ -199,6 +199,22 @@ func (s *Service) CloseElection(ctx context.Context, c Caller, id string) (*Elec
 	return s.store.GetElection(ctx, id)
 }
 
+// DeleteElection: developer purono (bondho) election muchte pare, jemon test vote.
+// khola election muchte dey na, age close korte hoy. CR je ache she-i thake.
+func (s *Service) DeleteElection(ctx context.Context, c Caller, id string) error {
+	if err := requireDeveloper(c); err != nil {
+		return err
+	}
+	e, err := s.store.GetElection(ctx, id)
+	if err != nil {
+		return err
+	}
+	if e.Status == "open" {
+		return ErrDeleteOpen
+	}
+	return s.store.DeleteElection(ctx, id)
+}
+
 // winnerOf: shobcheye beshi vote pawa reg no, vote na thakle ba tie hole "".
 func winnerOf(e *Election) string {
 	best, bestVotes, tie := "", 0, false

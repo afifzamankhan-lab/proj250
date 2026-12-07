@@ -28,6 +28,7 @@ var (
 	ErrAlreadyVoted     = errors.New("you have already voted in this election")
 	ErrNoWinner         = errors.New("no single winner (no votes or a tie); appoint a CR by hand")
 	ErrBadTitle         = errors.New("title must be 3-150 characters")
+	ErrDeleteOpen       = errors.New("close the election before deleting it")
 )
 
 // BatchCR: developer ke dekhano CR list er ekta row.

@@ -27,6 +27,7 @@ type Store interface {
 	CastVote(ctx context.Context, electionID, voterID, candidateReg string) error
 	VoteOf(ctx context.Context, electionID, voterID string) (string, error) // vote na dile ""
 	CloseElection(ctx context.Context, id, winnerReg string, at time.Time) error
+	DeleteElection(ctx context.Context, id string) error // candidate ar vote shoho muche
 }
 
 // --- MemoryStore ---
@@ -190,6 +191,18 @@ func (m *MemoryStore) CloseElection(_ context.Context, id, winnerReg string, at 
 	e.Status = "closed"
 	e.WinnerReg = winnerReg
 	e.ClosedAt = &at
+	m.saveLocked()
+	return nil
+}
+
+func (m *MemoryStore) DeleteElection(_ context.Context, id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if _, ok := m.d.Elections[id]; !ok {
+		return ErrNoElection
+	}
+	delete(m.d.Elections, id)
+	delete(m.d.Votes, id)
 	m.saveLocked()
 	return nil
 }

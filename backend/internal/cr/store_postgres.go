@@ -181,3 +181,15 @@ func (s *PostgresStore) CloseElection(ctx context.Context, id, winnerReg string,
 	}
 	return nil
 }
+
+// DeleteElection: cr_candidates ar cr_votes ON DELETE CASCADE, tai oigulao chole jay.
+func (s *PostgresStore) DeleteElection(ctx context.Context, id string) error {
+	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM cr_elections WHERE id::text = $1`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNoElection
+	}
+	return nil
+}
