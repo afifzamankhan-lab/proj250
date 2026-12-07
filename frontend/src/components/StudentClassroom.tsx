@@ -1,8 +1,8 @@
 "use client";
-// SUST CSE Portal - Student "My Class" (Afif Zaman Khan - Day 7)
-// Shows the attendance that teachers really took (from the Teacher Panel) and
-// every assignment / class test / viva the teachers pushed to this batch.
-// The Go API only returns THIS student's own marks (reg no from the JWT).
+// SUST CSE Portal - student er "My Class" (Afif Zaman Khan, Day 7)
+// teacher ra asholei je attendance nise (Teacher Panel theke) ar
+// teacher der pathano protita assignment / class test / viva dekhay.
+// Go API shudhu EI student er nijer mark dey (reg no JWT theke).
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -33,7 +33,7 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
     };
   }, []);
 
-  // Upcoming items first (nearest deadline on top), then the rest, newest first.
+  // samner gula age (kachher deadline upore), tarpor baki gula, notun age.
   const posts = useMemo(() => {
     if (!data) return [];
     const upcoming = data.posts.filter(p => p.due_date && daysLeft(p.due_date) >= 0)

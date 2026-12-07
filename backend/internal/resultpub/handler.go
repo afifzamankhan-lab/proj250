@@ -1,4 +1,4 @@
-// Package resultpub - HTTP handlers (Afif Zaman Khan, 2023331020)
+// Package resultpub - HTTP handler (Afif Zaman Khan, 2023331020)
 package resultpub
 
 import (
@@ -22,7 +22,7 @@ func NewHandler(s *Service, nameResolver func(ctx context.Context, userID string
 	return &Handler{service: s, nameResolver: nameResolver}
 }
 
-// callerFromToken: who is calling comes only from the verified JWT.
+// callerFromToken: ke call korse sheta shudhu verified JWT theke nei.
 func (h *Handler) callerFromToken(r *http.Request) Caller {
 	c := Caller{}
 	c.UserID, _ = r.Context().Value("user_id").(string)
@@ -37,7 +37,7 @@ func (h *Handler) callerFromToken(r *http.Request) Caller {
 	return c
 }
 
-// decode reads a small JSON body and rejects unknown fields.
+// decode: choto JSON body pore, ochena field thakle firiye dey.
 func decode(r *http.Request, v any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<16))
 	dec.DisallowUnknownFields()
@@ -79,7 +79,7 @@ func (h *Handler) Publish(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		utils.Success(w, http.StatusCreated, "Result published and the batch was told on the Notice Board", p)
-	case p != nil: // saved, but the notice could not be posted
+	case p != nil: // save hoise, kintu notice post hoy nai
 		log.Printf("results: notice failed: %v", err)
 		utils.Success(w, http.StatusCreated, "Result published, but the notice could not be posted", p)
 	default:

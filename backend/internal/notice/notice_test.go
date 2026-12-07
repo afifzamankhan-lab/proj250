@@ -1,4 +1,4 @@
-// Package notice - Authored by Afif Zaman Khan (2023331020) - Day 6
+// Package notice - Afif Zaman Khan (2023331020), Day 6
 package notice
 
 import (
@@ -95,7 +95,7 @@ func TestFeedIsBatchScopedAndUrgentFirst(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	feed, _ := s.Feed(ctx, student23, "2021") // ?batch=2021 must be ignored for students
+	feed, _ := s.Feed(ctx, student23, "2021") // student der jonno ?batch=2021 dhora hobe na
 	if len(feed) != 2 {
 		t.Fatalf("batch 23 student should see 2 notices (own + all), got %d", len(feed))
 	}

@@ -1,5 +1,5 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 8
-// Benchmarks: run with  go test -bench=. -benchmem ./internal/classroom/
+// Package classroom - Afif Zaman Khan (2023331020), Day 8
+// benchmark: chalao  go test -bench=. -benchmem ./internal/classroom/
 package classroom
 
 import (
@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// bigClass builds a realistic semester: 60 students, every course of batch 2023
-// with 40 class days already marked (about one semester of classes).
+// bigClass: ashol er moto semester banay: 60 jon student, 2023 er sob course
+// e 40 din er attendance age thekei deya (prai ek semester).
 func bigClass(b *testing.B) (*Service, []string) {
 	b.Helper()
 	var students []Student
@@ -45,7 +45,7 @@ func bigClass(b *testing.B) (*Service, []string) {
 	return s, regs
 }
 
-// One student opening "My Class": 6 courses x 40 class days.
+// ekjon student "My Class" khule: 6 course x 40 din.
 func BenchmarkStudentOverview(b *testing.B) {
 	s, _ := bigClass(b)
 	c := Caller{Role: "student", RegNo: "2023331020"}
@@ -57,7 +57,7 @@ func BenchmarkStudentOverview(b *testing.B) {
 	}
 }
 
-// Teacher saving attendance for a 60-student class in one request.
+// teacher ek request e 60 joner class er attendance save kore.
 func BenchmarkMarkAttendance(b *testing.B) {
 	s, regs := bigClass(b)
 	t := Caller{Role: "teacher", Email: "hac.cse23@sust.edu", Name: "Dr. Rahman"}
@@ -70,7 +70,7 @@ func BenchmarkMarkAttendance(b *testing.B) {
 	}
 }
 
-// Teacher opening the 75% report of a 60-student class.
+// teacher 60 joner class er 75% report khule.
 func BenchmarkTeacherReport(b *testing.B) {
 	s, _ := bigClass(b)
 	t := Caller{Role: "teacher", Email: "hac.cse23@sust.edu"}

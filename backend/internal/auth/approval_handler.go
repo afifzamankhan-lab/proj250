@@ -1,4 +1,4 @@
-// Package auth - CR approval endpoints (Afif Zaman Khan, 2023331020)
+// Package auth - CR approval er endpoint (Afif Zaman Khan, 2023331020)
 package auth
 
 import (
@@ -11,7 +11,7 @@ import (
 	"sust-cse-portal/internal/utils"
 )
 
-// approverFromToken: who is asking comes only from the verified JWT, never the body.
+// approverFromToken: ke jiggesh korse shudhu verified JWT theke, body theke na.
 func approverFromToken(r *http.Request) Approver {
 	a := Approver{}
 	a.Role, _ = r.Context().Value("role").(string)
@@ -19,7 +19,7 @@ func approverFromToken(r *http.Request) Approver {
 	return a
 }
 
-// GET /api/v1/approvals - pending sign-ups this CR/admin may approve
+// GET /api/v1/approvals - ei CR/admin je pending sign up approve korte pare
 func (h *Handler) PendingStudents(w http.ResponseWriter, r *http.Request) {
 	a := approverFromToken(r)
 	if !h.service.CanApprove(a) {
@@ -67,7 +67,7 @@ func (h *Handler) decide(w http.ResponseWriter, r *http.Request, approve bool) {
 	}
 }
 
-// ─── Afif: the CR adds the students of their batch (students.go) ─────────────
+// --- Afif: CR nijer batch er student add kore (students.go) ---
 
 // GET /api/v1/batch-students?batch=2023
 func (h *Handler) BatchStudents(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +128,7 @@ func (h *Handler) studentErr(w http.ResponseWriter, err error, what string) {
 	}
 }
 
-// decodeJSONStrict reads a small JSON body and rejects unknown fields.
+// decodeJSONStrict: choto JSON body pore, ochena field thakle firiye dey.
 func decodeJSONStrict(r *http.Request, dst interface{}) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<16))
 	dec.DisallowUnknownFields()

@@ -1,9 +1,9 @@
 "use client";
-// SUST CSE Portal - Admin Panel tabs (Afif Zaman Khan - Day 8)
-// Shown inside the Teacher Panel when the logged-in user is an admin.
-// Overview: how many users of each role and batch. Users: search every account
-// and unlock one that got locked after 5 wrong passwords.
-// The Go API checks role "admin" again on every request (RequireRoles).
+// SUST CSE Portal - Admin Panel er tab (Afif Zaman Khan, Day 8)
+// login kora user admin hole Teacher Panel er bhitore dekhay.
+// Overview: kon role ar batch e koto user. Users: sob account khoja
+// ar 5 bar bhul password e lock hoya account unlock.
+// Go API protita request e abar role "admin" check kore (RequireRoles).
 
 import React, { useEffect, useState } from "react";
 import { AdminOverview, AdminUser, fetchAdminOverview, fetchAdminUsers, unlockUser } from "@/lib/admin";
@@ -84,7 +84,7 @@ export function AdminUsersTab() {
       fetchAdminUsers({ role, batch, q })
         .then(list => active && (setUsers(list), setError("")))
         .catch(err => active && setError(err instanceof Error ? err.message : "Could not load users"));
-    }, 250); // wait until the admin stops typing
+    }, 250); // admin type kora thamano porjonto opekkha
     return () => {
       active = false;
       clearTimeout(t);

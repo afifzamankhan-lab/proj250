@@ -1,4 +1,4 @@
-// Package resultpub - stores (Afif Zaman Khan, 2023331020)
+// Package resultpub - store (Afif Zaman Khan, 2023331020)
 package resultpub
 
 import (
@@ -16,7 +16,7 @@ import (
 	"sust-cse-portal/internal/db"
 )
 
-// MemoryStore is used without PostgreSQL (saved to a JSON file).
+// MemoryStore: PostgreSQL na thakle eta (JSON file e save hoy).
 type MemoryStore struct {
 	mu       sync.Mutex
 	filePath string
@@ -99,7 +99,7 @@ func (m *MemoryStore) SaveNotes(_ context.Context, userID string, n Notes) error
 	return nil
 }
 
-// PostgresStore uses the published_results and result_notes tables (migration 000011).
+// PostgresStore: published_results ar result_notes table (migration 000011).
 type PostgresStore struct{ db *db.DB }
 
 func NewPostgresStore(d *db.DB) *PostgresStore { return &PostgresStore{db: d} }

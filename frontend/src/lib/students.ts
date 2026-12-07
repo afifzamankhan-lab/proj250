@@ -1,10 +1,10 @@
-// SUST CSE Portal - CR adds the students of the batch (Afif Zaman Khan, 2023331020)
+// SUST CSE Portal - CR batch er student add kore (Afif Zaman Khan, 2023331020)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface BatchStudent {
   reg_no: string;
   name: string;
-  activated: boolean; // false until the student sets a password with "Forgot password"
+  activated: boolean; // student "Forgot password" diye password set na kora porjonto false
 }
 
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<{ message: string; data: T }> {

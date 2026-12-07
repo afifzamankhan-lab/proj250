@@ -1,4 +1,4 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020)
+// Package classroom - Afif Zaman Khan (2023331020)
 package classroom
 
 import (
@@ -13,7 +13,7 @@ func TestTeacherRemovesStudentFromCourse(t *testing.T) {
 	s.SetRemovals(NewMemoryRemovalStore(""))
 	const dsa = "cse3163-2023"
 
-	// Another teacher, a student, or a reg no from another batch is refused.
+	// onno teacher, student, ba onno batch er reg no reject.
 	if err := s.SetStudentRemoved(ctx, webTeacher, dsa, "2023331088", true); !errors.Is(err, ErrNotYourCourse) {
 		t.Fatalf("other teacher: want ErrNotYourCourse, got %v", err)
 	}
@@ -24,7 +24,7 @@ func TestTeacherRemovesStudentFromCourse(t *testing.T) {
 		t.Fatalf("other batch: want ErrNotInBatch, got %v", err)
 	}
 
-	// The DSA teacher removes Usama.
+	// course er teacher Usama ke soray.
 	if err := s.SetStudentRemoved(ctx, dsaTeacher, dsa, "2023331088", true); err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestTeacherRemovesStudentFromCourse(t *testing.T) {
 	if len(r.Students) != 2 || len(r.Removed) != 1 || r.Removed[0].RegNo != "2023331088" {
 		t.Fatalf("roster: %d students, removed %+v", len(r.Students), r.Removed)
 	}
-	// Usama cannot be marked present any more, and DSA is gone from his My Class.
+	// Usama ke r present deya jay na, ar tar My Class theke course ta chole gese.
 	if _, err := s.MarkAttendance(ctx, dsaTeacher, dsa, MarkRequest{Date: "2026-12-03", Present: []string{"2023331088"}}); !errors.Is(err, ErrUnknownStudent) {
 		t.Fatalf("removed student marked: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestTeacherRemovesStudentFromCourse(t *testing.T) {
 		}
 	}
 
-	// Added back: he is in the class list again.
+	// ferot anle: se abar class list e.
 	if err := s.SetStudentRemoved(ctx, dsaTeacher, dsa, "2023331088", false); err != nil {
 		t.Fatal(err)
 	}

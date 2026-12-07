@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// The developer moves a course to a new teacher; the old teacher loses it.
+// developer course notun teacher ke dey; purono teacher r pay na.
 func TestDeveloperAllocatesCourse(t *testing.T) {
 	ctx := context.Background()
 	s := newTestService()
@@ -14,7 +14,7 @@ func TestDeveloperAllocatesCourse(t *testing.T) {
 		return []Teacher{{Email: "fif.cse23@sust.edu", Name: "Kabir"}}, nil
 	})
 	dev := Caller{UserID: "a1", Role: "admin"}
-	course := s.TeacherOfferings(dsaTeacher)[0].ID // a course of Dr. Rahman
+	course := s.TeacherOfferings(dsaTeacher)[0].ID // ekta teacher er course
 
 	if err := s.Allocate(ctx, dsaTeacher, course, "fif.cse23@sust.edu"); !errors.Is(err, ErrNotDeveloper) {
 		t.Fatalf("teacher must not allocate: %v", err)

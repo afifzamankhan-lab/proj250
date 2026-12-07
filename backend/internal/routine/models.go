@@ -1,5 +1,5 @@
-// Package routine - Authored by Afif Zaman Khan (2023331020)
-// Module: Academic Routine, Timetable & Classroom Allocation Engine (Section A & B)
+// Package routine - Afif Zaman Khan (2023331020)
+// routine, timetable ar room er hisab (Section A ar B)
 package routine
 
 type ClassType string
@@ -20,8 +20,8 @@ type RoutinePeriod struct {
 	Teacher    string    `json:"teacher"`
 	Type       ClassType `json:"type"`
 	Periods    string    `json:"periods"`
-	StartMin   int       `json:"startMin"` // Minutes from 00:00 (e.g. 9:00 AM = 540)
-	EndMin     int       `json:"endMin"`   // Minutes from 00:00 (e.g. 10:30 AM = 630)
+	StartMin   int       `json:"startMin"` // 00:00 theke minute (jemon 9:00 AM = 540)
+	EndMin     int       `json:"endMin"`   // 00:00 theke minute (jemon 10:30 AM = 630)
 }
 
 type WeeklyGridCell struct {

@@ -17,31 +17,31 @@ import {
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
-import CRElection from "@/components/CRElection"; // Afif: students vote for their CR
+import CRElection from "@/components/CRElection"; // Afif: student ra CR er jonno vote dey
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
 import { sendSignupCodeRequest, signupOtpEnabled, teacherSignupRequest } from "@/lib/security"; // signup email OTP (Afif)
 import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
-import { StudentResults } from "@/components/Results"; // Afif: result PDFs + my notes
+import { StudentResults } from "@/components/Results"; // Afif: result PDF + my notes
 import { COURSES_5TH, ROOMS_31, SEMESTER_31, classesOn, gridRow } from "@/lib/routine31"; // Afif: 3/1 routine
 import { fetchMyNotes } from "@/lib/results";
 import { fetchMyClass } from "@/lib/classroom";
 import { fetchPendingStudents } from "@/lib/approvals";
 
-// ─── TYPES ─────────────────────────────────────────────────────────────────────
+// --- TYPES ---
 
 type View = "loading" | "landing" | "login" | "signup" | "dashboard" | "teacher";
 
-// Afif: what page this tab is on, so a refresh opens the same page again.
-// sessionStorage is per tab and is cleared when the tab is closed.
+// Afif: ei tab kon page e ase mone rakhi, refresh dile same page khule.
+// sessionStorage protita tab er alada, tab bondho korle muche jay.
 const NAV_KEY = "sust-nav";
 const TAB_KEY = "sust-tab";
 function saveNav(key: string, value: unknown) {
   try {
     sessionStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* storage blocked: refresh just goes to the start page */
+    /* storage bondho: refresh dile shuru r page e jay */
   }
 }
 function readNav<T>(key: string): T | null {
@@ -56,7 +56,7 @@ function clearNav() {
   try {
     [NAV_KEY, TAB_KEY, "sust-teacher-tab", "sust-teacher-course"].forEach(k => sessionStorage.removeItem(k));
   } catch {
-    /* nothing saved */
+    /* kichu save nai */
   }
 }
 type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom" | "settings" | "crpanel" | "election";
@@ -78,7 +78,7 @@ interface User {
   hallName: string;
   phone: string;
   authProvider: string;
-  designation?: string; // Day 7: teachers only
+  designation?: string; // Day 7: shudhu teacher
 }
 
 interface ScheduleEntry {
@@ -95,14 +95,14 @@ interface ScheduleEntry {
 const BD_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const BD_DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-// ─── AUTH → UI USER ────────────────────────────────────────────────────────────
-// SECURITY: there are NO passwords in this file any more. Earlier, a STUDENTS list
-// with plain-text passwords was shipped inside the JS bundle (visible in DevTools →
-// Sources). Now the Go backend checks the password (bcrypt) and returns a JWT.
+// --- AUTH -> UI USER ---
+// SECURITY: ei file e ekhon KONO password nai. age ekta STUDENTS list
+// e shoja password JS bundle er moddhe chilo (DevTools -> Sources e dekha jeto).
+// ekhon Go backend bcrypt diye password check kore JWT dey.
 
-const REG_PATTERN = /^2023331\d{3}$/; // CSE 23 only, same rule as Go backend (auth/validation.go)
+const REG_PATTERN = /^2023331\d{3}$/; // shudhu CSE 23, Go backend er same rule (auth/validation.go)
 
-// Everyone on the portal is CSE 23, now in 3/1.
+// portal er sobai CSE 23, ekhon 3/1.
 function getBatchMeta() {
   return { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" };
 }
@@ -119,7 +119,7 @@ function toUiUser(u: AuthUser): User {
     email: u.email,
     semester: st?.semester_number ?? fallback.semester,
     currentSemester: st?.current_semester || fallback.currentSemester,
-    cgpa: null, // the student's own note (Results -> My notes), loaded in the dashboard
+    cgpa: null, // student er nijer note (Results -> My notes), dashboard e load hoy
     batch: st?.batch ?? (reg.slice(0, 4) || "2023"),
     batchLabel: st?.batch_label ?? fallback.batchLabel,
     session: st?.session ?? fallback.session,
@@ -132,22 +132,22 @@ function toUiUser(u: AuthUser): User {
   };
 }
 
-// CSE 23 is in 3/1 now: the course list and routine are in lib/routine31.ts.
+// CSE 23 ekhon 3/1: course list ar routine lib/routine31.ts e.
 const TERM = "3rd Year, 1st Semester (3/1)";
 const TOTAL_CREDITS = COURSES_5TH.reduce((n, c) => n + c.credits, 0);
 
-// ─── 3/1 ROUTINE (lib/routine31.ts) ────────────────────────────────────────────
+// --- 3/1 ROUTINE (lib/routine31.ts) ---
 
 function getSectionByReg(reg: string): "A" | "B" {
   const digits = reg.replace(/\D/g, "");
   if (!digits) return "B";
   const last2 = parseInt(digits.slice(-2), 10);
   if (isNaN(last2)) return "B";
-  return last2 % 2 === 0 ? "B" : "A"; // Even = Section B, Odd = Section A
+  return last2 % 2 === 0 ? "B" : "A"; // jor = Section B, bijor = Section A
 }
 
 function getScheduleForDate(date: Date, section: "A" | "B" = "B"): ScheduleEntry[] {
-  const day = date.getDay(); // 0=Sun ... 4=Thu; Friday and Saturday are the weekend
+  const day = date.getDay(); // 0=robi ... 4=brihoshpoti; shukro ar shoni weekend
   if (day === 5 || day === 6) return [];
   return classesOn(day, section);
 }
@@ -161,7 +161,7 @@ function formatDate(date: Date): string {
   });
 }
 
-// ─── SVG ICONS ─────────────────────────────────────────────────────────────────
+// --- SVG ICON ---
 
 const IconLeft = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -175,7 +175,7 @@ const IconRight = () => (
   </svg>
 );
 
-// ─── 1. LANDING PAGE ──────────────────────────────────────────────────────────
+// --- 1. LANDING PAGE ---
 
 function LandingPage({
   onLogin,
@@ -202,7 +202,7 @@ function LandingPage({
         position: "relative",
       }}
     >
-      {/* Bottom Floating Portal Card & Student Credits - No top bar */}
+      {/* nicher floating portal card ar student er nam - upore bar nai */}
       <main
         style={{
           zIndex: 30,
@@ -307,7 +307,7 @@ function LandingPage({
           </div>
         </div>
 
-        {/* Clear & Sleek Student Credit */}
+        {/* porishkar student credit */}
         <div
           style={{
             marginTop: 14,
@@ -343,12 +343,12 @@ function AuthPage({
   onSuccess: (u: User) => void;
   onBack: () => void;
   presetReg?: string;
-  resetLink?: { login: string; code: string } | null; // opened from the reset email
+  resetLink?: { login: string; code: string } | null; // reset email theke khula hoise
 }) {
-  // Simple login (Afif): reg no (or email) + password to sign in.
-  // Students register with their SUST student email <reg>@student.sust.edu only;
-  // the CR of their batch approves them. Teachers register with any email; the
-  // developer approves them and gives them courses.
+  // shohoj login (Afif): reg no (ba email) + password.
+  // student shudhu SUST student email <reg>@student.sust.edu diye register kore;
+  // batch er CR approve kore. teacher je kono email diye register kore;
+  // developer approve kore course dey.
   const [form, setForm] = useState({
     registration: presetReg || "",
     name: "",
@@ -364,7 +364,7 @@ function AuthPage({
   const [showPass, setShowPass] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(Boolean(resetLink));
 
-  // Email code: sent first, the account is created only with the right code.
+  // email code: age jay, thik code dile tobei account bane.
   const [otpNeeded, setOtpNeeded] = useState(false);
   const [otp, setOtp] = useState("");
   const [emailToken, setEmailToken] = useState("");
@@ -396,7 +396,7 @@ function AuthPage({
     setError("");
     setNotice("");
 
-    // Quick checks for a nicer UX. The Go backend checks all of these again.
+    // shohoj kichu check, jate user age i bujhe. Go backend abar sob check kore.
     const reg = form.registration.trim();
     if (mode === "login") {
       if (!reg || !form.password) {
@@ -445,7 +445,7 @@ function AuthPage({
     try {
       if (mode === "login") {
         const authUser = await loginRequest(reg, form.password);
-        setForm(f => ({ ...f, password: "", confirm: "" })); // don't keep the password in memory
+        setForm(f => ({ ...f, password: "", confirm: "" })); // password memory te rakhi na
         onSuccess(toUiUser(authUser));
         return;
       }
@@ -481,7 +481,7 @@ function AuthPage({
         onSuccess(toUiUser(res.user));
         return;
       }
-      // Pending: back to Sign In with a clear message.
+      // pending: Sign In e ferot, porishkar message shoho.
       setForm({ registration: reg, name: "", email: "", designation: "", password: "", confirm: "" });
       setOtp("");
       setEmailToken("");
@@ -735,7 +735,7 @@ function AuthPage({
   );
 }
 
-// ─── 4. DASHBOARD (VIEWING SPECIFIC SEMESTER) ──────────────────────────────────
+// --- 4. DASHBOARD ---
 
 function Dashboard({
   user,
@@ -746,10 +746,10 @@ function Dashboard({
   onUpdateUser: (u: User) => void;
   onLogout: () => void;
 }) {
-  // Opens on Schedule (today's classes); a refresh stays on the open tab.
+  // Schedule (ajker class) diye khule; refresh dile khola tab ei thake.
   const [tab, setTab] = useState<DashTab>(() => readNav<DashTab>(TAB_KEY) || "schedule");
-  // Only the CR sees the CR Panel (students, approvals, lab booking, CR chat).
-  // The server says who is CR (from the JWT); tried 3 times for a cold start.
+  // CR Panel shudhu CR dekhe (student, approval, lab booking, CR chat).
+  // ke CR sheta server bole (JWT theke); cold start er jonno 3 bar try kori.
   const [isCR, setIsCR] = useState(false);
   useEffect(() => {
     let active = true;
@@ -770,7 +770,7 @@ function Dashboard({
     };
   }, []);
 
-  // CGPA is what the student wrote in Results -> My notes (not an official record).
+  // CGPA holo student Results -> My notes e ja likhse (official na).
   const [myCgpa, setMyCgpa] = useState("");
   useEffect(() => {
     if (user.role !== "student") return;
@@ -782,7 +782,7 @@ function Dashboard({
   }, [user.role]);
   useEffect(() => saveNav(TAB_KEY, tab), [tab]);
 
-  // Profile editing and the classmates list
+  // profile edit ar classmate der list
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
     full_name: user.name,
@@ -793,8 +793,8 @@ function Dashboard({
   const [profileMsg, setProfileMsg] = useState("");
   const [directory, setDirectory] = useState<AuthUser[]>([]);
 
-  // When the saved profile changes, refill the form. Done during render
-  // (React's recommended pattern) instead of in an effect, to avoid an extra render.
+  // save kora profile bodlale form abar bhori. render er shomoy kori
+  // (React er bola niyom), effect e na, extra render bachate.
   const profileKey = `${user.name}|${user.phone ?? ""}|${user.hallName ?? ""}`;
   const [seenProfileKey, setSeenProfileKey] = useState(profileKey);
   if (profileKey !== seenProfileKey) {
@@ -836,13 +836,13 @@ function Dashboard({
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [calOffset, setCalOffset] = useState(0);
 
-  // Student Section Auto-Detection:
-  // Even registration last digits -> Section B
-  // Odd registration last digits -> Section A
+  // section nije nije:
+  // reg no er shesh digit jor -> Section B
+  // bijor -> Section A
   const autoSection = getSectionByReg(user.registration);
   const [section, setSection] = useState<"A" | "B">(autoSection);
 
-  // Day 2: Live Go Backend API States
+  // Day 2: Go backend er live data
   const [liveCurrent, setLiveCurrent] = useState<LiveCurrentClass | null>(null);
   const [myAttendance, setMyAttendance] = useState<{ percent: number; status: string; courses: number } | null>(null);
   const [checkRoomName, setCheckRoomName] = useState<string>(ROOMS_31[0]);
@@ -856,14 +856,14 @@ function Dashboard({
       if (isHealthy) {
         const cur = await fetchLiveCurrentClass(section);
         if (isMounted && cur) setLiveCurrent(cur);
-        // Attendance comes from what the teachers really took (My Class).
+        // attendance ashe teacher ra asholei ja nise (My Class).
         const mine = await fetchMyClass().catch(() => null);
         if (isMounted && mine && mine.courses.length > 0)
           setMyAttendance({ percent: mine.overall_percentage, status: mine.overall_status, courses: mine.courses.length });
       }
     }
     loadLiveData();
-    const interval = setInterval(loadLiveData, 20000); // 20s auto refresh
+    const interval = setInterval(loadLiveData, 20000); // 20s por por auto refresh
     return () => {
       isMounted = false;
       clearInterval(interval);
@@ -944,9 +944,9 @@ function Dashboard({
         </div>
       </header>
 
-      {/* Main Layout */}
+      {/* main layout */}
       <div className="dash-body" style={{ display: "flex", flex: 1 }}>
-        {/* Sidebar Nav */}
+        {/* sidebar nav */}
         <aside className="dash-aside" style={{
           width: 240, background: "#ffffff", borderRight: "1px solid #d4d4d4",
           padding: "20px 14px", display: "flex", flexDirection: "column", gap: 6
@@ -970,12 +970,12 @@ function Dashboard({
 
         </aside>
 
-        {/* Content Area */}
+        {/* content er jayga */}
         <main className="dash-main" style={{ flex: 1, padding: "24px 32px", overflowY: "auto", minWidth: 0 }}>
-          {/* TAB 1: SCHEDULE (DAILY + WEEKLY) */}
+          {/* TAB 1: SCHEDULE (din + shoptaho) */}
           {tab === "schedule" && (
             <div>
-              {/* Day 2: Real-Time Live Class Monitor Banner (Go Backend) */}
+              {/* Day 2: ekhon kon class cholche banner (Go backend) */}
               {liveCurrent && (
                 <div style={{
                   background: liveCurrent.status === "in_class" 
@@ -1019,13 +1019,13 @@ function Dashboard({
                   )}
                 </div>
               )}
-              {/* Section Selector & View Switcher Bar */}
+              {/* section bachai ar view bodlanor bar */}
               <div style={{
                 background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                 padding: "16px 20px", marginBottom: 18, boxShadow: "none",
                 display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14
               }}>
-                {/* Section Toggle */}
+                {/* section toggle */}
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: "#525252" }}>
                     Section
@@ -1060,7 +1060,7 @@ function Dashboard({
                   </div>
                 </div>
 
-                {/* Mode Switcher: Daily Timeline vs Full Weekly Routine */}
+                {/* mode: din er timeline vs pura shoptaher routine */}
                 <div style={{ display: "inline-flex", background: "#f2f2f2", padding: 3, borderRadius: 4, border: "1px solid #d4d4d4" }}>
                   <button
                     onClick={() => setScheduleMode("daily")}
@@ -1087,12 +1087,12 @@ function Dashboard({
                 </div>
               </div>
 
-              {/* MODE 1: DAILY TIMELINE */}
+              {/* MODE 1: DIN ER TIMELINE */}
               {scheduleMode === "daily" ? (
                 <div className="stack-mobile" style={{ display: "grid", gridTemplateColumns: "1fr 290px", gap: 18 }}>
-                  {/* Daily Class Slots */}
+                  {/* din er class gula */}
                   <div>
-                    {/* Header card */}
+                    {/* header card */}
                     <div style={{
                       background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                       padding: "16px 20px", marginBottom: 14, boxShadow: "none",
@@ -1143,7 +1143,7 @@ function Dashboard({
                       </div>
                     </div>
 
-                    {/* Day's Classes List */}
+                    {/* oi diner class list */}
                     {isWeekend ? (
                       <div style={{
                         background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
@@ -1187,13 +1187,13 @@ function Dashboard({
                     )}
                   </div>
 
-                  {/* Calendar Widget */}
+                  {/* calendar */}
                   <div>
                     <div style={{
                       background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                       padding: 16, boxShadow: "none"
                     }}>
-                      {/* Month navigation */}
+                      {/* mash bodlano */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
                         <span style={{ fontWeight: 600, fontSize: 14, color: "#111111" }}>
                           {calBase.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
@@ -1216,7 +1216,7 @@ function Dashboard({
                         </div>
                       </div>
 
-                      {/* Weekday headers */}
+                      {/* shoptaher diner nam */}
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, marginBottom: 4, textAlign: "center" }}>
                         {BD_DAY_NAMES_SHORT.map((day, i) => (
                           <div key={i} style={{ fontSize: 11, fontWeight: 600, color: i === 5 || i === 6 ? "#111111" : "#737373", padding: "4px 0" }}>
@@ -1225,7 +1225,7 @@ function Dashboard({
                         ))}
                       </div>
 
-                      {/* Day cells */}
+                      {/* din er ghor */}
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2 }}>
                         {calCells.map((d, i) => {
                           const todayCell = isToday(d);
@@ -1266,7 +1266,7 @@ function Dashboard({
                         })}
                       </div>
 
-                      {/* Legend */}
+                      {/* legend */}
                       <div style={{ borderTop: "1px solid #e5e5e5", marginTop: 12, paddingTop: 10, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#737373", fontWeight: 600 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#111111" }} />
@@ -1276,7 +1276,7 @@ function Dashboard({
                       </div>
                     </div>
 
-                    {/* Day 2: Live Room Vacancy Checker Widget (Go API) */}
+                    {/* Day 2: room khali kina check (Go API) */}
                     <div style={{
                       background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                       padding: "16px 18px", marginBottom: 14, boxShadow: "none"
@@ -1324,7 +1324,7 @@ function Dashboard({
                       )}
                     </div>
 
-                    {/* Afif: attendance the teachers took (from My Class) */}
+                    {/* Afif: teacher der neya attendance (My Class theke) */}
                     {myAttendance && (
                       <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: "16px 18px" }}>
                         <div style={{ fontSize: 12, fontWeight: 600, color: "#737373", marginBottom: 6 }}>Attendance</div>
@@ -1340,7 +1340,7 @@ function Dashboard({
                   </div>
                 </div>
               ) : (
-                /* MODE 2: OFFICIAL WEEKLY ROUTINE GRID (Matching Official Table) */
+                /* MODE 2: OFFICIAL WEEKLY ROUTINE GRID (official table er moto) */
                 <div style={{
                   background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                   padding: 22, boxShadow: "none", overflowX: "auto"
@@ -1367,7 +1367,7 @@ function Dashboard({
                     </div>
                   </div>
 
-                  {/* Routine Table */}
+                  {/* routine table */}
                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: 12 }}>
                     <thead>
                       <tr style={{ background: "#fafafa", borderBottom: "1px solid #d4d4d4" }}>
@@ -1649,7 +1649,7 @@ function Dashboard({
                 </div>
               </div>
 
-              {/* Afif: classmates of my batch (the server sends only my own batch) */}
+              {/* Afif: amar batch er classmate (server shudhu amar batch pathay) */}
               <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 22 }}>
                 <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 10 }}>
                   Classmates ({user.batchLabel}, {directory.length})
@@ -1703,7 +1703,7 @@ function Dashboard({
 }
 
 
-// ─── ROOT APP COMPONENT ────────────────────────────────────────────────────────
+// --- ROOT APP COMPONENT ---
 
 export default function App() {
   const [view, setView] = useState<View>("loading");
@@ -1712,16 +1712,16 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [resetLink, setResetLink] = useState<{ login: string; code: string } | null>(null);
 
-  // Afif: the password reset email links to /?reset=1#login=...&code=...
-  // Open the reset form with both filled in, then remove them from the address bar.
+  // Afif: password reset email er link /?reset=1#login=...&code=...
+  // duita bhora obosthay reset form khuli, tarpor address bar theke muche dei.
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("reset") !== "1") return;
     const h = new URLSearchParams(url.hash.replace(/^#/, ""));
     const login = h.get("login") || "";
     const code = h.get("code") || "";
-    // Done inside the frame callback: React dev mode runs effects twice, and the
-    // address must still contain the link on the second run.
+    // frame callback er bhitore kori: React dev mode e effect duibar chole,
+    // ar ditiyo bar o address e link ta thaka dorkar.
     const id = requestAnimationFrame(() => {
       window.history.replaceState(null, "", url.pathname);
       if (!login || !/^\d{6}$/.test(code)) {
@@ -1735,10 +1735,10 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, []);
 
-  // Afif: on page load, log this tab back in (if it was) and reopen its page.
+  // Afif: page load e ei tab age login thakle abar login kori ar tar page khuli.
   useEffect(() => {
     let active = true;
-    if (new URL(window.location.href).searchParams.get("reset") === "1") return; // handled above
+    if (new URL(window.location.href).searchParams.get("reset") === "1") return; // upore handle hoise
     const saved = readNav<{ view: View }>(NAV_KEY);
     restoreSession().then(u => {
       if (!active) return;
@@ -1762,14 +1762,14 @@ export default function App() {
 
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
-    saveNav(TAB_KEY, null); // a fresh sign-in opens on Schedule
-    // Teachers and the developer go to the Teacher Panel, students to their dashboard
-    // (the role comes from the server, not the browser).
+    saveNav(TAB_KEY, null); // notun kore sign in korle Schedule khule
+    // teacher ar developer Teacher Panel e jay, student nijer dashboard e
+    // (role ashe server theke, browser theke na).
     setView(u.role === "teacher" || u.role === "admin" ? "teacher" : "dashboard");
   }, []);
 
   const handleLogout = useCallback(() => {
-    void logoutRequest(); // revokes the refresh token on the server
+    void logoutRequest(); // server e refresh token batil kore
     clearNav();
     setUser(null);
     setView("landing");

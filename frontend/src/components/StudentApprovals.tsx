@@ -1,6 +1,6 @@
 "use client";
-// SUST CSE Portal - CR approves new students of their batch (Afif Zaman Khan, 2023331020)
-// A student who registers cannot sign in until their CR approves them here.
+// SUST CSE Portal - CR nijer batch er notun student approve kore (Afif Zaman Khan, 2023331020)
+// register kora student CR ekhane approve na kora porjonto sign in korte pare na.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AuthUser } from "@/lib/api";

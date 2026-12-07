@@ -1,1 +1,1 @@
--- Nothing to undo: the demo password is not brought back.
+-- undo korar kichu nai: demo password r ferot ashe na.

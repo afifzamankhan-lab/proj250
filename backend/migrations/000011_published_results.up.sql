@@ -1,5 +1,5 @@
--- Afif Zaman Khan (2023331020): result PDF links and students' own result notes.
--- Idempotent, so it runs on every start.
+-- Afif Zaman Khan (2023331020): result er PDF link ar student der nijer result note.
+-- IF NOT EXISTS, tai protibar start e chale.
 CREATE TABLE IF NOT EXISTS published_results (
     id           UUID PRIMARY KEY,
     batch        VARCHAR(4)   NOT NULL,
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS published_results (
 );
 CREATE INDEX IF NOT EXISTS idx_published_results_batch ON published_results (batch);
 
--- One row per student: their CGPA and course grades, typed by themself (JSON).
+-- protita student er ekta row: tar nijer lekha CGPA ar course grade (JSON).
 CREATE TABLE IF NOT EXISTS result_notes (
     user_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     notes      JSONB       NOT NULL,

@@ -1,4 +1,4 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
 package classroom
 
 import (
@@ -32,24 +32,24 @@ var (
 )
 
 const (
-	EditWindowDays = 14 // a teacher may correct attendance up to 14 days back
+	EditWindowDays = 14 // teacher 14 din age porjonto attendance thik korte pare
 	postFeedLimit  = 40
 	recentDays     = 8
 )
 
-// Bangladesh time (UTC+6). A fixed zone works even on servers with no tz database.
+// Bangladesh time (UTC+6). fixed zone, tz database na thaka server eo chole.
 var dhaka = time.FixedZone("BDT", 6*60*60)
 
-// RosterFunc returns the registered students of one batch (from the auth store).
+// RosterFunc: ekta batch er register kora student (auth store theke).
 type RosterFunc func(ctx context.Context, batch string) ([]Student, error)
 
 type Service struct {
 	store     Store
 	offerings []Offering
 	roster    RosterFunc
-	now       func() time.Time // replaced in tests
-	alloc     *allocState      // Afif: course allocation by the developer (optional)
-	removals  RemovalStore     // Afif: students removed from a course (optional)
+	now       func() time.Time // test e bodle dei
+	alloc     *allocState      // Afif: developer er course allocation (optional)
+	removals  RemovalStore     // Afif: course theke sorano student (optional)
 }
 
 func NewService(store Store, offerings []Offering, roster RosterFunc) *Service {
@@ -67,9 +67,9 @@ func batchOf(regNo string) string {
 
 func (s *Service) today() string { return s.now().In(dhaka).Format("2006-01-02") }
 
-// ─── Teacher side ────────────────────────────────────────────────────────────
+// --- teacher er dik ---
 
-// TeacherOfferings: a teacher sees only their own courses; an admin sees all.
+// TeacherOfferings: teacher shudhu nijer course dekhe; admin sob.
 func (s *Service) TeacherOfferings(c Caller) []Offering {
 	out := []Offering{}
 	for _, o := range s.currentOfferings() {
@@ -80,8 +80,8 @@ func (s *Service) TeacherOfferings(c Caller) []Offering {
 	return out
 }
 
-// ownedOffering is the object-level RBAC check used by every teacher action:
-// being a "teacher" is not enough, you must be THE teacher of this course.
+// ownedOffering: protita teacher kaj e ei check: shudhu "teacher"
+// holei hobe na, ei course er TEACHER hote hobe.
 func (s *Service) ownedOffering(c Caller, id string) (Offering, error) {
 	for _, o := range s.currentOfferings() {
 		if o.ID == id {
@@ -94,7 +94,7 @@ func (s *Service) ownedOffering(c Caller, id string) (Offering, error) {
 	return Offering{}, ErrNoOffering
 }
 
-// checkDate allows today and the last 14 days only.
+// checkDate: shudhu aj ar gotho 14 din.
 func (s *Service) checkDate(date string) error {
 	d, err := time.ParseInLocation("2006-01-02", date, dhaka)
 	if err != nil {
@@ -110,7 +110,7 @@ func (s *Service) checkDate(date string) error {
 	return nil
 }
 
-// Roster returns the class list for a date, with ticks if that day was already marked.
+// Roster: ek tarikh er class list, oi din age neya hole tick shoho.
 func (s *Service) Roster(ctx context.Context, c Caller, offeringID, date string) (*RosterView, error) {
 	o, err := s.ownedOffering(c, offeringID)
 	if err != nil {
@@ -144,14 +144,14 @@ func (s *Service) Roster(ctx context.Context, c Caller, offeringID, date string)
 		}
 	}
 	for _, st := range students {
-		// New day: everyone starts ticked "present", the teacher unticks the absent ones.
+		// notun din: shobai "present" tick diye shuru, teacher absent der tick tule dey.
 		view.Students = append(view.Students, RosterEntry{RegNo: st.RegNo, Name: st.Name,
 			Present: !view.AlreadyMarked || present[st.RegNo]})
 	}
 	return view, nil
 }
 
-// MarkAttendance saves the attendance of the WHOLE class for one day in one request.
+// MarkAttendance: ek request e ekdin er PURO class er attendance save kore.
 func (s *Service) MarkAttendance(ctx context.Context, c Caller, offeringID string, req MarkRequest) (*MarkResult, error) {
 	o, err := s.ownedOffering(c, offeringID)
 	if err != nil {
@@ -173,8 +173,8 @@ func (s *Service) MarkAttendance(ctx context.Context, c Caller, offeringID strin
 	for _, st := range students {
 		inClass[st.RegNo] = true
 	}
-	// Every reg no sent by the browser must really be in this batch.
-	// This stops marking a fake roll or a student of another batch.
+	// browser er pathano protita reg no ashlei ei batch er hote hobe.
+	// eta bhuya roll ba onno batch er student ke mark kora atkay.
 	presentSet := map[string]bool{}
 	for _, reg := range req.Present {
 		reg = strings.TrimSpace(reg)
@@ -213,7 +213,7 @@ func (s *Service) MarkAttendance(ctx context.Context, c Caller, offeringID strin
 	return &MarkResult{Date: date, PresentCount: len(sess.Present), AbsentCount: len(sess.Absent), Updated: updated}, nil
 }
 
-// percent rounds to one decimal place, e.g. 83.3
+// percent: ek doshomik ghor porjonto round, jemon 83.3
 func percent(attended, held int) float64 {
 	if held == 0 {
 		return 0
@@ -221,8 +221,8 @@ func percent(attended, held int) float64 {
 	return math.Round(float64(attended)/float64(held)*1000) / 10
 }
 
-// Report: per-student attendance of one course, lowest percentage first,
-// so the teacher sees the students at risk (< 75%) on top.
+// Report: ekta course e protita student er attendance, kom % age,
+// tai jhuki te thaka student (< 75%) upore dekhe teacher.
 func (s *Service) Report(ctx context.Context, c Caller, offeringID string) (*Report, error) {
 	o, err := s.ownedOffering(c, offeringID)
 	if err != nil {
@@ -264,7 +264,7 @@ func (s *Service) Report(ctx context.Context, c Caller, offeringID string) (*Rep
 	return rep, err
 }
 
-// CreatePost pushes an assignment / class test / viva... to every student of the course.
+// CreatePost: course er sob student ke assignment / class test / viva... pathay.
 func (s *Service) CreatePost(ctx context.Context, c Caller, offeringID string, req PostRequest) (*Post, error) {
 	o, err := s.ownedOffering(c, offeringID)
 	if err != nil {
@@ -299,7 +299,7 @@ func (s *Service) CreatePost(ctx context.Context, c Caller, offeringID string, r
 	return p, nil
 }
 
-// DeletePost: only the teacher of that course (or an admin) can remove it.
+// DeletePost: shudhu oi course er teacher (ba admin) muchte pare.
 func (s *Service) DeletePost(ctx context.Context, c Caller, postID string) error {
 	p, err := s.store.FindPost(ctx, postID)
 	if err != nil {
@@ -311,11 +311,11 @@ func (s *Service) DeletePost(ctx context.Context, c Caller, postID string) error
 	return s.store.DeletePost(ctx, postID)
 }
 
-// ─── Student side ────────────────────────────────────────────────────────────
+// --- student er dik ---
 
-// StudentOverview: the logged-in student's own attendance in every course of
-// their batch, plus the updates their teachers pushed. The reg no comes from
-// the JWT, and only THIS student's marks are returned (never classmates').
+// StudentOverview: login kora student er nijer batch er protita course e
+// tar attendance, ar teacher der pathano update. reg no ashe JWT theke,
+// ar shudhu EI student er mark dey (classmate der kokhono na).
 func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOverview, error) {
 	if c.Role != "student" || c.RegNo == "" {
 		return nil, ErrNotStudent
@@ -330,7 +330,7 @@ func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOvervi
 	var ids []string
 	totalHeld, totalAttended := 0, 0
 	for _, o := range s.currentOfferings() {
-		if o.Batch != batch || gone[o.ID][c.RegNo] { // removed by the teacher: not their course
+		if o.Batch != batch || gone[o.ID][c.RegNo] { // teacher soraise: tar course na
 			continue
 		}
 		ids = append(ids, o.ID)
@@ -339,11 +339,11 @@ func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOvervi
 			return nil, err
 		}
 		cs := CourseSummary{Offering: o, Recent: []DayMark{}}
-		for i := len(sessions) - 1; i >= 0; i-- { // newest first
+		for i := len(sessions) - 1; i >= 0; i-- { // notun gula age
 			sess := sessions[i]
 			present := contains(sess.Present, c.RegNo)
 			if !present && !contains(sess.Absent, c.RegNo) {
-				continue // student registered after this class: not counted
+				continue // ei class er pore register korse: hisab e dhori na
 			}
 			cs.Held++
 			if present {
@@ -382,10 +382,10 @@ func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOvervi
 	return ov, nil
 }
 
-// ─── helpers ─────────────────────────────────────────────────────────────────
+// --- helper ---
 
-// cleanText trims spaces and removes invisible control characters.
-// React escapes HTML when rendering, so "<script>" is shown as text, never run.
+// cleanText: space bad dey ar invisible control character muche.
+// React render e HTML escape kore, tai "<script>" lekha hisabe dekhay, chole na.
 func cleanText(s string, keepNewlines bool) string {
 	s = strings.Map(func(r rune) rune {
 		if r == '\n' && keepNewlines {

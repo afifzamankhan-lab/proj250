@@ -1,13 +1,13 @@
-// Package auth - CR approval of new students (Afif Zaman Khan, 2023331020)
+// Package auth - notun student er CR approval (Afif Zaman Khan, 2023331020)
 //
-// Flow:
-//  1. A student signs up (reg no + real email + password). The account is
-//     created as "pending" and cannot log in yet.
-//  2. The CR of that batch (CR_REG_NOS) sees the request in the CR Panel and
-//     approves it (or rejects it, which deletes the request).
-//  3. After approval the student logs in normally.
+// kivabe kaj kore:
+// 1. student sign up kore (reg no + email + password). account ta
+// "pending" hoy, ekhono login korte pare na.
+// 2. oi batch er CR, CR panel e request ta dekhe approve kore
+// (ba reject, tahole request muche jay).
+// 3. approve er por student normal bhabe login kore.
 //
-// Admins can approve any batch. A CR can only approve their own batch.
+// admin je kono batch approve korte pare. CR shudhu nijer batch.
 package auth
 
 import (
@@ -22,7 +22,7 @@ var (
 	ErrNotApprover    = errors.New("only a CR (for their own batch) or an admin can approve students")
 )
 
-// EnableApproval turns on CR approval for self-registered students.
+// EnableApproval: nije register kora student der jonno CR approval chalu kore.
 func (s *Service) EnableApproval(crRegNos []string) {
 	s.crs = make(map[string]bool, len(crRegNos))
 	for _, r := range crRegNos {
@@ -33,7 +33,7 @@ func (s *Service) EnableApproval(crRegNos []string) {
 	s.approval = true
 }
 
-// SetCRChecker (Afif): CRs live in the database (package cr) and change every year.
+// SetCRChecker (Afif): CR database e thake (package cr), protibochor bodlay.
 func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
 
 func (s *Service) isCR(regNo string) bool {
@@ -43,14 +43,14 @@ func (s *Service) isCR(regNo string) bool {
 	return s.crs[regNo]
 }
 
-// Approver is the logged-in user asking to see or approve requests.
+// Approver: je login kora user request dekhte ba approve korte chay.
 type Approver struct {
 	Role  string
-	RegNo string // students only
+	RegNo string // shudhu student
 }
 
-// approverBatch returns "" for admin (all batches), the CR's batch for a CR,
-// or ErrNotApprover for anyone else.
+// approverBatch: admin hole "" (sob batch), CR hole tar batch,
+// baki shobar jonno ErrNotApprover.
 func (s *Service) approverBatch(a Approver) (string, error) {
 	if a.Role == "admin" {
 		return "", nil
@@ -61,14 +61,14 @@ func (s *Service) approverBatch(a Approver) (string, error) {
 	return "", ErrNotApprover
 }
 
-// CanApprove tells the frontend whether to show the approval tab.
+// CanApprove: frontend approval tab dekhabe kina.
 func (s *Service) CanApprove(a Approver) bool {
 	_, err := s.approverBatch(a)
 	return err == nil
 }
 
-// PendingStudents lists sign-ups waiting for this CR. The developer (admin)
-// sees every batch and also pending teacher sign-ups.
+// PendingStudents: ei CR er jonno opekkhay thaka sign up. developer (admin)
+// sob batch ar pending teacher sign up o dekhe.
 func (s *Service) PendingStudents(ctx context.Context, a Approver) ([]UserResponse, error) {
 	batch, err := s.approverBatch(a)
 	if err != nil {
@@ -95,7 +95,7 @@ func (s *Service) PendingStudents(ctx context.Context, a Approver) ([]UserRespon
 	return list, nil
 }
 
-// pendingStudentFor loads a pending student and checks this approver may decide on them.
+// pendingStudentFor: pending student ta ane, ei approver er oi student er upor hat ase kina check kore.
 func (s *Service) pendingStudentFor(ctx context.Context, a Approver, userID string) (*UserRecord, error) {
 	batch, err := s.approverBatch(a)
 	if err != nil {
@@ -109,13 +109,13 @@ func (s *Service) pendingStudentFor(ctx context.Context, a Approver, userID stri
 		return nil, ErrUserNotFound
 	}
 	switch {
-	case u.Role == "teacher": // only the developer approves teachers
+	case u.Role == "teacher": // teacher shudhu developer approve kore
 		if a.Role != "admin" {
 			return nil, ErrNotApprover
 		}
 	case u.Role == "student" && u.Student != nil:
 		if batch != "" && u.Student.Batch != batch {
-			return nil, ErrNotApprover // a CR cannot approve another batch
+			return nil, ErrNotApprover // CR onno batch approve korte parbe na
 		}
 	default:
 		return nil, ErrUserNotFound
@@ -123,7 +123,7 @@ func (s *Service) pendingStudentFor(ctx context.Context, a Approver, userID stri
 	return u, nil
 }
 
-// sortKey: teachers first (by email), then students by reg no.
+// sortKey: age teacher (email onujayi), tarpor student reg no onujayi.
 func sortKey(u UserResponse) string {
 	if u.Student != nil {
 		return "1" + u.Student.RegNo
@@ -131,7 +131,7 @@ func sortKey(u UserResponse) string {
 	return "0" + u.Email
 }
 
-// ApproveStudent lets the student log in.
+// ApproveStudent: student ke login korte dey.
 func (s *Service) ApproveStudent(ctx context.Context, a Approver, userID string) error {
 	if _, err := s.pendingStudentFor(ctx, a, userID); err != nil {
 		return err
@@ -139,7 +139,7 @@ func (s *Service) ApproveStudent(ctx context.Context, a Approver, userID string)
 	return s.store.SetPending(ctx, userID, false)
 }
 
-// RejectStudent deletes the request, so the reg no and email can be used again.
+// RejectStudent: request muche dey, tai reg no ar email abar use kora jay.
 func (s *Service) RejectStudent(ctx context.Context, a Approver, userID string) error {
 	if _, err := s.pendingStudentFor(ctx, a, userID); err != nil {
 		return err

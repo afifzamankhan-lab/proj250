@@ -1,4 +1,4 @@
-// Package routine - Authored by Afif Zaman Khan (2023331020)
+// Package routine - Afif Zaman Khan (2023331020)
 package routine
 
 import (
@@ -9,7 +9,7 @@ import (
 func TestRoutineInitialization(t *testing.T) {
 	svc := NewService()
 
-	// Section B (even rolls) on Sunday: Software Engineering, periods 4-5 in Room 629.
+	// Section B (jor roll) robibar: Software Engineering, period 4-5, Room 629.
 	found := false
 	for _, c := range svc.GetDayRoutine("B", 0) {
 		if c.CourseCode == "CSE 0613 3141" {
@@ -23,7 +23,7 @@ func TestRoutineInitialization(t *testing.T) {
 		t.Fatal("expected CSE 0613 3141 in Section B Sunday routine")
 	}
 
-	// Every weekly grid row covers exactly 9 columns (periods 1-5, lunch, periods 7-9).
+	// weekly grid er protita row thik 9 ta column (period 1-5, lunch, period 7-9).
 	for _, sec := range []string{"A", "B"} {
 		for day, cells := range svc.GetWeeklyGrid(sec) {
 			total := 0
@@ -40,12 +40,12 @@ func TestRoutineInitialization(t *testing.T) {
 func TestCurrentClassDetector(t *testing.T) {
 	svc := NewService()
 
-	// Sunday 18 Oct 2026, 11:30 AM: Section B is in CSE 0613 3141 (11:15 - 12:45).
+	// robibar 18 Oct 2026, 11:30 AM: Section B CSE 0613 3141 e (11:15 - 12:45).
 	res := svc.GetCurrentClass("B", time.Date(2026, 10, 18, 11, 30, 0, 0, time.UTC))
 	if res.Status != "in_class" || res.CurrentClass == nil || res.CurrentClass.CourseCode != "CSE 0613 3141" {
 		t.Errorf("expected in_class CSE 0613 3141, got %s %+v", res.Status, res.CurrentClass)
 	}
-	// Friday is the weekend.
+	// shukrobar weekend.
 	if r := svc.GetCurrentClass("B", time.Date(2026, 10, 23, 10, 0, 0, 0, time.UTC)); r.Status != "weekend" {
 		t.Errorf("expected weekend status, got %s", r.Status)
 	}
@@ -54,7 +54,7 @@ func TestCurrentClassDetector(t *testing.T) {
 func TestRoomAvailability(t *testing.T) {
 	svc := NewService()
 
-	// Sunday 9:30 AM: Section A has the Database System Lab in Lab 630.
+	// robibar 9:30 AM: Section A er Database System Lab, Lab 630 e.
 	res := svc.GetRoomAvailability(0, 570)
 	busy := map[string]bool{}
 	for _, r := range res.BusyRooms {

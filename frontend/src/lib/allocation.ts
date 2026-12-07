@@ -1,6 +1,6 @@
-// SUST CSE Portal - Course allocation API (Afif Zaman Khan, 2023331020)
-// The developer (admin) gives each course to an approved teacher. Course teachers
-// change every year. The Go backend checks the admin role again from the JWT.
+// SUST CSE Portal - course allocation API (Afif Zaman Khan, 2023331020)
+// developer (admin) protita course ekjon approved teacher ke dey. course er
+// teacher protibochor bodlay. Go backend JWT theke abar admin role check kore.
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface CourseRow {

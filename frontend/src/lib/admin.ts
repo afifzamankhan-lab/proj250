@@ -1,4 +1,4 @@
-// SUST CSE Portal - Admin Panel API client (Afif Zaman Khan - Day 8)
+// SUST CSE Portal - Admin Panel er API client (Afif Zaman Khan, Day 8)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface AdminOverview {

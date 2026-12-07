@@ -39,7 +39,7 @@ func TestPublishAndNotes(t *testing.T) {
 		t.Fatalf("other batch should not see it, got %d", len(l))
 	}
 
-	// Notes are per student.
+	// note protita student er alada.
 	if _, err := s.SaveMyNotes(ctx, student, Notes{CGPA: "4.5"}); !errors.Is(err, ErrBadNotes) {
 		t.Fatalf("CGPA 4.5 accepted: %v", err)
 	}

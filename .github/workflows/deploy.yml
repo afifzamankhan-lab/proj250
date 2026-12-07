@@ -1,8 +1,8 @@
-# Auto deploy (Afif Zaman Khan - Day 8)
-# Every push to main runs the Go tests, builds the site and publishes it to
-# https://sust-cse-portal.netlify.app. If a test fails, nothing is deployed.
+# auto deploy (Afif Zaman Khan, Day 8)
+# main e protita push e Go test chole, site build hoy ar
+# https://sust-cse-portal.netlify.app e publish hoy. test fail korle kichu deploy hoy na.
 #
-# Needs two repository secrets: NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID.
+# duita repository secret lage: NETLIFY_AUTH_TOKEN ar NETLIFY_SITE_ID.
 name: Deploy to Netlify
 
 on:
@@ -36,8 +36,8 @@ jobs:
         working-directory: backend
         run: go test ./...
 
-      # The Netlify CLI looks for publish/functions folders from the repo root,
-      # which breaks with base = "frontend". So we run it from inside frontend/.
+      # Netlify CLI publish/functions folder repo r root theke khoje,
+      # base = "frontend" hole bhenge jay. tai frontend/ er bhitor theke chalai.
       - name: Use frontend/ as the Netlify project root
         run: |
           sed '/^  base = "frontend"$/d' netlify.toml > frontend/netlify.toml

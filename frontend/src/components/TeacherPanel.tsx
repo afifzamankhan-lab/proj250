@@ -1,18 +1,18 @@
 "use client";
-// SUST CSE Portal - Teacher Panel (Afif Zaman Khan - Day 7)
-// A teacher picks one of THEIR courses, takes attendance for the whole class in
-// one click, sees who is below 75%, and pushes assignments / class tests / vivas.
-// Every rule (own course only, last 14 days only, real students only) is checked
-// again in Go: see backend/internal/classroom/service.go.
+// SUST CSE Portal - Teacher Panel (Afif Zaman Khan, Day 7)
+// teacher NIJER ekta course bache, ek click e puro class er attendance ney,
+// ke 75% er niche dekhe, ar assignment / class test / viva pathay.
+// protita rule (shudhu nijer course, shudhu gotho 14 din, shudhu asol student)
+// Go te abar check hoy: backend/internal/classroom/service.go dekh.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
 import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
-import StudentApprovals from "@/components/StudentApprovals"; // Afif: approve new students
-import { CRManagerTab, ElectionsTab } from "@/components/DeveloperCR"; // Afif: CRs + CR election
-import CourseAllocation from "@/components/CourseAllocation"; // Afif: course teachers per year
-import BatchStudents from "@/components/BatchStudents"; // Afif: students of each batch
-import { PublishResults } from "@/components/Results"; // Afif: publish result PDF links
+import StudentApprovals from "@/components/StudentApprovals"; // Afif: notun student approve
+import { CRManagerTab, ElectionsTab } from "@/components/DeveloperCR"; // Afif: CR + CR election
+import CourseAllocation from "@/components/CourseAllocation"; // Afif: protibochor course er teacher
+import BatchStudents from "@/components/BatchStudents"; // Afif: protita batch er student
+import { PublishResults } from "@/components/Results"; // Afif: result PDF link publish
 import LabBooking from "@/components/LabBooking"; // Day 7 (Usama)
 import Discussion from "@/components/Discussion"; // Day 7 (Usama)
 import {
@@ -39,7 +39,7 @@ interface Props {
   name: string;
   email: string;
   designation: string;
-  role?: string; // Day 8: "admin" adds the Overview and Users tabs
+  role?: string; // Day 8: "admin" hole Overview ar Users tab jog hoy
   onLogout: () => void;
 }
 
@@ -65,7 +65,7 @@ function save(key: string, value: unknown) {
   try {
     sessionStorage.setItem(key, JSON.stringify(value));
   } catch {
-    /* storage blocked */
+    /* storage bondho */
   }
 }
 
@@ -81,7 +81,7 @@ function batchLabel(batch: string) {
 
 export default function TeacherPanel({ name, email, designation, role = "teacher", onLogout }: Props) {
   const isAdmin = role === "admin";
-  // Afif: remember the open tab and course, so a page refresh stays here.
+  // Afif: khola tab ar course mone rakhi, refresh dileo ekhane thake.
   const [tab, setTab] = useState<TeacherTab>(() => {
     const saved = readSaved<TeacherTab>("sust-teacher-tab");
     const adminOnly: TeacherTab[] = ["overview", "users", "students", "results", "approvals", "crs", "elections", "courses"];
@@ -127,7 +127,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         ]
       : []),
     { id: "attendance", label: "Take Attendance" },
-    { id: "classlist", label: "Class List" }, // Afif: remove students who did not register
+    { id: "classlist", label: "Class List" }, // Afif: register na kora student sorano
     { id: "report", label: "Attendance Report" },
     { id: "push", label: "Push to Class" },
     { id: "notices", label: "Notice Board" },
@@ -234,7 +234,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
   );
 }
 
-// ─── Take attendance for the whole class ─────────────────────────────────────
+// --- puro class er attendance ---
 
 function TakeAttendance({ offering, editWindow }: { offering: Offering; editWindow: number }) {
   const [date, setDate] = useState(todayISO());
@@ -353,10 +353,10 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
   );
 }
 
-// ─── Class list: remove students who did not register for the course ────────
-// The list starts as the whole batch. A student who did not register (or takes
-// the course with another teacher) is removed here: they leave the attendance
-// sheet and the report, and the course leaves their "My Class" page.
+// --- class list: course e register na kora student sorano ---
+// list shuru te pura batch. je register kore nai (ba onno teacher er kache
+// ney) take ekhane soraye dey: se attendance sheet ar report theke
+// ber hoy, ar course ta tar "My Class" page theke chole jay.
 
 function ClassList({ offering }: { offering: Offering }) {
   const [roster, setRoster] = useState<RosterView | null>(null);
@@ -438,7 +438,7 @@ function ClassList({ offering }: { offering: Offering }) {
   );
 }
 
-// ─── Attendance report (who is below 75%) ────────────────────────────────────
+// --- attendance report (ke 75% er niche) ---
 
 function ReportView({ offering }: { offering: Offering }) {
   const [report, setReport] = useState<AttendanceReport | null>(null);
@@ -516,7 +516,7 @@ function ReportView({ offering }: { offering: Offering }) {
   );
 }
 
-// ─── Push an assignment / class test / viva to the whole class ───────────────
+// --- puro class ke assignment / class test / viva pathano ---
 
 function PushToClass({ offering, kinds }: { offering: Offering; kinds: string[] }) {
   const [form, setForm] = useState({ kind: kinds[0] ?? "Assignment", title: "", details: "", due_date: "" });

@@ -1,4 +1,4 @@
-// SUST CSE Portal - published results and my own result notes (Afif Zaman Khan, 2023331020)
+// SUST CSE Portal - publish kora result ar amar nijer result note (Afif Zaman Khan, 2023331020)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface PublishedResult {
@@ -60,7 +60,7 @@ export async function saveMyNotes(notes: ResultNotes): Promise<ResultNotes> {
   return (await call<ResultNotes>("/results/my-notes", "PUT", notes)).data;
 }
 
-// Only https links are opened (the server checks the same).
+// shudhu https link khule (server o same check kore).
 export function safePdfLink(url: string): string | null {
   try {
     return new URL(url).protocol === "https:" ? url : null;

@@ -1,10 +1,10 @@
--- Migration: 000010_real_cse23_students.up.sql (Afif Zaman Khan, 2023331020)
--- Earlier demo data used six real CSE 23 roll numbers with made-up names and the
--- shared demo password. Those roll numbers belong to real classmates now, so the
--- demo password is switched off: the account keeps working only after the real
--- student sets a password with "Forgot password" (code sent to their SUST email).
--- Only rows that still have the made-up demo name are touched, so this is a
--- no-op once the CR has corrected the name. Idempotent.
+-- Migration 000010 (Afif Zaman Khan, 2023331020)
+-- ager demo data te CSE 23 er 6 ta asol roll number chilo, nam banano ar
+-- shobar ek demo password. egula ekhon asol classmate der, tai demo password
+-- bondho kore dilam: asol student "Forgot password" diye nijer password
+-- set korle tarpor login korte parbe (code jay tar SUST mail e).
+-- shudhu je row e ekhono banano nam ase shegula bodlay, tai CR nam
+-- thik kore dile r kichu kore na.
 
 UPDATE users u
 SET password_hash = '!unclaimed', failed_login_attempts = 0, locked_until = NULL
@@ -18,6 +18,6 @@ WHERE s.user_id = u.id
       ('2023331041', 'Arif Mahmud'),
       ('2023331056', 'Nafisa Islam'));
 
--- Their old sessions must not keep them logged in.
+-- tader purono session diye jeno r login na thake.
 UPDATE refresh_tokens SET revoked = TRUE
 WHERE revoked = FALSE AND user_id IN (SELECT u.id FROM users u WHERE u.password_hash = '!unclaimed');

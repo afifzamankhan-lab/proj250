@@ -1,7 +1,7 @@
--- Afif Zaman Khan (2023331020): the portal is for CSE 23 only.
--- Removes the made-up demo accounts: 8 students of other batches and the 3
--- invented teachers. Real teachers come from the department's course list.
--- Idempotent: after the first run nothing matches.
+-- Afif Zaman Khan (2023331020): portal ta shudhu CSE 23 er jonno.
+-- banano demo account muche fela: onno batch er 8 jon student ar 3 jon
+-- banano teacher. asol teacher ashe department er course list theke.
+-- prothombar er por r kichu match kore na.
 DELETE FROM batch_crs WHERE reg_no IN
   ('2021331020','2021331015','2022331020','2022331033','2024331020','2024331045','2025331020','2025331011');
 DELETE FROM course_assignments WHERE teacher_email IN

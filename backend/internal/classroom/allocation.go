@@ -1,8 +1,8 @@
-// Package classroom - Course allocation (Afif Zaman Khan, 2023331020)
+// Package classroom - course allocation (Afif Zaman Khan, 2023331020)
 //
-// Course teachers change every year. The developer account decides which
-// (approved) teacher teaches which course; the choice is saved in the
-// database (course_assignments) and overrides DefaultOfferings.
+// course er teacher protibochor bodlay. developer account thik kore kon
+// (approved) teacher kon course nibe; ta database e (course_assignments)
+// save hoy ar DefaultOfferings er upor boshe.
 package classroom
 
 import (
@@ -29,28 +29,28 @@ var (
 
 const allocationCacheFor = 15 * time.Second
 
-// Assignment = who teaches one offering now.
+// Assignment: ekhon ekta offering ke porabe.
 type Assignment struct {
 	TeacherEmail string `json:"teacher_email"`
 	TeacherName  string `json:"teacher_name"`
 }
 
-// AllocationStore keeps the developer's choices.
+// AllocationStore: developer er choice rakhe.
 type AllocationStore interface {
 	List(ctx context.Context) (map[string]Assignment, error) // key: offering ID
 	Set(ctx context.Context, offeringID string, a Assignment) error
 }
 
-// Teacher is one approved teacher the developer can pick.
+// Teacher: developer je approved teacher ke choose korte pare.
 type Teacher struct {
 	Email string `json:"email"`
 	Name  string `json:"name"`
 }
 
-// TeacherListFunc returns approved teachers (from the auth store).
+// TeacherListFunc: approved teacher der list (auth store theke).
 type TeacherListFunc func(ctx context.Context) ([]Teacher, error)
 
-// allocState is kept on the Service.
+// allocState Service e thake.
 type allocState struct {
 	store    AllocationStore
 	teachers TeacherListFunc
@@ -59,12 +59,12 @@ type allocState struct {
 	cachedAt time.Time
 }
 
-// SetAllocations turns on course allocation by the developer.
+// SetAllocations: developer er course allocation chalu kore.
 func (s *Service) SetAllocations(store AllocationStore, teachers TeacherListFunc) {
 	s.alloc = &allocState{store: store, teachers: teachers}
 }
 
-// currentOfferings = DefaultOfferings with the developer's changes applied.
+// currentOfferings = DefaultOfferings, developer er change shoho.
 func (s *Service) currentOfferings() []Offering {
 	if s.alloc == nil {
 		return s.offerings
@@ -89,10 +89,10 @@ func (s *Service) currentOfferings() []Offering {
 	return out
 }
 
-// AllocationRow is one course in the developer's allocation table.
+// AllocationRow: developer er allocation table er ekta course.
 type AllocationRow struct {
 	Offering
-	TeacherEmailShown string `json:"teacher_email"` // shown to the developer only
+	TeacherEmailShown string `json:"teacher_email"` // shudhu developer dekhe
 }
 
 type AllocationView struct {
@@ -118,7 +118,7 @@ func (s *Service) Allocations(ctx context.Context, c Caller) (*AllocationView, e
 	return view, nil
 }
 
-// Allocate gives one course to an approved teacher.
+// Allocate: ekta course ekjon approved teacher ke dey.
 func (s *Service) Allocate(ctx context.Context, c Caller, offeringID, teacherEmail string) error {
 	if c.Role != "admin" {
 		return ErrNotDeveloper
@@ -145,7 +145,7 @@ func (s *Service) Allocate(ctx context.Context, c Caller, offeringID, teacherEma
 				return err
 			}
 			s.alloc.mu.Lock()
-			s.alloc.cache = nil // this instance sees the change at once
+			s.alloc.cache = nil // ei instance shathe shathe change dekhe
 			s.alloc.mu.Unlock()
 			return nil
 		}
@@ -153,7 +153,7 @@ func (s *Service) Allocate(ctx context.Context, c Caller, offeringID, teacherEma
 	return ErrUnknownTeacher
 }
 
-// ─── HTTP ────────────────────────────────────────────────────────────────────
+// --- HTTP ---
 
 // GET /api/v1/classroom/allocations (developer)
 func (h *Handler) Allocations(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +191,7 @@ func (h *Handler) Allocate(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ─── Stores ──────────────────────────────────────────────────────────────────
+// --- store ---
 
 type MemoryAllocationStore struct {
 	mu       sync.Mutex

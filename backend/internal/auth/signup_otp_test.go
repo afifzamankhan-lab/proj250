@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// fakeMailer remembers the last email instead of sending it.
+// fakeMailer: mail pathay na, shesh email ta mone rakhe.
 type fakeMailer struct{ to, body string }
 
 func (f *fakeMailer) Send(to, subject, body string) error {
@@ -22,12 +22,12 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 	svc.EnableSignupOTP(mail, false)
 
 	req := validSignup()
-	// 1. Without a code the account is not created.
+	// 1. code chara account bane na.
 	if _, err := svc.Signup(ctx, req); !errors.Is(err, ErrSignupCodeRequired) {
 		t.Fatalf("want ErrSignupCodeRequired, got %v", err)
 	}
 
-	// 2. Ask for a code: it goes to the (lower-cased) email, and is not in the token.
+	// 2. code chai: (choto haater) email e jay, token er bhitore thake na.
 	token, devOTP, err := svc.SendSignupCode(ctx, SignupCodeRequest{Email: req.Email, RegNo: req.RegNo})
 	if err != nil {
 		t.Fatal(err)
@@ -43,7 +43,7 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 		t.Fatal("no 6-digit code in the email")
 	}
 
-	// 3. Wrong code, or the token used for a different email, is refused.
+	// 3. bhul code, ba onno email er token, reject.
 	req.EmailToken = token
 	req.OTP = "000000"
 	if otp == "000000" {
@@ -58,13 +58,13 @@ func TestSignupNeedsEmailCode(t *testing.T) {
 		t.Fatalf("other email: want ErrSignupCodeInvalid, got %v", err)
 	}
 
-	// 4. Right code: account created.
+	// 4. thik code: account bane.
 	req.OTP = otp
 	if _, err := svc.Signup(ctx, req); err != nil {
 		t.Fatalf("right code should work: %v", err)
 	}
 
-	// 5. Asking again for a registered email or reg no is refused before any email.
+	// 5. register kora email ba reg no abar chaile email pathanor agei reject.
 	if _, _, err := svc.SendSignupCode(ctx, SignupCodeRequest{Email: "x@gmail.com", RegNo: "2023331047"}); !errors.Is(err, ErrStudentEmail) {
 		t.Fatalf("want ErrStudentEmail, got %v", err)
 	}

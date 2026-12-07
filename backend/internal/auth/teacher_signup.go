@@ -1,11 +1,11 @@
-// Package auth - SUST student email rule + teacher self-registration (Afif Zaman Khan, 2023331020)
+// Package auth - SUST student email er rule + teacher register (Afif Zaman Khan, 2023331020)
 //
-// Students: the only accepted email is the one SUST gives every student,
-// <registration number>@student.sust.edu. Sign up, login and password reset
-// all use it, so nobody can register a student account with another email.
+// student: shudhu SUST je email protyek student ke dey sheta cholbe,
+// <registration number>@student.sust.edu. sign up, login, password reset
+// sob eta diye, tai keu onno email diye student account khulte pare na.
 //
-// Teachers: any email. A teacher registers, and the account stays pending
-// until the developer approves it and allocates courses in the Developer Panel.
+// teacher: je kono email. teacher register kore, developer Developer Panel e
+// approve kore course na deya porjonto account pending thake.
 package auth
 
 import (
@@ -24,12 +24,12 @@ var (
 	ErrInvalidDesignate = errors.New("designation must be at most 100 characters")
 )
 
-// StudentEmail returns the SUST student email of a registration number.
+// StudentEmail: reg no theke SUST student email.
 func StudentEmail(regNo string) string {
 	return strings.TrimSpace(regNo) + "@" + StudentEmailDomain
 }
 
-// checkStudentEmail fills an empty email and refuses any other address.
+// checkStudentEmail: khali email bhore dey, onno address hole reject.
 func checkStudentEmail(regNo string, email *string) error {
 	want := StudentEmail(regNo)
 	e := strings.ToLower(strings.TrimSpace(*email))
@@ -44,7 +44,7 @@ func checkStudentEmail(regNo string, email *string) error {
 	return nil
 }
 
-// TeacherSignupRequest: a teacher registers with any email.
+// TeacherSignupRequest: teacher je kono email diye register kore.
 type TeacherSignupRequest struct {
 	FullName        string `json:"full_name" validate:"required"`
 	Email           string `json:"email" validate:"required,email,max=255"`
@@ -55,7 +55,7 @@ type TeacherSignupRequest struct {
 	EmailToken      string `json:"email_token" validate:"max=512"`
 }
 
-// TeacherSignup creates a pending teacher account (no tokens).
+// TeacherSignup: pending teacher account banay (token nai).
 func (s *Service) TeacherSignup(ctx context.Context, req TeacherSignupRequest) (*UserResponse, error) {
 	name := strings.TrimSpace(req.FullName)
 	email := strings.ToLower(strings.TrimSpace(req.Email))
@@ -95,7 +95,7 @@ func (s *Service) TeacherSignup(ctx context.Context, req TeacherSignupRequest) (
 	if err != nil {
 		return nil, err
 	}
-	// Teachers always wait for the developer.
+	// teacher sob shomoy developer er jonno opekkha kore.
 	if err := s.store.SetPending(ctx, user.ID, true); err != nil {
 		_ = s.store.DeletePendingUser(ctx, user.ID)
 		return nil, err
@@ -105,7 +105,7 @@ func (s *Service) TeacherSignup(ctx context.Context, req TeacherSignupRequest) (
 	return &res, nil
 }
 
-// newTeacherCode makes a unique-enough code like "T-3fa9c1d2".
+// newTeacherCode: "T-3fa9c1d2" er moto unique code banay.
 func newTeacherCode() (string, error) {
 	b := make([]byte, 4)
 	if _, err := rand.Read(b); err != nil {

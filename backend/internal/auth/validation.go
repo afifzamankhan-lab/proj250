@@ -9,13 +9,13 @@ import (
 	"unicode"
 )
 
-// DeptCodeCSE is the official SUST Computer Science & Engineering department code.
+// DeptCodeCSE: SUST CSE department er official code.
 const DeptCodeCSE = "331"
 
-// RunningBatches: the portal is built for CSE 23 only (now in 3/1).
+// RunningBatches: portal ta shudhu CSE 23 er jonno (ekhon 3/1).
 var RunningBatches = []string{"2023"}
 
-// regNoPattern accepts only CSE 23 registration numbers: 2023331XXX.
+// regNoPattern: shudhu CSE 23 er reg no cholbe: 2023331XXX.
 var regNoPattern = regexp.MustCompile(`^2023331\d{3}$`)
 
 var (
@@ -25,17 +25,17 @@ var (
 	ErrPasswordsDiffer = errors.New("password and confirm password do not match")
 )
 
-// BatchInfo holds academic metadata derived automatically from a student's registration number.
+// BatchInfo: reg no theke nije nije ber kora batch er info.
 type BatchInfo struct {
-	Batch           string // e.g. "2023"
-	BatchLabel      string // e.g. "CSE 23"
-	Session         string // e.g. "2023–2024"
-	SemesterNumber  int    // e.g. 4
-	CurrentSemester string // e.g. "5th Semester (3/1)"
-	Section         string // "A" (odd roll) or "B" (even roll)
+	Batch           string // jemon "2023"
+	BatchLabel      string // jemon "CSE 23"
+	Session         string // jemon "2023–2024"
+	SemesterNumber  int    // jemon 5
+	CurrentSemester string // jemon "5th Semester (3/1)"
+	Section         string // "A" (bijor roll) ba "B" (jor roll)
 }
 
-// ParseBatchInfo derives batch, session, current semester, and section from any valid SUST CSE reg no.
+// ParseBatchInfo: reg no theke batch, session, semester ar section ber kore.
 func ParseBatchInfo(regNo string) BatchInfo {
 	reg := strings.TrimSpace(regNo)
 	batch := "2023"
@@ -89,7 +89,7 @@ func ParseBatchInfo(regNo string) BatchInfo {
 	}
 }
 
-// ValidateRegNo returns nil only for a CSE 23 registration number.
+// ValidateRegNo: shudhu CSE 23 er reg no hole nil.
 func ValidateRegNo(regNo string) error {
 	if !regNoPattern.MatchString(regNo) {
 		return ErrInvalidRegNo
@@ -97,10 +97,10 @@ func ValidateRegNo(regNo string) error {
 	return nil
 }
 
-// ValidatePasswordStrength enforces a simple password policy:
-// at least 8 characters, at least one letter and at least one digit.
+// ValidatePasswordStrength: shohoj password rule:
+// kompokkhe 8 character, ekta letter ar ekta digit.
 func ValidatePasswordStrength(password string) error {
-	if len(password) < 8 || len(password) > 72 { // bcrypt only uses the first 72 bytes
+	if len(password) < 8 || len(password) > 72 { // bcrypt shudhu prothom 72 byte dekhe
 		return ErrWeakPassword
 	}
 	hasLetter, hasDigit := false, false
@@ -118,8 +118,8 @@ func ValidatePasswordStrength(password string) error {
 	return nil
 }
 
-// normalizeSignup trims spaces and lower-cases the email so
-// "Afif@Student.sust.edu " and "afif@student.sust.edu" count as the same account.
+// normalizeSignup: space bad dey ar email choto haater kore, tai
+// "Afif@Student.sust.edu " ar "afif@student.sust.edu" ekta i account.
 func normalizeSignup(req *SignupRequest) {
 	req.RegNo = strings.TrimSpace(req.RegNo)
 	req.FullName = strings.TrimSpace(req.FullName)

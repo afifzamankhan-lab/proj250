@@ -1,9 +1,9 @@
--- Migration: 000004_day7_classroom.up.sql
--- Day 7 (Afif): Teacher Panel attendance + class updates.
--- Idempotent (IF NOT EXISTS), so db.EnsureSchema can run it on every start.
+-- Migration 000004: Day 7 (Afif)
+-- teacher panel er attendance ar class update.
+-- IF NOT EXISTS, tai db.EnsureSchema protibar start e chalate pare.
 
--- One row per student per class day. The PRIMARY KEY makes it impossible to
--- have two marks for the same student on the same day of the same course.
+-- protita student er protidin er class e ekta row. PRIMARY KEY er karone
+-- same course e same din e ekjon student er duita mark hote pare na.
 CREATE TABLE IF NOT EXISTS class_attendance (
     offering_id    VARCHAR(60)  NOT NULL,
     class_date     DATE         NOT NULL,
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS class_attendance (
 );
 CREATE INDEX IF NOT EXISTS idx_class_attendance_reg ON class_attendance(reg_no);
 
--- Assignments / class tests / vivas a teacher pushes to the whole class.
+-- assignment / class test / viva ja teacher puro class ke pathay.
 CREATE TABLE IF NOT EXISTS class_posts (
     id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     offering_id  VARCHAR(60)  NOT NULL,

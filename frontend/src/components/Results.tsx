@@ -1,9 +1,9 @@
 "use client";
-// SUST CSE Portal - Results (Afif Zaman Khan, 2023331020)
-// StudentResults: the result PDFs the department published for my batch, and
-// my own notes (CGPA and course grades I write down myself, seen only by me).
-// PublishResults: the developer pastes the link of a result PDF; the server
-// saves it and posts a "Result published" notice to that batch.
+// SUST CSE Portal - result (Afif Zaman Khan, 2023331020)
+// StudentResults: department amar batch er jonno je result PDF dise, ar
+// amar nijer note (CGPA ar course grade ja ami likhi, shudhu ami dekhi).
+// PublishResults: developer result PDF er link boshay; server save
+// kore ar oi batch e "Result published" notice dey.
 
 import React, { useCallback, useEffect, useState } from "react";
 import {

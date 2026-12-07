@@ -1,4 +1,4 @@
-// Package auth - Authored by Afif Zaman Khan (2023331020)
+// Package auth - Afif Zaman Khan (2023331020)
 package auth
 
 import (
@@ -17,7 +17,7 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 	if _, err := svc.AddStudent(ctx, cr, "2023331001", "  Raduanul   Haque Maruf "); err != nil {
 		t.Fatal(err)
 	}
-	// Another batch (the portal is CSE 23 only), a normal student, a bad reg no, a duplicate: all refused.
+	// onno batch (portal shudhu CSE 23), normal student, bhul reg no, duplicate: sob reject.
 	if _, err := svc.AddStudent(ctx, cr, "2022331010", "Tusher Ahmed"); !errors.Is(err, ErrInvalidRegNo) {
 		t.Fatalf("other batch: %v", err)
 	}
@@ -30,7 +30,7 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 	if _, err := svc.AddStudent(ctx, cr, "2023331001", "Again"); !errors.Is(err, ErrRegNoExists) {
 		t.Fatalf("duplicate: %v", err)
 	}
-	// The developer may add students too.
+	// developer o student add korte pare.
 	if _, err := svc.AddStudent(ctx, dev, "2023331050", "Some Student"); err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 		t.Fatalf("row: %+v", list[0])
 	}
 
-	// No password works until the student sets one, and sign-up points to "Forgot password".
+	// student password set na kora porjonto kono password cholbe na, sign up "Forgot password" dekhay.
 	if _, err := svc.Login(ctx, LoginRequest{Login: "2023331001", Password: UnclaimedPassword}); err == nil {
 		t.Fatal("an added student must not log in before setting a password")
 	}
@@ -53,7 +53,7 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 		t.Fatalf("signup: want ErrAddedByCR, got %v", err)
 	}
 
-	// The CR fixes a name; a reg no outside CSE 23 is refused.
+	// CR nam thik kore; CSE 23 er baire reg no reject.
 	if err := svc.RenameStudent(ctx, cr, "2023331001", "Raduanul Haque"); err != nil {
 		t.Fatal(err)
 	}

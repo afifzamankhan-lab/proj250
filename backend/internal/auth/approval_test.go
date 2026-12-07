@@ -11,7 +11,7 @@ func TestCRApprovalFlow(t *testing.T) {
 	svc := newTestService()
 	svc.EnableApproval([]string{"2023331020", "2024331020"})
 
-	// 1. Signup creates a pending account and gives no tokens.
+	// 1. signup pending account banay, kono token dey na.
 	res, err := svc.Signup(ctx, validSignup()) // reg 2023331045
 	if err != nil {
 		t.Fatal(err)
@@ -20,7 +20,7 @@ func TestCRApprovalFlow(t *testing.T) {
 		t.Fatalf("signup should be pending without tokens: %+v", res)
 	}
 
-	// 2. Right password, but still pending -> cannot log in.
+	// 2. password thik, kintu ekhono pending -> login hobe na.
 	if _, err := svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "Secret123"}); !errors.Is(err, ErrAccountPending) {
 		t.Fatalf("want ErrAccountPending, got %v", err)
 	}
@@ -29,7 +29,7 @@ func TestCRApprovalFlow(t *testing.T) {
 	cr24 := Approver{Role: "student", RegNo: "2024331020"}
 	normal := Approver{Role: "student", RegNo: "2023331019"}
 
-	// 3. The CR of batch 2023 sees it; the CR of 2024 does not; a normal student is refused.
+	// 3. 2023 er CR dekhe, 2024 er CR dekhe na, normal student pay na.
 	list, err := svc.PendingStudents(ctx, cr23)
 	if err != nil || len(list) != 1 {
 		t.Fatalf("CR 23 should see 1 request, got %d (%v)", len(list), err)
@@ -45,19 +45,19 @@ func TestCRApprovalFlow(t *testing.T) {
 		t.Fatalf("CR of another batch: want ErrNotApprover, got %v", err)
 	}
 
-	// 4. Own CR approves -> login works.
+	// 4. nijer CR approve korle -> login hoy.
 	if err := svc.ApproveStudent(ctx, cr23, id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "Secret123"}); err != nil {
 		t.Fatalf("approved student should log in: %v", err)
 	}
-	// An approved account can no longer be "rejected" (deleted).
+	// approve hoye jawa account r "reject" (delete) kora jay na.
 	if err := svc.RejectStudent(ctx, Approver{Role: "admin"}, id); !errors.Is(err, ErrUserNotFound) {
 		t.Fatalf("approved account must not be deletable: %v", err)
 	}
 
-	// 5. Reject removes the request, so the reg no can sign up again.
+	// 5. reject request muche dey, tai oi reg no abar sign up korte pare.
 	req2 := validSignup()
 	req2.RegNo, req2.Email = "2023331046", ""
 	res2, err := svc.Signup(ctx, req2)
@@ -72,7 +72,7 @@ func TestCRApprovalFlow(t *testing.T) {
 	}
 }
 
-// Afif: teachers register with any email and only the developer can approve them.
+// Afif: teacher je kono email diye register kore, shudhu developer approve korte pare.
 func TestTeacherSignupNeedsDeveloper(t *testing.T) {
 	ctx := context.Background()
 	svc := newTestService()

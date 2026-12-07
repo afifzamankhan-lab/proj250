@@ -1,10 +1,10 @@
 "use client";
-// SUST CSE Portal - CR Panel (Usama - Day 7, Afif)
-// Shown only to the CR of the batch (the dashboard checks it with the server).
-// Students: add every classmate with reg no and name (Afif).
-// Approvals: approve students who signed up themselves (Afif).
-// Lab Booking and CR chat (Usama).
-// The Go API checks again on every request that the caller is the CR.
+// SUST CSE Portal - CR Panel (Usama Day 7, Afif)
+// shudhu batch er CR dekhe (dashboard server ke jiggesh kore).
+// Students: reg no ar nam diye sob classmate add (Afif).
+// Approvals: nije sign up kora student approve (Afif).
+// Lab Booking ar CR chat (Usama).
+// Go API protita request e abar check kore je caller i CR.
 
 import React, { useCallback, useState } from "react";
 import LabBooking from "@/components/LabBooking";

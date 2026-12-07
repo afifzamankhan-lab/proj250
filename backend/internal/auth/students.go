@@ -1,13 +1,13 @@
-// Package auth - CR adds the students of their batch (Afif Zaman Khan, 2023331020)
+// Package auth - CR nijer batch er student add kore (Afif Zaman Khan, 2023331020)
 //
-// The CR (or the developer) types each student's registration number and name
-// in the CR Panel, one by one. That creates the account WITHOUT a password, so
-// nobody can log in to it yet. The student then sets their own password with
-// "Forgot password" on the sign-in page: the 6-digit code goes to
-// <reg_no>@student.sust.edu, which only that student can read.
+// CR (ba developer) CR Panel e ekjon ekjon kore reg no ar nam lekhe.
+// tate password CHARA account bane, tai ekhono keu login korte pare na.
+// student tarpor sign-in page er "Forgot password" diye nijer password set kore:
+// 6 digit code jay <reg_no>@student.sust.edu e, ja shudhu oi student
+// porte pare.
 //
-// Only the reg no and name are stored here. Phone numbers, blood groups and
-// personal emails from the class form are not stored.
+// ekhane shudhu reg no ar nam rakhi. class form er phone number, blood group,
+// personal email rakhi na.
 package auth
 
 import (
@@ -19,24 +19,24 @@ import (
 	"unicode/utf8"
 )
 
-// UnclaimedPassword is stored instead of a bcrypt hash until the student sets a
-// password. It is not a valid bcrypt hash, so no typed password can match it.
+// UnclaimedPassword: student password set na kora porjonto bcrypt hash er jaygay eta thake.
+// eta valid bcrypt hash na, tai kono lekha password er shathe mile na.
 const UnclaimedPassword = "!unclaimed"
 
 var (
-	// It wraps ErrRegNoExists, so every handler already answers 409 with this text.
+	// ErrRegNoExists er moddhe ase, tai sob handler age thekei 409 diye ei lekha dey.
 	ErrAddedByCR    = fmt.Errorf("%w: your CR has already added you, so use \"Forgot password\" on the sign-in page to set your password", ErrRegNoExists)
 	ErrNotYourBatch = errors.New("a CR can add or edit only the students of their own batch")
 )
 
-// BatchStudent is one row of the CR's student list.
+// BatchStudent: CR er student list er ekta row.
 type BatchStudent struct {
 	RegNo     string `json:"reg_no"`
 	Name      string `json:"name"`
-	Activated bool   `json:"activated"` // false until the student sets a password
+	Activated bool   `json:"activated"` // student password set na kora porjonto false
 }
 
-// studentBatchFor: a CR works on their own batch; the developer on any batch.
+// studentBatchFor: CR nijer batch e kaj kore, developer je kono batch e.
 func (s *Service) studentBatchFor(a Approver, wanted string) (string, error) {
 	b, err := s.approverBatch(a)
 	if err != nil {
@@ -54,7 +54,7 @@ func (s *Service) studentBatchFor(a Approver, wanted string) (string, error) {
 	return b, nil
 }
 
-// BatchStudents lists the (approved) students of one batch, by reg no.
+// BatchStudents: ekta batch er (approved) student, reg no onujayi.
 func (s *Service) BatchStudents(ctx context.Context, a Approver, batch string) ([]BatchStudent, string, error) {
 	b, err := s.studentBatchFor(a, strings.TrimSpace(batch))
 	if err != nil {
@@ -78,14 +78,14 @@ func (s *Service) BatchStudents(ctx context.Context, a Approver, batch string) (
 }
 
 func cleanStudentName(name string) (string, error) {
-	name = strings.Join(strings.Fields(name), " ") // trim and squeeze spaces
+	name = strings.Join(strings.Fields(name), " ") // space trim kore, beshi space ek kore
 	if n := utf8.RuneCountInString(name); n < 3 || n > 100 {
 		return "", ErrInvalidName
 	}
 	return name, nil
 }
 
-// AddStudent creates one student account without a password.
+// AddStudent: password chara ekta student account banay.
 func (s *Service) AddStudent(ctx context.Context, a Approver, regNo, name string) (*BatchStudent, error) {
 	regNo = strings.TrimSpace(regNo)
 	if err := ValidateRegNo(regNo); err != nil {
@@ -104,7 +104,7 @@ func (s *Service) AddStudent(ctx context.Context, a Approver, regNo, name string
 	return &BatchStudent{RegNo: regNo, Name: name}, nil
 }
 
-// RenameStudent corrects a student's name.
+// RenameStudent: student er nam thik kore.
 func (s *Service) RenameStudent(ctx context.Context, a Approver, regNo, name string) error {
 	regNo = strings.TrimSpace(regNo)
 	if err := ValidateRegNo(regNo); err != nil {
@@ -128,7 +128,7 @@ func (s *Service) RenameStudent(ctx context.Context, a Approver, regNo, name str
 	return err
 }
 
-// addedByCR: signing up with a reg no the CR already added gets a clear hint.
+// addedByCR: CR je reg no add korse oita diye sign up korle porishkar hint dey.
 func (s *Service) addedByCR(ctx context.Context, regNo string) bool {
 	u, err := s.store.FindByLogin(ctx, strings.TrimSpace(regNo))
 	return err == nil && u.PasswordHash == UnclaimedPassword

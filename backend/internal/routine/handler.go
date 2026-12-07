@@ -1,5 +1,5 @@
-// Package routine - Authored by Afif Zaman Khan (2023331020)
-// HTTP Handler for routine REST endpoints
+// Package routine - Afif Zaman Khan (2023331020)
+// routine er REST endpoint er handler
 package routine
 
 import (
@@ -135,12 +135,12 @@ func (h *Handler) CheckRoomConflict(w http.ResponseWriter, r *http.Request) {
 
 	startMin, _ := strconv.Atoi(r.URL.Query().Get("start"))
 	if startMin <= 0 {
-		startMin = 540 // Default 9:00 AM
+		startMin = 540 // default sokal 9:00
 	}
 
 	endMin, _ := strconv.Atoi(r.URL.Query().Get("end"))
 	if endMin <= 0 {
-		endMin = startMin + 45 // Default 45 mins period
+		endMin = startMin + 45 // default 45 minute er period
 	}
 
 	room := r.URL.Query().Get("room")

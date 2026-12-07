@@ -1,7 +1,7 @@
 "use client";
-// SUST CSE Portal - Developer: course allocation (Afif Zaman Khan, 2023331020)
-// Course teachers change every year. The developer gives each course to an
-// approved teacher; that teacher then sees it in their Teacher Panel.
+// SUST CSE Portal - developer: course allocation (Afif Zaman Khan, 2023331020)
+// course er teacher protibochor bodlay. developer protita course ekjon
+// approved teacher ke dey; tarpor oi teacher nijer Teacher Panel e sheta dekhe.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { CourseRow, Teacher, allocateCourse, batchName, fetchAllocations } from "@/lib/allocation";

@@ -1,4 +1,4 @@
-// SUST CSE Portal - Teacher Panel & "My Class" API client (Afif Zaman Khan - Day 7)
+// SUST CSE Portal - Teacher Panel ar "My Class" er API client (Afif Zaman Khan, Day 7)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface Offering {
@@ -41,7 +41,7 @@ export interface RosterView {
   date: string;
   already_marked: boolean;
   students: RosterEntry[];
-  removed: RosterEntry[]; // Afif: removed by the teacher (did not register for the course)
+  removed: RosterEntry[]; // Afif: teacher soraise (course e register kore nai)
 }
 
 export interface MarkResult {
@@ -117,7 +117,7 @@ export async function saveAttendance(offeringId: string, date: string, present: 
   return readJson(res, "Could not save attendance");
 }
 
-// Afif: remove a student who did not register for this course, or add them back.
+// Afif: course e register na kora student sorano, ba ferot ana.
 export async function setStudentRemoved(offeringId: string, regNo: string, removed: boolean): Promise<void> {
   const action = removed ? "remove" : "restore";
   const res = await authFetch(`${T}/offerings/${id(offeringId)}/students/${id(regNo)}/${action}`, { method: "POST" });
@@ -148,9 +148,9 @@ export async function fetchMyClass(): Promise<StudentOverview> {
   return readJson(await authFetch(`${API_BASE}/classroom/me`), "Could not load your attendance");
 }
 
-// Shared helpers for both panels
+// duita panel er common helper
 export function todayISO(): string {
-  // Bangladesh date (UTC+6), the same day the Go server uses.
+  // Bangladesh er tarikh (UTC+6), Go server je din dhore.
   return new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
 }
 

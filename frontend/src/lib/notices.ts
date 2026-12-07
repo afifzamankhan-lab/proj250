@@ -1,4 +1,4 @@
-// SUST CSE Portal - Notice Board API client (Afif Zaman Khan - Day 6)
+// SUST CSE Portal - notice board er API client (Afif Zaman Khan, Day 6)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface Notice {
@@ -6,7 +6,7 @@ export interface Notice {
   title: string;
   content: string;
   category: string;
-  target_batch: string; // "2021".."2025" or "all"
+  target_batch: string; // "2023" ba "all"
   is_urgent: boolean;
   author_name: string;
   author_reg_no?: string;

@@ -1,4 +1,4 @@
-// Package notice - Authored by Afif Zaman Khan (2023331020) - Day 6
+// Package notice - Afif Zaman Khan (2023331020), Day 6
 package notice
 
 import (
@@ -19,18 +19,18 @@ import (
 
 var ErrNotFound = errors.New("notice not found")
 
-// Store is the storage the Service talks to (same idea as auth.Store):
-// PostgresStore for production, MemoryStore when no database is configured.
+// Store: Service je storage er shathe kotha bole (auth.Store er moto i):
+// live e PostgresStore, database na thakle MemoryStore.
 type Store interface {
 	Create(ctx context.Context, n *Notice) error
-	// List returns notices for one batch PLUS notices sent to "all".
-	// batch == "" means every notice (used for teachers/admins).
+	// List: ek batch er notice SHATHE "all" er notice.
+	// batch == "" mane sob notice (teacher/admin er jonno).
 	List(ctx context.Context, batch string, limit int) ([]Notice, error)
 	FindByID(ctx context.Context, id string) (*Notice, error)
 	Delete(ctx context.Context, id string) error
 }
 
-// sortFeed puts urgent notices first, then newest first.
+// sortFeed: urgent age, tarpor notun age.
 func sortFeed(list []Notice) {
 	sort.SliceStable(list, func(i, j int) bool {
 		if list[i].IsUrgent != list[j].IsUrgent {
@@ -40,11 +40,11 @@ func sortFeed(list []Notice) {
 	})
 }
 
-// ─── MemoryStore (local development) ─────────────────────────────────────────
+// --- MemoryStore (local development) ---
 
 type MemoryStore struct {
 	mu       sync.Mutex
-	filePath string // optional: save notices as JSON so they survive a restart
+	filePath string // chaile notice JSON e save, restart er por o thake
 	notices  map[string]*Notice
 }
 
@@ -65,7 +65,7 @@ func NewMemoryStore(filePath string) *MemoryStore {
 	return m
 }
 
-// diskNotice includes AuthorID, which Notice hides from JSON responses.
+// diskNotice e AuthorID thake, ja Notice JSON response e lukay.
 type diskNotice struct {
 	Notice
 	AuthorID string `json:"author_id"`
@@ -134,7 +134,7 @@ func (m *MemoryStore) Delete(_ context.Context, id string) error {
 	return nil
 }
 
-// ─── PostgresStore (production: Supabase) ────────────────────────────────────
+// --- PostgresStore (live: Supabase) ---
 
 type PostgresStore struct {
 	db *db.DB
@@ -157,10 +157,10 @@ func scanNotice(row pgx.Row) (*Notice, error) {
 	return &n, err
 }
 
-// All queries use $1, $2 placeholders: user text is never glued into the SQL string,
-// so SQL injection is impossible here.
+// sob query te $1, $2 placeholder: user er lekha kokhono SQL string e jora lage na,
+// tai ekhane SQL injection shombhob na.
 func (s *PostgresStore) Create(ctx context.Context, n *Notice) error {
-	// target_role (an existing column) stores the author's role, e.g. "student" (CR) or "teacher".
+	// target_role (purono column) e author er role thake, jemon "student" (CR) ba "teacher".
 	return s.db.Pool.QueryRow(ctx, `
 		INSERT INTO notices (title, content, category, target_batch, is_urgent, posted_by, author_name, author_reg_no, target_role)
 		VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::uuid, $7, $8, $9)

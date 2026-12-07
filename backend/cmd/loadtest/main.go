@@ -1,19 +1,19 @@
-// Load tester for the SUST CSE Portal API - Authored by Afif Zaman Khan (2023331020) - Day 8
+// API er load test - Afif Zaman Khan (2023331020), Day 8
 //
-// It logs in once, then N goroutines ("virtual users") call the API as fast as
-// they can for a fixed time and we report requests/second and latency
-// percentiles (p50 / p95 / p99). Only the Go standard library is used.
+// ekbar login kore, tarpor N ta goroutine (virtual user) ekta fixed time dhore
+// joto pare API call kore. sheshe req/sec ar latency (p50 / p95 / p99) dekhai.
+// shudhu Go er standard library use korsi.
 //
-// Examples (server must be running):
+// chalanor niyom (server chalu thakte hobe):
 //
-//	go run ./cmd/loadtest -c 50 -d 20s                       # students' read traffic
-//	go run ./cmd/loadtest -c 50 -d 20s -login 2023331020 -password Password@123 \
-//	   -paths /classroom/teacher/offerings,/classroom/teacher/offerings/cse2257-2023/report
+// go run ./cmd/loadtest -c 50 -d 20s                       # student der read traffic
+// go run ./cmd/loadtest -c 50 -d 20s -login 2023331020 -password Password@123 \
+// -paths /classroom/teacher/offerings,/classroom/teacher/offerings/cse3163-2023/report
 //
-// Note: the API rate limiter allows 60 requests/minute per IP. Every virtual user
-// here has the same IP, so to measure raw speed start the server with
-// RATE_LIMIT_API_PER_MIN=1000000. With the normal limit you will see 429s:
-// that is the limiter protecting the server, not an error.
+// kheyal korbi: rate limiter ekta IP ke minute e 60 ta request dey. ekhane sob
+// virtual user er IP same, tai asol speed mapte hole server
+// RATE_LIMIT_API_PER_MIN=1000000 diye chalabi. normal limit e 429 ashbe,
+// oita error na, limiter server ke bachacche.
 package main
 
 import (
@@ -31,7 +31,7 @@ import (
 )
 
 type result struct {
-	status  int // 0 = network error
+	status  int // 0 mane network error
 	latency time.Duration
 }
 
@@ -60,7 +60,7 @@ func main() {
 	results := make(chan result, 10000)
 	var all []result
 	collected := make(chan struct{})
-	go func() { // one goroutine collects every result, so no lock is needed
+	go func() { // ekta goroutine i sob result jog kore, tai lock lage na
 		for r := range results {
 			all = append(all, r)
 		}
@@ -80,7 +80,7 @@ func main() {
 				resp, err := client.Do(req)
 				r := result{latency: time.Since(t0)}
 				if err == nil {
-					io.Copy(io.Discard, resp.Body) // read the body so the connection is reused
+					io.Copy(io.Discard, resp.Body) // body ta pore felte hobe, tahole connection abar use hoy
 					resp.Body.Close()
 					r.status = resp.StatusCode
 				}
@@ -116,7 +116,7 @@ func getToken(base, login, password string) (string, error) {
 	return out.Data.AccessToken, nil
 }
 
-// percentile of an already sorted list, e.g. p=95 -> the value 95% of requests were faster than.
+// sorted list er percentile. jemon p=95 mane 95% request er cheye beshi fast holo ei value.
 func percentile(sorted []time.Duration, p float64) time.Duration {
 	if len(sorted) == 0 {
 		return 0

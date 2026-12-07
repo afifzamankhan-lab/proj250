@@ -1,27 +1,27 @@
-// Package notice - Authored by Afif Zaman Khan (2023331020) - Day 6
-// Batch-targeted notice board: CRs and teachers post, students read their batch's feed.
+// Package notice - Afif Zaman Khan (2023331020), Day 6
+// batch onujayi notice board: CR ar teacher post kore, student nijer batch er feed pore.
 package notice
 
 import "time"
 
-// Notice is one announcement shown on the portal's notice board.
+// Notice: notice board e dekhano ekta ghoshona.
 type Notice struct {
 	ID          string    `json:"id"`
 	Title       string    `json:"title"`
 	Content     string    `json:"content"`
 	Category    string    `json:"category"`     // Academic, Exam, Class, Event, General
-	TargetBatch string    `json:"target_batch"` // "2021".."2025" or "all"
+	TargetBatch string    `json:"target_batch"` // "2023" ba "all"
 	IsUrgent    bool      `json:"is_urgent"`
-	AuthorID    string    `json:"-"` // internal only: never sent to the browser
+	AuthorID    string    `json:"-"` // shudhu bhitore: browser e kokhono pathai na
 	AuthorName  string    `json:"author_name"`
 	AuthorRegNo string    `json:"author_reg_no,omitempty"`
 	AuthorRole  string    `json:"author_role"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// CreateRequest is the JSON body for POST /api/v1/notices.
-// There is no "author" field: the author always comes from the verified JWT,
-// so nobody can post a notice in someone else's name.
+// CreateRequest: POST /api/v1/notices er JSON body.
+// "author" field nai: author sob shomoy verified JWT theke ashe,
+// tai keu onno karo name notice dite pare na.
 type CreateRequest struct {
 	Title       string `json:"title" validate:"required"`
 	Content     string `json:"content" validate:"required"`
@@ -30,7 +30,7 @@ type CreateRequest struct {
 	IsUrgent    bool   `json:"is_urgent"`
 }
 
-// Author is the logged-in user taken from the JWT (plus their display name).
+// Author: JWT theke login kora user (shathe tar nam).
 type Author struct {
 	UserID string
 	Role   string
@@ -38,12 +38,12 @@ type Author struct {
 	Name   string
 }
 
-// Permissions tells the frontend whether to show the "Post Notice" form.
+// Permissions: frontend "Post Notice" form dekhabe kina.
 type Permissions struct {
 	CanPost        bool     `json:"can_post"`
 	IsCR           bool     `json:"is_cr"`
 	AllowedBatches []string `json:"allowed_batches"`
 }
 
-// Categories accepted by the API (anything else is rejected).
+// API je category nibe (baki sob reject).
 var Categories = []string{"Academic", "Exam", "Class", "Event", "General"}

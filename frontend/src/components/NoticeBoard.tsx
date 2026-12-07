@@ -1,6 +1,6 @@
 "use client";
-// SUST CSE Portal - Notice Board (Afif Zaman Khan - Day 6)
-// Students see their own batch's notices + notices for everyone. CRs/teachers can post.
+// SUST CSE Portal - notice board (Afif Zaman Khan, Day 6)
+// student nijer batch er notice + sobar notice dekhe. CR/teacher post korte pare.
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -13,8 +13,8 @@ import {
   fetchNotices,
 } from "@/lib/notices";
 
-// Afif: show https links in a notice (e.g. a result PDF) as clickable links.
-// React escapes the text, and only https:// is turned into a link.
+// Afif: notice e https link (jemon result PDF) click kora jay emon kore dekhai.
+// React lekha escape kore, ar shudhu https:// link hoy.
 function withLinks(text: string): React.ReactNode[] {
   return text.split(/(https:\/\/[^\s]+)/g).map((part, i) =>
     i % 2 === 1 ? (
@@ -68,8 +68,8 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
   const [posting, setPosting] = useState(false);
   const [flash, setFlash] = useState("");
 
-  // Fetch the feed + "can I post?" from the Go API. `isActive` stops state updates
-  // if the user has already left the tab when the response arrives.
+  // Go API theke feed + "ami post korte pari?" ani. user response ashar age
+  // tab chere gele `isActive` state update bondho kore.
   const fetchAll = useCallback((isActive: () => boolean = () => true) => {
     return Promise.all([fetchNotices(), fetchNoticePermissions()])
       .then(([list, p]) => {
@@ -141,7 +141,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      {/* Header */}
+      {/* header */}
       <div style={{
         background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: "18px 22px",
         boxShadow: "none", display: "flex", justifyContent: "space-between",
@@ -181,7 +181,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
         </div>
       )}
 
-      {/* Compose form (only CRs / teachers see this; the Go server checks again anyway) */}
+      {/* notice lekhar form (shudhu CR / teacher dekhe; Go server abar check kore) */}
       {composing && perms?.can_post && (
         <form onSubmit={submit} style={{
           background: "#ffffff", border: "1px solid #111111", borderRadius: 4, padding: "18px 22px",
@@ -231,7 +231,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
         </form>
       )}
 
-      {/* Filters */}
+      {/* filter */}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {["All", "Urgent", ...NOTICE_CATEGORIES].map(f => (
           <button key={f} type="button" onClick={() => setFilter(f)} style={{
@@ -245,7 +245,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
         ))}
       </div>
 
-      {/* Feed */}
+      {/* feed */}
       {loading ? (
         <div style={{ color: "#525252", fontWeight: 500 }}>Loading notices from the Go API…</div>
       ) : loadError ? (
@@ -280,7 +280,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
                 <span style={{ marginLeft: "auto", fontSize: 12, color: "#737373", fontWeight: 500 }}>{timeAgo(n.created_at)}</span>
               </div>
               <h3 style={{ fontWeight: 600, fontSize: 16, color: "#111111", marginBottom: 4 }}>{n.title}</h3>
-              {/* React escapes this text, so any HTML in a notice is shown as text, never executed (XSS-safe). */}
+              {/* React ei lekha escape kore, tai notice e HTML thakle lekha hisabe dekhay, chole na (XSS safe). */}
               <p style={{ fontSize: 14, color: "#525252", whiteSpace: "pre-wrap", lineHeight: 1.55 }}>{withLinks(n.content)}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
                 <span style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>

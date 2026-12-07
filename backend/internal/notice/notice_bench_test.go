@@ -1,5 +1,5 @@
-// Package notice - Authored by Afif Zaman Khan (2023331020) - Day 8
-// Benchmarks: run with  go test -bench=. -benchmem ./internal/notice/
+// Package notice - Afif Zaman Khan (2023331020), Day 8
+// benchmark: chalao  go test -bench=. -benchmem ./internal/notice/
 package notice
 
 import (
@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Feed with 500 notices on the board (filter by batch + urgent-first sort + top 50).
+// board e 500 notice thakle feed (batch filter + urgent age sort + upor er 50 ta).
 func BenchmarkFeed(b *testing.B) {
 	s := newTestService()
 	ctx := context.Background()
@@ -30,7 +30,7 @@ func BenchmarkFeed(b *testing.B) {
 	}
 }
 
-// Validation + RBAC + save of one notice.
+// ekta notice er validation + RBAC + save.
 func BenchmarkCreate(b *testing.B) {
 	s := newTestService()
 	ctx := context.Background()

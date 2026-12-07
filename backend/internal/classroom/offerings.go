@@ -1,13 +1,13 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
 package classroom
 
-// DefaultOfferings says which teacher teaches which course to which batch.
-// The ownership check uses TeacherEmail: a teacher can only take attendance and
-// push updates for the courses listed here under their own email.
+// DefaultOfferings: kon teacher kon batch ke kon course poray.
+// course kar sheta TeacherEmail diye check hoy: teacher shudhu nijer email e
+// ekhane thaka course er attendance nite ar update pathate pare.
 var DefaultOfferings = []Offering{
-	// CSE 23, 3/1 semester (session 2023-24), teachers from the department's
-	// course list. The developer can give a course to another approved teacher
-	// in "Teachers & Courses", which overrides this list.
+	// CSE 23, 3/1 semester (session 2023-24), teacher department er course
+	// list theke. developer "Teachers & Courses" e onno approved teacher ke
+	// course dite pare, tokhon ei list er upor sheta boshe.
 	{ID: "cse3163-2023", CourseCode: "CSE 0612 3163", CourseTitle: "Database System", Batch: "2023", Kind: "theory",
 		TeacherEmail: "hac.cse23@sust.edu", TeacherName: "Dr. Husne Ara Chowdhury"},
 	{ID: "cse3164-2023", CourseCode: "CSE 0612 3164", CourseTitle: "Database System Lab", Batch: "2023", Kind: "lab",

@@ -1,8 +1,8 @@
 // SUST CSE Portal - CSE 23, 3/1 (session 2023-24) routine (Afif Zaman Khan, 2023331020)
-// The official routine is one short list per section: day, first and last
-// period, course, room, teacher. The day list and the weekly grid on the
-// Schedule page are built from it. The Go backend has the same list
-// (backend/internal/routine/routine31.go) for "now in class" and free rooms.
+// official routine protita section er ekta choto list: din, prothom ar shesh
+// period, course, room, teacher. Schedule page er din er list ar weekly
+// grid eta theke bane. Go backend eo same list ase
+// (backend/internal/routine/routine31.go), "ekhon class" ar khali room er jonno.
 
 export const SEMESTER_31 = "3/1 (Session 2023–24)";
 
@@ -14,7 +14,7 @@ export interface Course31 {
   type: "theory" | "lab";
 }
 
-// Teachers from the department's 3/1 course list. The routine uses their initials.
+// department er 3/1 course list er teacher. routine e initial use hoy.
 export const TEACHERS: Record<string, string> = {
   HAC: "Dr. Husne Ara Chowdhury",
   MM: "Md. Masum",
@@ -38,7 +38,7 @@ export const COURSES_5TH: Course31[] = [
 
 export const ROOMS_31 = ["Gallery 2", "Room 629", "Lab 303", "Lab 304", "Lab 630"];
 
-// [day (0 = Sunday), first period, last period, code, room, teacher]
+// [din (0 = robibar), prothom period, shesh period, code, room, teacher]
 type Slot = [number, number, number, string, string, string];
 
 const ROUTINE_A: Slot[] = [
@@ -79,7 +79,7 @@ const ROUTINE_B: Slot[] = [
   [4, 7, 9, "CSE 0613 3142", "Lab 303", "AAT"],
 ];
 
-// Period start in minutes from midnight; 45 minutes each. Period 6 is lunch.
+// period shuru midnight theke minute e; protita 45 minute. period 6 lunch.
 const START: Record<number, number> = { 1: 540, 2: 585, 3: 630, 4: 675, 5: 720, 7: 825, 8: 870, 9: 915 };
 
 function clock(min: number): string {
@@ -102,7 +102,7 @@ export interface ClassEntry {
 
 const courseOf = (code: string) => COURSES_5TH.find(c => c.code === code);
 
-// Classes of one section on one weekday (0 = Sunday ... 4 = Thursday).
+// ek section er ek diner class (0 = robibar ... 4 = brihoshpotibar).
 export function classesOn(day: number, section: "A" | "B"): ClassEntry[] {
   return (section === "A" ? ROUTINE_A : ROUTINE_B)
     .filter(s => s[0] === day)
@@ -113,7 +113,7 @@ export function classesOn(day: number, section: "A" | "B"): ClassEntry[] {
       course: courseOf(code)?.name ?? code,
       courseCode: code,
       room,
-      teacher: TEACHERS[teacher] ?? teacher, // full name in the day list; the grid keeps initials
+      teacher: TEACHERS[teacher] ?? teacher, // din er list e pura nam; grid e initial
       type: courseOf(code)?.type ?? "theory",
       periods: from === to ? `Period ${from}` : `Periods ${from}–${to}`,
     }));
@@ -127,8 +127,8 @@ export interface GridCell {
   colSpan: number;
 }
 
-// One row of the weekly grid: 9 columns, column 6 is lunch. Free periods next
-// to each other become one empty cell (but never across lunch).
+// weekly grid er ekta row: 9 column, 6 number column lunch. pash pashi
+// khali period mile ekta khali ghor hoy (kintu lunch er opar na).
 export function gridRow(day: number, section: "A" | "B"): GridCell[] {
   const slots = (section === "A" ? ROUTINE_A : ROUTINE_B).filter(s => s[0] === day);
   const cells: GridCell[] = [];

@@ -1,17 +1,17 @@
-// Package resultpub - Published results and personal result notes (Afif Zaman Khan, 2023331020)
+// Package resultpub - result publish ar nijer result note (Afif Zaman Khan, 2023331020)
 //
-// The department publishes results as a PDF. The portal does not keep anyone's
-// marks; the developer only pastes the link to the official result PDF:
+// department result PDF akare dey. portal karo marks rakhe na, developer
+// shudhu official result PDF er link ta boshay:
 //
-//  1. Developer: Results tab -> batch, title ("3/1 term final result") and the
-//     https link of the PDF -> Publish.
-//  2. The server saves it and posts a notice to that batch, so every student
-//     sees "Result published" on their Notice Board with the link.
-//  3. Students see all published results of their batch on their Results page.
+// 1. developer: Results tab -> batch, title ("3/1 term final result") ar
+// PDF er https link -> Publish.
+// 2. server save kore ar oi batch e notice dey, tai sob student notice
+// board e "Result published" link shoho dekhe.
+// 3. student nijer batch er sob result Results page e dekhe.
 //
-// A student who wants to keep track can write down their own CGPA and course
-// grades in "My notes". Those notes belong to that student only: the user id
-// comes from the JWT, so nobody can read or change another student's notes.
+// keu chaile "My notes" e nijer CGPA ar course grade likhe rakhte pare.
+// ei note shudhu oi student er: user id ashe JWT theke, tai keu onno
+// karo note dekhte ba bodlate pare na.
 package resultpub
 
 import (
@@ -34,7 +34,7 @@ var (
 	ErrBadNotes     = errors.New("notes: CGPA must be between 0 and 4, at most 80 rows, short texts only")
 )
 
-// Published is one result PDF link.
+// Published: ekta result PDF er link.
 type Published struct {
 	ID          string    `json:"id"`
 	Batch       string    `json:"batch"`
@@ -44,41 +44,41 @@ type Published struct {
 	PublishedAt time.Time `json:"published_at"`
 }
 
-// PublishRequest comes from the developer's form.
+// PublishRequest: developer er form theke ashe.
 type PublishRequest struct {
 	Batch  string `json:"batch"`
 	Title  string `json:"title"`
 	PDFURL string `json:"pdf_url"`
 }
 
-// NoteRow is one course grade a student wrote down for themself.
+// NoteRow: student er nijer lekha ekta course er grade.
 type NoteRow struct {
-	Semester string `json:"semester"` // e.g. "2/2"
-	Course   string `json:"course"`   // e.g. "CSE 0541 2257"
-	Grade    string `json:"grade"`    // e.g. "A-"
+	Semester string `json:"semester"` // jemon "3/1"
+	Course   string `json:"course"`   // jemon "CSE 0612 3163"
+	Grade    string `json:"grade"`    // jemon "A-"
 }
 
-// Notes are a student's own record (typed by them, not official).
+// Notes: student er nijer record (nije lekhe, official na).
 type Notes struct {
 	CGPA string    `json:"cgpa"`
 	Rows []NoteRow `json:"rows"`
 }
 
-// Caller is the logged-in user, taken from the JWT.
+// Caller: login kora user, JWT theke.
 type Caller struct {
 	UserID, Role, RegNo, Name string
 }
 
-// Store keeps published results and notes (memory or PostgreSQL).
+// Store: published result ar note rakhe (memory ba PostgreSQL).
 type Store interface {
-	List(ctx context.Context) ([]Published, error) // newest first
+	List(ctx context.Context) ([]Published, error) // notun gula age
 	Add(ctx context.Context, p *Published) error
 	Delete(ctx context.Context, id string) error
 	GetNotes(ctx context.Context, userID string) (Notes, error)
 	SaveNotes(ctx context.Context, userID string, n Notes) error
 }
 
-// NotifyFunc posts the "result published" notice to the batch.
+// NotifyFunc: batch e "result published" notice dey.
 type NotifyFunc func(ctx context.Context, c Caller, p Published) error
 
 type Service struct {
@@ -91,7 +91,7 @@ func NewService(store Store, runningBatches []string, notify NotifyFunc) *Servic
 	return &Service{store: store, batches: runningBatches, notify: notify}
 }
 
-// List: a student sees their own batch only; staff see every batch.
+// List: student shudhu nijer batch dekhe, staff sob batch dekhe.
 func (s *Service) List(ctx context.Context, c Caller) ([]Published, error) {
 	all, err := s.store.List(ctx)
 	if err != nil {
@@ -106,8 +106,8 @@ func (s *Service) List(ctx context.Context, c Caller) ([]Published, error) {
 	return out, nil
 }
 
-// checkLink accepts only full https links, so a "javascript:" link can never
-// end up behind the "Open PDF" button.
+// checkLink: shudhu pura https link nei, tai "javascript:" link kokhono
+// "Open PDF" button er pichone dhukte parbe na.
 func checkLink(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
@@ -117,7 +117,7 @@ func checkLink(raw string) (string, error) {
 	return raw, nil
 }
 
-// Publish saves the link and tells the batch on the Notice Board.
+// Publish: link save kore ar notice board e batch ke janay.
 func (s *Service) Publish(ctx context.Context, c Caller, req PublishRequest) (*Published, error) {
 	if c.Role != "admin" {
 		return nil, ErrNotDeveloper
@@ -144,14 +144,14 @@ func (s *Service) Publish(ctx context.Context, c Caller, req PublishRequest) (*P
 	}
 	if s.notify != nil {
 		if err := s.notify(ctx, c, *p); err != nil {
-			return p, err // saved; only the notice failed
+			return p, err // save hoise, shudhu notice hoy nai
 		}
 	}
 	return p, nil
 }
 
-// Delete removes a wrong link (developer only). The notice stays on the board
-// until it is deleted there.
+// Delete: bhul link muche dey (shudhu developer). notice ta board e thake,
+// oikhane delete na kora porjonto.
 func (s *Service) Delete(ctx context.Context, c Caller, id string) error {
 	if c.Role != "admin" {
 		return ErrNotDeveloper
@@ -159,7 +159,7 @@ func (s *Service) Delete(ctx context.Context, c Caller, id string) error {
 	return s.store.Delete(ctx, id)
 }
 
-// MyNotes returns the logged-in student's own notes.
+// MyNotes: login kora student er nijer note dey.
 func (s *Service) MyNotes(ctx context.Context, c Caller) (Notes, error) {
 	if c.Role != "student" {
 		return Notes{}, ErrNotStudent
@@ -167,7 +167,7 @@ func (s *Service) MyNotes(ctx context.Context, c Caller) (Notes, error) {
 	return s.store.GetNotes(ctx, c.UserID)
 }
 
-// SaveMyNotes replaces the logged-in student's notes after checking them.
+// SaveMyNotes: check kore tarpor student er note replace kore.
 func (s *Service) SaveMyNotes(ctx context.Context, c Caller, n Notes) (Notes, error) {
 	if c.Role != "student" {
 		return Notes{}, ErrNotStudent
@@ -186,7 +186,7 @@ func (s *Service) SaveMyNotes(ctx context.Context, c Caller, n Notes) (Notes, er
 	for _, r := range n.Rows {
 		r.Semester, r.Course, r.Grade = strings.TrimSpace(r.Semester), strings.TrimSpace(r.Course), strings.TrimSpace(r.Grade)
 		if r.Course == "" && r.Grade == "" {
-			continue // empty row
+			continue // khali row
 		}
 		if utf8.RuneCountInString(r.Semester) > 20 || utf8.RuneCountInString(r.Course) > 80 || utf8.RuneCountInString(r.Grade) > 10 {
 			return Notes{}, ErrBadNotes

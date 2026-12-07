@@ -1,4 +1,4 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
 package classroom
 
 import (
@@ -19,21 +19,21 @@ import (
 
 var ErrPostNotFound = errors.New("post not found")
 
-// Store: PostgresStore in production, MemoryStore (JSON file) locally.
+// Store: live e PostgresStore, local e MemoryStore (JSON file).
 type Store interface {
-	// SaveSession replaces the attendance of one class day (offering + date).
+	// SaveSession: ekdin er class er attendance replace kore (offering + date).
 	SaveSession(ctx context.Context, s Session) error
-	// Sessions returns every marked day of one offering, oldest first.
+	// Sessions: ekta offering er sob din, purono age.
 	Sessions(ctx context.Context, offeringID string) ([]Session, error)
 
 	CreatePost(ctx context.Context, p *Post) error
-	// Posts returns the posts of the given offerings, newest first.
+	// Posts: deya offering gular post, notun age.
 	Posts(ctx context.Context, offeringIDs []string, limit int) ([]Post, error)
 	FindPost(ctx context.Context, id string) (*Post, error)
 	DeletePost(ctx context.Context, id string) error
 }
 
-// ─── MemoryStore ─────────────────────────────────────────────────────────────
+// --- MemoryStore ---
 
 type MemoryStore struct {
 	mu       sync.Mutex
@@ -46,7 +46,7 @@ type memoryData struct {
 	Posts    map[string]diskPost `json:"posts"`
 }
 
-// diskPost keeps AuthorID, which Post hides from JSON responses.
+// diskPost e AuthorID thake, ja Post JSON response e lukay.
 type diskPost struct {
 	Post
 	AuthorID string `json:"author_id"`
@@ -154,9 +154,9 @@ func (m *MemoryStore) DeletePost(_ context.Context, id string) error {
 	return nil
 }
 
-// ─── PostgresStore ───────────────────────────────────────────────────────────
-// Tables: class_attendance and class_posts (migrations/000004_day7_classroom.up.sql).
-// Every query uses $1, $2 placeholders, so there is no SQL injection.
+// --- PostgresStore ---
+// table: class_attendance ar class_posts (migrations/000004_day7_classroom.up.sql).
+// protita query te $1, $2 placeholder, tai SQL injection nai.
 
 type PostgresStore struct {
 	db *db.DB
@@ -166,8 +166,8 @@ func NewPostgresStore(database *db.DB) *PostgresStore {
 	return &PostgresStore{db: database}
 }
 
-// SaveSession runs in ONE transaction: delete the old marks of that day, insert
-// the new ones. If anything fails, nothing is changed (no half-saved attendance).
+// SaveSession EKTA transaction e chole: oi diner purono mark muche notun
+// gula insert. kichu fail korle kichui bodlay na (adha save hoy na).
 func (s *PostgresStore) SaveSession(ctx context.Context, sess Session) error {
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {

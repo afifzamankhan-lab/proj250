@@ -1,5 +1,5 @@
-// Package routine - Authored by Afif Zaman Khan (2023331020)
-// Service implementation for the Section A and Section B academic routine (data: routine31.go)
+// Package routine - Afif Zaman Khan (2023331020)
+// Section A ar B er routine er service (data: routine31.go)
 package routine
 
 import (
@@ -26,7 +26,7 @@ func NewService() *Service {
 	return s
 }
 
-// initializeRoutines builds the day lists and weekly grids from routine31.go.
+// initializeRoutines: routine31.go theke din er list ar weekly grid banay.
 func (s *Service) initializeRoutines() {
 	s.sectionA, s.sectionB = buildDays(routineA), buildDays(routineB)
 	s.gridA, s.gridB = buildGrid(routineA), buildGrid(routineB)
@@ -38,7 +38,7 @@ func (s *Service) GetDayRoutine(section string, day int) []RoutinePeriod {
 		sec = "B"
 	}
 	if day < 0 || day > 4 {
-		return []RoutinePeriod{} // Friday/Saturday weekend
+		return []RoutinePeriod{} // shukro/shonibar weekend
 	}
 
 	if sec == "A" {
@@ -58,7 +58,7 @@ func (s *Service) GetWeeklyGrid(section string) map[string][]WeeklyGridCell {
 	return s.gridB
 }
 
-// GetCurrentClass calculates the live or next upcoming class based on current time
+// GetCurrentClass: ekhonkar shomoy dekhe cholti ba porer class ber kore
 func (s *Service) GetCurrentClass(section string, now time.Time) CurrentClassResponse {
 	sec := strings.ToUpper(strings.TrimSpace(section))
 	if sec != "A" && sec != "B" {
@@ -66,7 +66,7 @@ func (s *Service) GetCurrentClass(section string, now time.Time) CurrentClassRes
 	}
 
 	weekday := int(now.Weekday())
-	// In SUST, Academic days are Sunday (0) to Thursday (4)
+	// SUST e class er din robibar (0) theke brihoshpotibar (4)
 	if weekday == 5 || weekday == 6 {
 		return CurrentClassResponse{
 			Section:   sec,
@@ -93,7 +93,7 @@ func (s *Service) GetCurrentClass(section string, now time.Time) CurrentClassRes
 	status := "in_class"
 	if current == nil {
 		if currentMin >= 765 && currentMin <= 825 {
-			status = "break" // Lunch break: 12:45 PM - 1:45 PM (765 to 825 mins)
+			status = "break" // lunch break: 12:45 PM - 1:45 PM (765 theke 825 minute)
 		} else if next != nil {
 			status = "between_classes"
 		} else {
@@ -110,7 +110,7 @@ func (s *Service) GetCurrentClass(section string, now time.Time) CurrentClassRes
 	}
 }
 
-// GetRoomAvailability checks which SUST CSE classrooms are occupied or free
+// GetRoomAvailability: kon room e class cholche ar kon ta khali
 func (s *Service) GetRoomAvailability(day int, minuteOfDay int) RoomAvailabilityResponse {
 	dayNames := []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"}
 	dayName := "Weekend"
@@ -120,7 +120,7 @@ func (s *Service) GetRoomAvailability(day int, minuteOfDay int) RoomAvailability
 
 	busySet := make(map[string]bool)
 
-	// Combine classes from both Section A and Section B to find occupied rooms
+	// Section A ar B duitar class mile dekhi kon room bhora
 	checkClasses := func(classes []RoutinePeriod) {
 		for _, c := range classes {
 			if minuteOfDay >= c.StartMin && minuteOfDay < c.EndMin && c.Room != "" {
@@ -176,7 +176,7 @@ func DayNameToIndex(name string) int {
 	}
 }
 
-// CheckRoomBookingConflict checks if a proposed room is already occupied during a given period
+// CheckRoomBookingConflict: oi shomoy oi room e age thekei class ase kina
 func (s *Service) CheckRoomBookingConflict(day int, startMin, endMin int, room string) RoomConflictResponse {
 	dayNames := []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"}
 	dayName := "Weekend"

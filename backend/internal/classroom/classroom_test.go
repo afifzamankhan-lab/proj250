@@ -1,4 +1,4 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
 package classroom
 
 import (
@@ -23,7 +23,7 @@ func newTestService() *Service {
 		return nil, nil
 	}
 	s := NewService(NewMemoryStore(""), DefaultOfferings, roster)
-	fixed := time.Date(2026, 12, 3, 10, 0, 0, 0, dhaka) // a Thursday
+	fixed := time.Date(2026, 12, 3, 10, 0, 0, 0, dhaka) // ekta brihoshpotibar
 	s.now = func() time.Time { return fixed }
 	return s
 }
@@ -79,7 +79,7 @@ func TestMarkWholeClassAndStudentView(t *testing.T) {
 	if err != nil || res.PresentCount != 2 || res.AbsentCount != 1 || res.Updated {
 		t.Fatalf("first mark wrong: %+v %v", res, err)
 	}
-	// Same day again = correction, not a second class.
+	// same din abar = thik kora, notun class na.
 	res, err = s.MarkAttendance(ctx, dsaTeacher, "cse3163-2023", MarkRequest{Date: "2026-12-02", Present: []string{"2023331020"}})
 	if err != nil || !res.Updated || res.AbsentCount != 2 {
 		t.Fatalf("correction wrong: %+v %v", res, err)

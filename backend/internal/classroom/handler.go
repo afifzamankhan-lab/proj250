@@ -1,5 +1,5 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
-// HTTP handlers for the Teacher Panel and the student "My Class" view.
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
+// Teacher Panel ar student er "My Class" er HTTP handler.
 package classroom
 
 import (
@@ -14,7 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// WhoIsFunc looks up the email and display name of a user ID (from the auth store).
+// WhoIsFunc: user ID theke email ar nam khoje (auth store theke).
 type WhoIsFunc func(ctx context.Context, userID string) (email, name string)
 
 type Handler struct {
@@ -26,9 +26,9 @@ func NewHandler(service *Service, whoIs WhoIsFunc) *Handler {
 	return &Handler{service: service, whoIs: whoIs}
 }
 
-// callerFromToken: user_id, role and reg_no come from the verified JWT
-// (AuthMiddleware). The email used for the "is this your course?" check is
-// read from the database, never from the request body.
+// callerFromToken: user_id, role ar reg_no verified JWT (AuthMiddleware) theke.
+// "eta ki tomar course?" check er email database theke pori,
+// request body theke kokhono na.
 func (h *Handler) callerFromToken(r *http.Request) Caller {
 	c := Caller{}
 	c.UserID, _ = r.Context().Value("user_id").(string)
@@ -43,14 +43,14 @@ func (h *Handler) callerFromToken(r *http.Request) Caller {
 	return c
 }
 
-// decodeStrict rejects unknown JSON fields, e.g. {"teacher_email": "..."}.
+// decodeStrict: ochena JSON field reject kore, jemon {"teacher_email": "..."}.
 func decodeStrict(r *http.Request, v interface{}) error {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	return dec.Decode(v)
 }
 
-// writeErr turns service errors into the right HTTP status code.
+// writeErr: service er error ke thik HTTP status e bodlay.
 func writeErr(w http.ResponseWriter, err error, what string) {
 	switch {
 	case errors.Is(err, ErrNoOffering), errors.Is(err, ErrPostNotFound):

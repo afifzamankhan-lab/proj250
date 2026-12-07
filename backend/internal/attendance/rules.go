@@ -1,6 +1,6 @@
-// Package attendance - Authored by Afif Zaman Khan (2023331020)
-// The SUST 75% attendance rule. The teacher's attendance sheet (internal/classroom)
-// uses these three functions to show each student's status per course.
+// Package attendance - Afif Zaman Khan (2023331020)
+// SUST er 75% attendance rule. teacher er attendance sheet (internal/classroom)
+// ei tin ta function diye protita course e student er status dekhay.
 package attendance
 
 import "math"
@@ -8,12 +8,12 @@ import "math"
 type EligibilityStatus string
 
 const (
-	StatusCollegiate    EligibilityStatus = "COLLEGIATE"     // >= 75%: may sit the exam
-	StatusNonCollegiate EligibilityStatus = "NON_COLLEGIATE" // 60% - 74.9%: may sit with a fine
-	StatusDisCollegiate EligibilityStatus = "DIS_COLLEGIATE" // < 60%: barred from the final exam
+	StatusCollegiate    EligibilityStatus = "COLLEGIATE"     // >= 75%: exam dite parbe
+	StatusNonCollegiate EligibilityStatus = "NON_COLLEGIATE" // 60% - 74.9%: fine diye exam dite parbe
+	StatusDisCollegiate EligibilityStatus = "DIS_COLLEGIATE" // < 60%: final exam dite parbe na
 )
 
-// ClassifyStatus applies the SUST Academic Council rule.
+// ClassifyStatus: SUST Academic Council er rule ta lagay.
 func ClassifyStatus(percentage float64) EligibilityStatus {
 	if percentage >= 75.0 {
 		return StatusCollegiate
@@ -24,7 +24,7 @@ func ClassifyStatus(percentage float64) EligibilityStatus {
 	return StatusDisCollegiate
 }
 
-// ComputeSafeBunks: how many next classes can be missed and still stay at 75% or more.
+// ComputeSafeBunks: samner koyta class miss korleo 75% er upore thakbe.
 // attended / (total + x) >= 0.75  =>  x <= attended/0.75 - total
 func ComputeSafeBunks(attended, total int) int {
 	if total <= 0 || attended <= 0 {
@@ -40,7 +40,7 @@ func ComputeSafeBunks(attended, total int) int {
 	return int(math.Floor(bunks))
 }
 
-// ComputeNeededClasses: how many classes in a row are needed to get back to 75%.
+// ComputeNeededClasses: 75% e ferot jete tana koyta class korte hobe.
 // (attended + y) / (total + y) >= 0.75  =>  y >= (0.75*total - attended) / 0.25
 func ComputeNeededClasses(attended, total int) int {
 	if total <= 0 {

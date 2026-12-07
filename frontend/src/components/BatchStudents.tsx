@@ -1,15 +1,15 @@
 "use client";
-// SUST CSE Portal - Students of the batch (Afif Zaman Khan, 2023331020)
-// The CR types each classmate's registration number and name, one by one.
-// That makes an account with no password: the student sets it with
-// "Forgot password" (the code goes to their @student.sust.edu mail).
-// Every student added here shows up in the teachers' attendance sheets.
-// The developer sees the same page (Developer Panel -> Students).
+// SUST CSE Portal - batch er student (Afif Zaman Khan, 2023331020)
+// CR ekjon ekjon kore classmate er reg no ar nam lekhe.
+// tate password chara account bane: student "Forgot password" diye
+// password set kore (code jay tar @student.sust.edu mail e).
+// ekhane add kora protita student teacher er attendance sheet e chole ashe.
+// developer o same page dekhe (Developer Panel -> Students).
 
 import React, { useCallback, useEffect, useState } from "react";
 import { BatchStudent, addBatchStudent, fetchBatchStudents, renameBatchStudent } from "@/lib/students";
 
-const REG = /^2023331\d{3}$/; // CSE 23 only
+const REG = /^2023331\d{3}$/; // shudhu CSE 23
 
 const box: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
 const cell: React.CSSProperties = { padding: "8px 10px", borderTop: "1px solid #e5e5e5", fontSize: 14, color: "#111111" };

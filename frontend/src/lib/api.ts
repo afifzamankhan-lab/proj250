@@ -1,5 +1,5 @@
-// SUST CSE Portal - API Client (Afif Zaman Khan - Day 2 Integration)
-// High-performance, fault-tolerant fetch wrapper for Go backend (Port 8080)
+// SUST CSE Portal - API client (Afif Zaman Khan, Day 2)
+// Go backend (port 8080) er jonno fetch wrapper, bhul holeo shamlay
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL ||
@@ -50,13 +50,13 @@ export interface LiveRoomConflict {
   message: string;
 }
 
-// ─── AUTH (JWT) ────────────────────────────────────────────────────────────────
-// The access token (15 minutes) is kept ONLY in memory (a JS variable).
-// The refresh token is also copied to sessionStorage, so a page refresh keeps
-// the user logged in. sessionStorage belongs to this one tab and is wiped when
-// the tab is closed (unlike localStorage), and the refresh token is single-use:
-// the server replaces it on every refresh and revokes it on logout.
-// The password itself is never stored anywhere in the browser.
+// --- AUTH (JWT) ---
+// access token (15 minute) SHUDHU memory te thake (ekta JS variable).
+// refresh token sessionStorage eo copy kori, tai page refresh e
+// user login thake. sessionStorage shudhu ei tab er, tab bondho korle muche
+// jay (localStorage er moto na), ar refresh token ekbar i chole:
+// server protita refresh e bodle dey ar logout e batil kore.
+// password nije browser e kothao save hoy na.
 
 export interface StudentProfileData {
   student_id: string;
@@ -79,9 +79,9 @@ export interface AuthUser {
   email: string;
   role: string;
   student?: StudentProfileData;
-  // Day 7 (Afif): teacher accounts
+  // Day 7 (Afif): teacher account
   teacher?: { teacher_id?: string; teacher_code?: string; full_name?: string; designation?: string };
-  pending?: boolean; // waiting for CR approval (Afif)
+  pending?: boolean; // CR approval er opekkhay (Afif)
   created_at?: string;
 }
 
@@ -116,7 +116,7 @@ function storeTokens(data: AuthResult): AuthUser {
   try {
     sessionStorage.setItem(SESSION_KEY, data.refresh_token);
   } catch {
-    /* private mode: the login still works until the page is refreshed */
+    /* private mode: page refresh na kora porjonto login chole */
   }
   return data.user;
 }
@@ -127,13 +127,13 @@ function clearTokens() {
   try {
     sessionStorage.removeItem(SESSION_KEY);
   } catch {
-    /* nothing saved */
+    /* kichu save nai */
   }
 }
 
-// refreshOnce trades the refresh token for a new pair. Several requests can get
-// a 401 at the same moment; they all wait for ONE refresh call, because the
-// refresh token is single-use and a second call with it would be refused.
+// refreshOnce: refresh token diye notun pair ane. ek shathe onek request
+// 401 pete pare; sobai EKTA refresh call er jonno opekkha kore, karon
+// refresh token ekbar i chole, ditiyo call reject hoto.
 let refreshing: Promise<AuthUser> | null = null;
 function refreshOnce(): Promise<AuthUser> {
   if (!refreshing) {
@@ -146,12 +146,12 @@ function refreshOnce(): Promise<AuthUser> {
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
-// restoreSession is called once when the page loads. If this tab was logged in
-// before the refresh, it trades the saved refresh token for a new pair and
-// returns the user; otherwise null. Only a 401 (token really invalid or revoked)
-// logs the tab out. A busy server (429), a cold start (5xx) or no network is
-// retried, and the token is kept so the next refresh can try again.
-// The promise is shared, so React calling the effect twice (dev mode) is fine.
+// restoreSession: page load e ekbar call hoy. refresh er age ei tab login
+// thakle save kora refresh token diye notun pair ane ar user ferot dey;
+// noyto null. shudhu 401 (token asholei batil) hole tab logout hoy.
+// server busy (429), cold start (5xx) ba net na thakle abar try kore,
+// token rekhe dey jate porer refresh e abar try kora jay.
+// promise ta share kora, tai React effect duibar chalaleo (dev mode) somossa nai.
 let restoring: Promise<AuthUser | null> | null = null;
 export function restoreSession(): Promise<AuthUser | null> {
   if (!restoring) {
@@ -218,7 +218,7 @@ export function signupRequest(input: {
   otp?: string;
   email_token?: string;
 }): Promise<{ pending: boolean; message: string; user?: AuthUser }> {
-  // Afif: a new student is "pending" until their CR approves, so there are no tokens yet.
+  // Afif: notun student CR approve na kora porjonto "pending", tai ekhono token nai.
   return (async () => {
     let res: Response;
     try {
@@ -249,7 +249,7 @@ export async function fetchGoogleConfig(): Promise<GoogleConfigResponse> {
       return json.data as GoogleConfigResponse;
     }
   } catch {
-    /* ignore */
+    /* bad */
   }
   const envClient = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
   return { enabled: Boolean(envClient), client_id: envClient, sandbox_mode: !envClient };
@@ -338,12 +338,12 @@ export async function logoutRequest(): Promise<void> {
       body: JSON.stringify({ refresh_token: rt }),
     });
   } catch {
-    /* already logged out locally */
+    /* local e age thekei logout */
   }
 }
 
-// authFetch adds "Authorization: Bearer <token>". If the 15-minute access token
-// has expired (401), it uses the refresh token once to get a new pair and retries.
+// authFetch: "Authorization: Bearer <token>" jog kore. 15 minute er access token
+// shesh hole (401) refresh token diye ekbar notun pair ane ar abar try kore.
 export async function authFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const withAuth = (): RequestInit => ({
     ...init,
@@ -357,7 +357,7 @@ export async function authFetch(url: string, init: RequestInit = {}): Promise<Re
       await refreshOnce();
       res = await fetch(url, withAuth());
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) clearTokens(); // really logged out
+      if (err instanceof ApiError && err.status === 401) clearTokens(); // asholei logout
     }
   }
   return res;

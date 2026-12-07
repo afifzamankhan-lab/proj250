@@ -1,9 +1,9 @@
-// Package admin - Authored by Afif Zaman Khan (2023331020) - Day 8
-// Admin Panel: see every account, how many users each batch has, and unlock
-// accounts that got locked after 5 wrong passwords.
+// Package admin - Afif Zaman Khan (2023331020), Day 8
+// Admin Panel: sob account dekha, kon batch e koto user, ar 5 bar bhul
+// password e lock hoya account unlock kora.
 //
-// Security: the router only lets role "admin" in (RequireRoles), and the admin
-// account itself can only be created by the server seed, never from the API.
+// security: router shudhu role "admin" ke dhukte dey (RequireRoles), ar admin
+// account shudhu server er seed banay, API diye kokhono na.
 package admin
 
 import (
@@ -21,14 +21,14 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// UserStore is the small part of auth.Store the admin panel needs.
+// UserStore: auth.Store er je ongsho admin panel er lage.
 type UserStore interface {
 	ListUsers(ctx context.Context) ([]auth.UserRecord, error)
 	FindByID(ctx context.Context, userID string) (*auth.UserRecord, error)
 	SetLoginFailures(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 }
 
-// UserRow is one line in the admin's user table. No password hash is ever sent.
+// UserRow: admin er user table er ekta line. password hash kokhono pathai na.
 type UserRow struct {
 	ID             string    `json:"id"`
 	Email          string    `json:"email"`
@@ -41,7 +41,7 @@ type UserRow struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
-// Overview is the numbers on the admin's first page.
+// Overview: admin er prothom page er shonkha gula.
 type Overview struct {
 	TotalUsers int            `json:"total_users"`
 	ByRole     map[string]int `json:"by_role"`
@@ -121,7 +121,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 		}
 		rows = append(rows, row)
 	}
-	// Locked accounts first, then by role and reg no / email.
+	// age lock kora account, tarpor role ar reg no / email onujayi.
 	sort.SliceStable(rows, func(i, j int) bool {
 		if rows[i].Locked != rows[j].Locked {
 			return rows[i].Locked
@@ -134,7 +134,7 @@ func (h *Handler) Users(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Users retrieved", rows)
 }
 
-// POST /api/v1/admin/users/{id}/unlock — clears the wrong-password counter and the lock.
+// POST /api/v1/admin/users/{id}/unlock - bhul password er count ar lock clear kore.
 func (h *Handler) Unlock(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if _, err := h.store.FindByID(r.Context(), id); err != nil {

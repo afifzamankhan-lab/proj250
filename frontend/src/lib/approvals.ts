@@ -1,4 +1,4 @@
-// SUST CSE Portal - CR approval of new students (Afif Zaman Khan, 2023331020)
+// SUST CSE Portal - notun student er CR approval (Afif Zaman Khan, 2023331020)
 import { API_BASE, ApiError, AuthUser, authFetch } from "@/lib/api";
 
 export interface PendingList {

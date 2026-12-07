@@ -1,25 +1,25 @@
-// Package classroom - Authored by Afif Zaman Khan (2023331020) - Day 7
-// Teacher Panel: a teacher takes attendance for the whole class at once and
-// pushes Assignment / Class Test / Viva / Lab Practical updates to the class.
-// Student Panel: each student sees their own attendance and their class updates.
+// Package classroom - Afif Zaman Khan (2023331020), Day 7
+// Teacher Panel: teacher ekbare puro class er attendance ney ar class e
+// Assignment / Class Test / Viva / Lab Practical er update pathay.
+// student panel: protita student nijer attendance ar class er update dekhe.
 package classroom
 
 import "time"
 
-// Offering = one course taught by one teacher to one batch.
-// Example: "CSE 0612 3163" (Database System) for batch 2023, taught by hac.cse23@sust.edu.
+// Offering = ekjon teacher ekta batch ke ekta course poray.
+// jemon: batch 2023 er "CSE 0612 3163" (Database System), poray hac.cse23@sust.edu.
 type Offering struct {
 	ID           string `json:"id"`
 	CourseCode   string `json:"course_code"`
 	CourseTitle  string `json:"course_title"`
 	Batch        string `json:"batch"`
-	Kind         string `json:"kind"` // "theory" or "lab"
-	TeacherEmail string `json:"-"`    // used for the ownership check, never sent to the browser
+	Kind         string `json:"kind"` // "theory" ba "lab"
+	TeacherEmail string `json:"-"`    // course kar sheta check er jonno, browser e kokhono pathai na
 	TeacherName  string `json:"teacher_name"`
 }
 
-// Session = attendance of one class day. Every student of the batch is either
-// in Present or in Absent.
+// Session = ekdin er class er attendance. batch er protita student hoy
+// Present e noyto Absent e.
 type Session struct {
 	OfferingID   string    `json:"offering_id"`
 	Date         string    `json:"date"` // YYYY-MM-DD
@@ -29,7 +29,7 @@ type Session struct {
 	MarkedAt     time.Time `json:"marked_at"`
 }
 
-// Post = something a teacher pushes to the whole class (assignment, class test, viva...).
+// Post = teacher puro class ke ja pathay (assignment, class test, viva...).
 type Post struct {
 	ID          string    `json:"id"`
 	OfferingID  string    `json:"offering_id"`
@@ -38,17 +38,17 @@ type Post struct {
 	Kind        string    `json:"kind"`
 	Title       string    `json:"title"`
 	Details     string    `json:"details"`
-	DueDate     string    `json:"due_date"` // YYYY-MM-DD or ""
+	DueDate     string    `json:"due_date"` // YYYY-MM-DD ba ""
 	AuthorID    string    `json:"-"`
 	AuthorName  string    `json:"author_name"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
-// PostKinds are the only allowed kinds of teacher pushes.
+// PostKinds: teacher shudhu ei dhoron gula pathate pare.
 var PostKinds = []string{"Assignment", "Class Test", "Quiz", "Lab Practical", "Viva", "Presentation", "Lab Report"}
 
-// Caller is who is making the request. UserID/Role/RegNo come from the verified
-// JWT; Email/Name are looked up from the database with that UserID.
+// Caller: ke request korse. UserID/Role/RegNo verified JWT theke;
+// Email/Name oi UserID diye database theke.
 type Caller struct {
 	UserID string
 	Role   string
@@ -57,16 +57,16 @@ type Caller struct {
 	Name   string
 }
 
-// Student is one row of a class roster.
+// Student: class list er ekta row.
 type Student struct {
 	RegNo string `json:"reg_no"`
 	Name  string `json:"name"`
 }
 
-// ─── Requests ────────────────────────────────────────────────────────────────
+// --- request ---
 
-// MarkRequest: the teacher sends ONLY the reg nos who are present.
-// Everyone else in the roster is saved as absent.
+// MarkRequest: teacher SHUDHU present der reg no pathay.
+// list er baki sobai absent hisabe save hoy.
 type MarkRequest struct {
 	Date    string   `json:"date"`
 	Present []string `json:"present"`
@@ -79,7 +79,7 @@ type PostRequest struct {
 	DueDate string `json:"due_date"`
 }
 
-// ─── Responses ───────────────────────────────────────────────────────────────
+// --- response ---
 
 type RosterEntry struct {
 	RegNo   string `json:"reg_no"`
@@ -92,17 +92,17 @@ type RosterView struct {
 	Date          string        `json:"date"`
 	AlreadyMarked bool          `json:"already_marked"`
 	Students      []RosterEntry `json:"students"`
-	Removed       []RosterEntry `json:"removed"` // removed by the teacher (did not register)
+	Removed       []RosterEntry `json:"removed"` // teacher soraise (register kore nai)
 }
 
 type MarkResult struct {
 	Date         string `json:"date"`
 	PresentCount int    `json:"present_count"`
 	AbsentCount  int    `json:"absent_count"`
-	Updated      bool   `json:"updated"` // true if this date was already marked before
+	Updated      bool   `json:"updated"` // oi tarikh e age attendance neya hoye thakle true
 }
 
-// StudentStat is one student's attendance in one course (teacher report).
+// StudentStat: ekta course e ekjon student er attendance (teacher report).
 type StudentStat struct {
 	RegNo      string  `json:"reg_no"`
 	Name       string  `json:"name"`
@@ -116,12 +116,12 @@ type Report struct {
 	Offering     Offering      `json:"offering"`
 	ClassesHeld  int           `json:"classes_held"`
 	SessionDates []string      `json:"session_dates"`
-	AtRisk       int           `json:"at_risk"` // students below 75%
+	AtRisk       int           `json:"at_risk"` // 75% er niche student
 	Students     []StudentStat `json:"students"`
 	Posts        []Post        `json:"posts"`
 }
 
-// DayMark is one class day for the logged-in student: was I present?
+// DayMark: login kora student er ekdin er class: ami present chilam?
 type DayMark struct {
 	Date    string `json:"date"`
 	Present bool   `json:"present"`
@@ -135,7 +135,7 @@ type CourseSummary struct {
 	Status       string    `json:"status"`
 	SafeBunks    int       `json:"safe_bunks"`
 	NeededToPass int       `json:"needed_to_pass"`
-	Recent       []DayMark `json:"recent"` // newest first
+	Recent       []DayMark `json:"recent"` // notun gula age
 }
 
 type StudentOverview struct {

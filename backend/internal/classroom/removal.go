@@ -1,10 +1,10 @@
-// Package classroom - Remove a student from a course (Afif Zaman Khan, 2023331020)
+// Package classroom - course theke student soranoe (Afif Zaman Khan, 2023331020)
 //
-// The class list of a course starts as every student of the batch. Some of
-// them do not register for that course (they take it later, or with another
-// teacher), so the teacher of the course can remove them, and add them back.
-// A removed student is left out of the attendance sheet and the report, and
-// the course disappears from their own "My Class" page.
+// course er class list shuru te batch er sob student. kichu student oi
+// course e register kore na (pore nibe, ba onno teacher er shathe), tai
+// course teacher tader soraite pare, abar ferot o ante pare.
+// soranoe student attendance sheet ar report e thake na, ar tar
+// "My Class" page theke course ta chole jay.
 package classroom
 
 import (
@@ -25,16 +25,16 @@ import (
 
 var ErrNotInBatch = errors.New("this student is not in the batch of this course")
 
-// RemovalStore keeps which students were removed from which course.
+// RemovalStore: kon course theke kon student ke sorano holo.
 type RemovalStore interface {
-	List(ctx context.Context) (map[string][]string, error) // offering ID -> removed reg nos
+	List(ctx context.Context) (map[string][]string, error) // offering ID -> sorano reg no
 	Set(ctx context.Context, offeringID, regNo string, removed bool) error
 }
 
-// SetRemovals turns on removing students from a course.
+// SetRemovals: course theke student soranor feature chalu kore.
 func (s *Service) SetRemovals(store RemovalStore) { s.removals = store }
 
-// removedFrom returns offering ID -> set of removed reg nos.
+// removedFrom: offering ID -> sorano reg no er set.
 func (s *Service) removedFrom(ctx context.Context) (map[string]map[string]bool, error) {
 	out := map[string]map[string]bool{}
 	if s.removals == nil {
@@ -53,8 +53,8 @@ func (s *Service) removedFrom(ctx context.Context) (map[string]map[string]bool, 
 	return out, nil
 }
 
-// courseStudents splits the batch into the students who take this course and
-// the ones the teacher removed.
+// courseStudents: batch ke bhag kore: je ra ei course ney ar
+// jader teacher soraise.
 func (s *Service) courseStudents(ctx context.Context, o Offering) (in, removed []Student, err error) {
 	all, err := s.roster(ctx, o.Batch)
 	if err != nil {
@@ -74,9 +74,9 @@ func (s *Service) courseStudents(ctx context.Context, o Offering) (in, removed [
 	return in, removed, nil
 }
 
-// SetStudentRemoved removes (removed=true) or adds back (false) one student.
-// Only the teacher of the course (or the developer) may do it, and only for a
-// student of that course's batch.
+// SetStudentRemoved: ekjon student ke sorai (removed=true) ba ferot ane (false).
+// shudhu oi course er teacher (ba developer) korte pare, ar shudhu oi
+// course er batch er student er jonno.
 func (s *Service) SetStudentRemoved(ctx context.Context, c Caller, offeringID, regNo string, removed bool) error {
 	o, err := s.ownedOffering(c, offeringID)
 	if err != nil {
@@ -98,7 +98,7 @@ func (s *Service) SetStudentRemoved(ctx context.Context, c Caller, offeringID, r
 	return ErrNotInBatch
 }
 
-// ─── HTTP ────────────────────────────────────────────────────────────────────
+// --- HTTP ---
 
 // POST /api/v1/classroom/teacher/offerings/{id}/students/{reg}/remove
 func (h *Handler) RemoveStudent(w http.ResponseWriter, r *http.Request) { h.setRemoved(w, r, true) }
@@ -121,9 +121,9 @@ func (h *Handler) setRemoved(w http.ResponseWriter, r *http.Request, removed boo
 	}
 }
 
-// ─── Stores ──────────────────────────────────────────────────────────────────
+// --- store ---
 
-// MemoryRemovalStore is used without PostgreSQL (saved to a JSON file).
+// MemoryRemovalStore: PostgreSQL chara (JSON file e save).
 type MemoryRemovalStore struct {
 	mu       sync.Mutex
 	filePath string
@@ -172,7 +172,7 @@ func (m *MemoryRemovalStore) Set(_ context.Context, offeringID, regNo string, re
 	return nil
 }
 
-// PostgresRemovalStore uses the course_removals table (migration 000009).
+// PostgresRemovalStore: course_removals table (migration 000009).
 type PostgresRemovalStore struct{ db *db.DB }
 
 func NewPostgresRemovalStore(d *db.DB) *PostgresRemovalStore { return &PostgresRemovalStore{db: d} }

@@ -1,28 +1,28 @@
-// Package routine - CSE 23, 3/1 (session 2023-24) class routine (Afif Zaman Khan, 2023331020)
+// Package routine - CSE 23, 3/1 (session 2023-24) er class routine (Afif Zaman Khan, 2023331020)
 //
-// The official routine is one short table: which course is in which room, on
-// which day, from which period to which period. Everything else (the day list
-// with times, the weekly grid, the "now in class" banner, the free-room check)
-// is worked out from this table, so a new routine means editing only this file.
+// official routine ta ekta choto table: kon course kon room e, kon din,
+// kon period theke kon period. baki sob (somoy shoho din er list, weekly
+// grid, "ekhon class cholche" banner, room khali kina) ei table theke ber hoy,
+// tai notun routine ashle shudhu ei file ta bodlalei hobe.
 package routine
 
 import "fmt"
 
-// Semester and Session are shown on the weekly routine.
+// Semester ar Session weekly routine e dekhay.
 const (
 	Semester = "3/1 (3rd Year, 1st Semester)"
 	Session  = "2023–2024"
 )
 
-// AllClassrooms are the rooms used by the routine (for the free-room check).
+// AllClassrooms: routine e je room gula ase (room khali kina check er jonno).
 var AllClassrooms = []string{"Gallery 2", "Room 629", "Lab 303", "Lab 304", "Lab 630"}
 
-// periodStart: minutes from midnight. Period 6 (12:45-1:45) is the lunch break.
+// periodStart: midnight theke minute. period 6 (12:45-1:45) lunch break.
 var periodStart = map[int]int{1: 540, 2: 585, 3: 630, 4: 675, 5: 720, 7: 825, 8: 870, 9: 915}
 
 const periodLength = 45
 
-// Course of the 3/1 semester: code -> title. Codes ending in an even number are labs.
+// 3/1 er course: code -> title. code er shesh jor shonkha hole lab.
 var Courses31 = []struct {
 	Code, Title string
 	Credits     float64
@@ -39,9 +39,9 @@ var Courses31 = []struct {
 	{"CSE 0714 3178", "Microprocessor & Interfacing Lab", 1.5},
 }
 
-// slot = one class in the routine. Day: 0 Sunday ... 4 Thursday.
+// slot = routine er ekta class. Day: 0 robibar ... 4 brihoshpotibar.
 type slot struct {
-	Day, From, To       int // periods, e.g. 1 to 2
+	Day, From, To       int // period, jemon 1 theke 2
 	Code, Room, Teacher string
 }
 
@@ -94,7 +94,7 @@ func courseTitle(code string) string {
 
 func isLab(code string) bool { return (code[len(code)-1]-'0')%2 == 0 }
 
-// clock turns 570 into "09:30 AM".
+// clock: 570 ke "09:30 AM" banay.
 func clock(min int) string {
 	h, m := min/60, min%60
 	suffix := "AM"
@@ -121,16 +121,16 @@ func (sl slot) period() RoutinePeriod {
 		Room: sl.Room, Teacher: sl.Teacher, Type: t, Periods: label, StartMin: start, EndMin: end}
 }
 
-// buildDays: day -> classes in time order.
+// buildDays: din -> shomoy onujayi class.
 func buildDays(slots []slot) map[int][]RoutinePeriod {
 	days := map[int][]RoutinePeriod{}
-	for _, sl := range slots { // the table is already in day and time order
+	for _, sl := range slots { // table age thekei din ar shomoy onujayi shajano
 		days[sl.Day] = append(days[sl.Day], sl.period())
 	}
 	return days
 }
 
-// buildGrid: one row per day, 9 columns (periods 1-5, lunch, periods 7-9).
+// buildGrid: protidin ekta row, 9 ta column (period 1-5, lunch, period 7-9).
 func buildGrid(slots []slot) map[string][]WeeklyGridCell {
 	names := []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"}
 	grid := map[string][]WeeklyGridCell{}
@@ -157,7 +157,7 @@ func buildGrid(slots []slot) map[string][]WeeklyGridCell {
 				p = found.To + 1
 				continue
 			}
-			// empty period: join it with the previous empty cell
+			// khali period: ager khali cell er shathe jora lagai
 			if n := len(row); n > 0 && row[n-1].Type == TypeEmpty && p != 7 {
 				row[n-1].ColSpan++
 			} else {

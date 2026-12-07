@@ -1,5 +1,5 @@
-// Package notice - Authored by Afif Zaman Khan (2023331020) - Day 6
-// HTTP handlers for the notice board REST endpoints.
+// Package notice - Afif Zaman Khan (2023331020), Day 6
+// notice board er REST endpoint er handler.
 package notice
 
 import (
@@ -23,8 +23,8 @@ func NewHandler(service *Service, nameResolver func(ctx context.Context, userID 
 	return &Handler{service: service, nameResolver: nameResolver}
 }
 
-// authorFromToken reads who is calling from the context that AuthMiddleware filled
-// from the verified JWT. Nothing here comes from the request body or URL.
+// authorFromToken: ke call korse sheta AuthMiddleware verified JWT theke
+// context e rekhe dey, oikhan theke pori. request body ba URL theke kichu na.
 func (h *Handler) authorFromToken(r *http.Request) Author {
 	a := Author{}
 	a.UserID, _ = r.Context().Value("user_id").(string)
@@ -39,7 +39,7 @@ func (h *Handler) authorFromToken(r *http.Request) Author {
 	return a
 }
 
-// GET /api/v1/notices (JWT) — the caller's notice feed, urgent first.
+// GET /api/v1/notices (JWT) - user er notice feed, urgent age.
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	list, err := h.service.Feed(r.Context(), h.authorFromToken(r), r.URL.Query().Get("batch"))
 	if err != nil {
@@ -50,16 +50,16 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Notice feed retrieved", list)
 }
 
-// GET /api/v1/notices/permissions (JWT) — can this user post, and to which batches?
+// GET /api/v1/notices/permissions (JWT) - ei user post korte pare kina, kon batch e?
 func (h *Handler) Permissions(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Notice permissions", h.service.PermissionsFor(h.authorFromToken(r)))
 }
 
-// POST /api/v1/notices (JWT + CR/teacher + rate limited)
+// POST /api/v1/notices (JWT + CR/teacher + rate limit)
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	var req CreateRequest
 	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields() // e.g. {"author_name":"Head of Dept"} is rejected
+	dec.DisallowUnknownFields() // jemon {"author_name":"Head of Dept"} pathale reject
 	if err := dec.Decode(&req); err != nil {
 		utils.Error(w, http.StatusBadRequest, "Invalid request body", nil)
 		return
