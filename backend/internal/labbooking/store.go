@@ -1,4 +1,4 @@
-// Package labbooking - Authored by Usama (2023331088) - Day 7
+// Package labbooking - Usama (2023331088), Day 7
 package labbooking
 
 import (
@@ -19,9 +19,9 @@ import (
 
 var ErrNotFound = errors.New("booking not found")
 
-// CheckFunc gets every booking of that day and returns an error if the new
-// booking clashes. The store calls it INSIDE its lock / transaction, so two CRs
-// pressing "Book" at the same moment can never both get the same slot.
+// CheckFunc: oi diner sob booking pay, notun booking er shathe clash hole error dey.
+// store eta lock / transaction er BHITORE call kore, tai duijon CR ekshathe
+// "Book" chaple kokhono duijon i same slot pabe na.
 type CheckFunc func(sameDay []Booking) error
 
 type Store interface {
@@ -40,7 +40,7 @@ func sortBookings(list []Booking) {
 	})
 }
 
-// ─── MemoryStore (local) ─────────────────────────────────────────────────────
+// --- MemoryStore (local) ---
 
 type MemoryStore struct {
 	mu       sync.Mutex
@@ -48,7 +48,7 @@ type MemoryStore struct {
 	bookings map[string]diskBooking
 }
 
-// diskBooking keeps BookedByID, which Booking hides from JSON responses.
+// diskBooking e BookedByID thake, ja Booking JSON response e lukay.
 type diskBooking struct {
 	Booking
 	BookedByID string `json:"booked_by_id"`
@@ -88,7 +88,7 @@ func (m *MemoryStore) dayLocked(date string) []Booking {
 }
 
 func (m *MemoryStore) CreateChecked(_ context.Context, b *Booking, check CheckFunc) error {
-	m.mu.Lock() // check + insert happen under ONE lock
+	m.mu.Lock() // check ar insert EKTA lock er moddhe
 	defer m.mu.Unlock()
 	if err := check(m.dayLocked(b.Date)); err != nil {
 		return err
@@ -129,8 +129,8 @@ func (m *MemoryStore) Delete(_ context.Context, id string) error {
 	return nil
 }
 
-// ─── PostgresStore (production) ──────────────────────────────────────────────
-// Table lab_bookings (migrations/000005_day7_labs_discussion.up.sql).
+// --- PostgresStore (live) ---
+// table lab_bookings (migrations/000005_day7_labs_discussion.up.sql).
 
 type PostgresStore struct {
 	db *db.DB
@@ -166,9 +166,9 @@ func listRows(rows pgx.Rows) ([]Booking, error) {
 	return out, rows.Err()
 }
 
-// CreateChecked: pg_advisory_xact_lock makes every booking for the SAME DATE
-// wait in a queue, so the "is it free?" check and the INSERT cannot be
-// interleaved by another request (no race condition / double booking).
+// CreateChecked: pg_advisory_xact_lock er karone SAME TARIKH er sob booking
+// line e dariye thake, tai "khali ase?" check ar INSERT er majhe onno
+// request dhukte pare na (double booking hoy na).
 func (s *PostgresStore) CreateChecked(ctx context.Context, b *Booking, check CheckFunc) error {
 	tx, err := s.db.Pool.Begin(ctx)
 	if err != nil {

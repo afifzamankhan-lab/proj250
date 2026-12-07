@@ -1,4 +1,4 @@
-// Package cr - rules (Usama, 2023331088)
+// Package cr - rule gula (Usama, 2023331088)
 package cr
 
 import (
@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// cacheFor: how long the CR list is kept in memory. Other server instances see
-// a change within this time; the instance that made the change sees it at once.
+// cacheFor: CR list koto khon memory te rakhi. onno server instance ei shomoyer
+// moddhe change dekhe; je instance change korse se shathe shathe dekhe.
 const cacheFor = 15 * time.Second
 
 type Service struct {
@@ -19,7 +19,7 @@ type Service struct {
 	now     func() time.Time
 
 	mu       sync.Mutex
-	cache    map[string]string // batch -> CR reg no
+	cache    map[string]string // batch -> CR er reg no
 	cachedAt time.Time
 }
 
@@ -27,7 +27,7 @@ func NewService(store Store, runningBatches []string, lookup StudentLookup) *Ser
 	return &Service{store: store, batches: runningBatches, lookup: lookup, now: time.Now}
 }
 
-// SeedDefaults sets the first CRs (from CR_REG_NOS) for batches that have none.
+// SeedDefaults: je batch e CR nai tader prothom CR boshay (CR_REG_NOS theke).
 func (s *Service) SeedDefaults(ctx context.Context, regNos []string) {
 	for _, r := range regNos {
 		r = strings.TrimSpace(r)
@@ -53,8 +53,8 @@ func (s *Service) invalidate() {
 	s.mu.Unlock()
 }
 
-// IsCR is used by the notice board, lab booking, chat and student approval.
-// A student is CR only for their own batch, and only while assigned.
+// IsCR: notice board, lab booking, chat ar student approval eta use kore.
+// student shudhu nijer batch er CR, ar jotokkhon assign kora thake.
 func (s *Service) IsCR(regNo string) bool {
 	if len(regNo) < 4 {
 		return false
@@ -75,7 +75,7 @@ func (s *Service) IsCR(regNo string) bool {
 	return ok
 }
 
-// ─── Developer: CR list ───────────────────────────────────────────────────────
+// --- developer: CR list ---
 
 func requireDeveloper(c Caller) error {
 	if c.Role != "admin" {
@@ -84,7 +84,7 @@ func requireDeveloper(c Caller) error {
 	return nil
 }
 
-// ListCRs returns every running batch with its current CR (if any).
+// ListCRs: protita running batch ar tar ekhonkar CR (thakle).
 func (s *Service) ListCRs(ctx context.Context, c Caller) ([]BatchCR, error) {
 	if err := requireDeveloper(c); err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ func (s *Service) ListCRs(ctx context.Context, c Caller) ([]BatchCR, error) {
 		return nil, err
 	}
 	out := make([]BatchCR, 0, len(s.batches))
-	for i := len(s.batches) - 1; i >= 0; i-- { // newest batch first
+	for i := len(s.batches) - 1; i >= 0; i-- { // notun batch age
 		b := s.batches[i]
 		row := BatchCR{Batch: b}
 		if cur, ok := crs[b]; ok && cur.RegNo != "" {
@@ -108,7 +108,7 @@ func (s *Service) ListCRs(ctx context.Context, c Caller) ([]BatchCR, error) {
 	return out, nil
 }
 
-// SetCR makes regNo the CR of its batch (the old CR stops being CR).
+// SetCR: regNo ke tar batch er CR banay (purono CR r CR thake na).
 func (s *Service) SetCR(ctx context.Context, c Caller, batch, regNo string) error {
 	if err := requireDeveloper(c); err != nil {
 		return err
@@ -130,7 +130,7 @@ func (s *Service) SetCR(ctx context.Context, c Caller, batch, regNo string) erro
 	return nil
 }
 
-// ─── Developer: elections ────────────────────────────────────────────────────
+// --- developer: election ---
 
 func (s *Service) OpenElection(ctx context.Context, c Caller, batch, title string, candidateRegs []string) (*Election, error) {
 	if err := requireDeveloper(c); err != nil {
@@ -181,7 +181,7 @@ func (s *Service) ListElections(ctx context.Context, c Caller) ([]Election, erro
 	return list, err
 }
 
-// CloseElection stops voting and records the winner (most votes, no tie).
+// CloseElection: vote bondho kore winner rakhe (shobcheye beshi vote, tie na).
 func (s *Service) CloseElection(ctx context.Context, c Caller, id string) (*Election, error) {
 	if err := requireDeveloper(c); err != nil {
 		return nil, err
@@ -199,7 +199,7 @@ func (s *Service) CloseElection(ctx context.Context, c Caller, id string) (*Elec
 	return s.store.GetElection(ctx, id)
 }
 
-// winnerOf returns the reg no with the most votes, or "" for no votes or a tie.
+// winnerOf: shobcheye beshi vote pawa reg no, vote na thakle ba tie hole "".
 func winnerOf(e *Election) string {
 	best, bestVotes, tie := "", 0, false
 	for _, c := range e.Candidates {
@@ -216,7 +216,7 @@ func winnerOf(e *Election) string {
 	return best
 }
 
-// AppointWinner makes the winner of a closed election the batch CR.
+// AppointWinner: bondho election er winner ke batch er CR banay.
 func (s *Service) AppointWinner(ctx context.Context, c Caller, id string) (*Election, error) {
 	if err := requireDeveloper(c); err != nil {
 		return nil, err
@@ -237,13 +237,13 @@ func (s *Service) AppointWinner(ctx context.Context, c Caller, id string) (*Elec
 	return e, nil
 }
 
-// ─── Students: vote ──────────────────────────────────────────────────────────
+// --- student: vote ---
 
-// StudentView is what a student sees: their batch's open election, or the
-// latest result. Vote counts are hidden while voting is open.
+// StudentView: student ja dekhe: tar batch er open election, noyto
+// shesh result. vote cholar shomoy count lukano thake.
 type StudentView struct {
 	Election *Election `json:"election"`
-	MyVote   string    `json:"my_vote"` // reg no of the candidate this student voted for
+	MyVote   string    `json:"my_vote"` // ei student je candidate ke vote dise tar reg no
 }
 
 func (s *Service) MyElection(ctx context.Context, c Caller) (*StudentView, error) {
@@ -256,7 +256,7 @@ func (s *Service) MyElection(ctx context.Context, c Caller) (*StudentView, error
 		return nil, err
 	}
 	batch := c.RegNo[:4]
-	for i := range list { // newest first: an open one, else the latest closed
+	for i := range list { // notun gula age: open ta, na thakle shesh closed ta
 		e := list[i]
 		if e.Batch != batch {
 			continue
@@ -269,7 +269,7 @@ func (s *Service) MyElection(ctx context.Context, c Caller) (*StudentView, error
 	if view.Election == nil {
 		return view, nil
 	}
-	if view.Election.Status == "open" { // secret until closed
+	if view.Election.Status == "open" { // bondho na hoya porjonto gopon
 		for i := range view.Election.Candidates {
 			view.Election.Candidates[i].Votes = 0
 		}

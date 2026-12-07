@@ -1,11 +1,11 @@
-// Package cr - Class Representatives and CR elections (Usama, 2023331088)
+// Package cr - CR ar CR election (Usama, 2023331088)
 //
-// The batch (CSE 23) has one CR. CRs change every year, so they are
-// stored in the database (batch_crs) and the developer account changes them.
+// batch (CSE 23) er ekjon CR. CR protibochor bodlay, tai database e
+// (batch_crs) thake ar developer account bodlay.
 //
-// CR election: the developer opens a vote for one batch with a list of
-// candidates. Every approved student of that batch votes once. The developer
-// closes the vote, sees the winner and appoints them as the batch CR.
+// CR election: developer ekta batch er jonno candidate list diye vote khule.
+// oi batch er protita approved student ekbar vote dey. developer vote
+// bondho kore, winner dekhe ar take batch er CR banay.
 package cr
 
 import (
@@ -30,10 +30,10 @@ var (
 	ErrBadTitle         = errors.New("title must be 3-150 characters")
 )
 
-// BatchCR is one row of the CR list shown to the developer.
+// BatchCR: developer ke dekhano CR list er ekta row.
 type BatchCR struct {
 	Batch      string     `json:"batch"`
-	RegNo      string     `json:"reg_no"` // "" if no CR yet
+	RegNo      string     `json:"reg_no"` // CR na thakle ""
 	Name       string     `json:"name"`
 	AssignedAt *time.Time `json:"assigned_at,omitempty"`
 }
@@ -48,7 +48,7 @@ type Election struct {
 	ID         string      `json:"id"`
 	Batch      string      `json:"batch"`
 	Title      string      `json:"title"`
-	Status     string      `json:"status"` // "open" or "closed"
+	Status     string      `json:"status"` // "open" ba "closed"
 	WinnerReg  string      `json:"winner_reg"`
 	CreatedAt  time.Time   `json:"created_at"`
 	ClosedAt   *time.Time  `json:"closed_at,omitempty"`
@@ -56,19 +56,19 @@ type Election struct {
 	TotalVotes int         `json:"total_votes"`
 }
 
-// Caller is the logged-in user, read from the verified JWT.
+// Caller: login kora user, verified JWT theke.
 type Caller struct {
 	UserID string
 	Role   string
 	RegNo  string
 }
 
-// Student is what the service needs to know about a student (from the auth store).
+// Student: service er ja jana dorkar student er bepare (auth store theke).
 type Student struct {
 	RegNo    string
 	Name     string
 	Approved bool
 }
 
-// StudentLookup finds a student by registration number ("" name and false if not found).
+// StudentLookup: reg no diye student khoje (na pele "" nam ar false).
 type StudentLookup func(ctx context.Context, regNo string) (Student, bool)

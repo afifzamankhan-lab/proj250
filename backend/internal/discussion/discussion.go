@@ -1,7 +1,7 @@
-// Package discussion - Authored by Usama (2023331088) - Day 7
-// Class discussion channels:
-//   - "batch-2023" ... one channel per batch: that batch's students + teachers
-//   - "cr-council"     CRs of every batch + teachers (CR management, lab clashes, class planning)
+// Package discussion - Usama (2023331088), Day 7
+// class discussion channel:
+// - "batch-2023" ... protita batch er ekta channel: oi batch er student + teacher
+// - "cr-council"     sob batch er CR + teacher (CR er kaj, lab clash, class plan)
 package discussion
 
 import (
@@ -78,8 +78,8 @@ func batchOf(regNo string) string {
 
 func (s *Service) IsCR(c Caller) bool { return c.Role == "student" && s.isCR(c.RegNo) }
 
-// ChannelsFor lists the channels this user may open. The same rule is used by
-// canAccess, so a student cannot read another batch's channel by typing its id.
+// ChannelsFor: ei user je channel khulte pare. canAccess o same rule use kore,
+// tai student id type kore onno batch er channel porte pare na.
 func (s *Service) ChannelsFor(c Caller) []Channel {
 	out := []Channel{}
 	for _, b := range s.runningBatches {
@@ -128,7 +128,7 @@ func (s *Service) check(c Caller, channelID string) error {
 	return nil
 }
 
-// Messages returns the latest 100 messages of a channel, oldest first (chat order).
+// Messages: channel er shesh 100 ta message, purono age (chat er order).
 func (s *Service) Messages(ctx context.Context, c Caller, channelID string) ([]Message, error) {
 	if err := s.check(c, channelID); err != nil {
 		return nil, err
@@ -156,7 +156,7 @@ func (s *Service) Post(ctx context.Context, c Caller, channelID string, req Post
 	return m, nil
 }
 
-// Delete: your own message, or any message if you are a teacher (moderation).
+// Delete: nijer message, ba teacher hole je kono message (moderation).
 func (s *Service) Delete(ctx context.Context, c Caller, id string) error {
 	m, err := s.store.Find(ctx, id)
 	if err != nil {
@@ -168,7 +168,7 @@ func (s *Service) Delete(ctx context.Context, c Caller, id string) error {
 	return s.store.Delete(ctx, id)
 }
 
-// cleanText removes invisible control characters but keeps new lines.
+// cleanText: invisible control character muche, new line rakhe.
 func cleanText(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r == '\n' {
@@ -182,8 +182,8 @@ func cleanText(s string) string {
 	return strings.TrimSpace(s)
 }
 
-// SetCRChecker (Usama): CRs now live in the database and change every year.
-// When set, this is asked instead of the fixed CR_REG_NOS list.
+// SetCRChecker (Usama): CR ekhon database e thake, protibochor bodlay.
+// set thakle fixed CR_REG_NOS list er bodole eta jiggesh kori.
 func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
 
 func (s *Service) isCR(regNo string) bool {

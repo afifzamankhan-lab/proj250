@@ -77,7 +77,7 @@ func (s *PostgresStore) CreateElection(ctx context.Context, e *Election) error {
 	return tx.Commit(ctx)
 }
 
-// loadCandidates fills candidates and vote counts for the given elections.
+// loadCandidates: deya election gular candidate ar vote count bhore.
 func (s *PostgresStore) loadCandidates(ctx context.Context, list []Election) error {
 	for i := range list {
 		rows, err := s.db.Pool.Query(ctx, `
@@ -156,7 +156,7 @@ func (s *PostgresStore) GetElection(ctx context.Context, id string) (*Election, 
 
 func (s *PostgresStore) CastVote(ctx context.Context, electionID, voterID, candidateReg string) error {
 	_, err := s.db.Pool.Exec(ctx, `INSERT INTO cr_votes (election_id, voter_id, candidate_reg) VALUES ($1, $2, $3)`, electionID, voterID, candidateReg)
-	if isUnique(err) { // primary key (election_id, voter_id): one vote each
+	if isUnique(err) { // primary key (election_id, voter_id): protyeke ekta vote
 		return ErrAlreadyVoted
 	}
 	return err

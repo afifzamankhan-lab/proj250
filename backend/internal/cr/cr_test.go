@@ -8,7 +8,7 @@ import (
 
 var batches = []string{"2021", "2022", "2023", "2024", "2025"}
 
-// fake roster: approved students, plus one pending.
+// nokol roster: approved student, shathe ekjon pending.
 func lookup(_ context.Context, reg string) (Student, bool) {
 	students := map[string]Student{
 		"2023331020": {RegNo: "2023331020", Name: "Afif", Approved: true},
@@ -30,25 +30,25 @@ func TestCRAssignment(t *testing.T) {
 	if !s.IsCR("2023331020") || s.IsCR("2023331045") {
 		t.Fatal("seeded CR wrong")
 	}
-	// A student cannot change CRs.
+	// student CR bodlate pare na.
 	if err := s.SetCR(ctx, Caller{Role: "student", RegNo: "2023331020"}, "2023", "2023331045"); !errors.Is(err, ErrNotDeveloper) {
 		t.Fatalf("want ErrNotDeveloper, got %v", err)
 	}
-	// Wrong batch or pending student is refused.
+	// bhul batch ba pending student reject.
 	if err := s.SetCR(ctx, dev, "2023", "2024331020"); !errors.Is(err, ErrNotInBatch) {
 		t.Fatalf("want ErrNotInBatch, got %v", err)
 	}
 	if err := s.SetCR(ctx, dev, "2023", "2023331099"); !errors.Is(err, ErrNotInBatch) {
 		t.Fatalf("pending student: want ErrNotInBatch, got %v", err)
 	}
-	// New CR replaces the old one immediately.
+	// notun CR shathe shathe purono jon er jaygay boshe.
 	if err := s.SetCR(ctx, dev, "2023", "2023331045"); err != nil {
 		t.Fatal(err)
 	}
 	if s.IsCR("2023331020") || !s.IsCR("2023331045") {
 		t.Fatal("CR should have changed")
 	}
-	// Seeding again must not overwrite the developer's choice.
+	// abar seed korle developer er choice jeno bodle na jay.
 	s.SeedDefaults(ctx, []string{"2023331020"})
 	if !s.IsCR("2023331045") {
 		t.Fatal("seed overwrote the CR")
@@ -96,7 +96,7 @@ func TestElectionFlow(t *testing.T) {
 		t.Fatalf("double vote: want ErrAlreadyVoted, got %v", err)
 	}
 
-	// Students do not see counts while voting is open, but see their own vote.
+	// vote cholar shomoy student count dekhe na, kintu nijer vote dekhe.
 	view, err := s.MyElection(ctx, v1)
 	if err != nil || view.Election == nil || view.MyVote != "2023331045" || view.Election.TotalVotes != 0 {
 		t.Fatalf("student view wrong: %+v %v", view, err)

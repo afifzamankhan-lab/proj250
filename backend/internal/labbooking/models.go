@@ -1,6 +1,6 @@
-// Package labbooking - Authored by Usama (2023331088) - Day 7
-// CR Panel: Class Representatives (and teachers) book the department labs
-// (Lab 630, Lab 303, Lab 304). Two bookings of the same lab can never overlap.
+// Package labbooking - Usama (2023331088), Day 7
+// CR panel: CR (ar teacher) ra department er lab book kore
+// (Lab 630, Lab 303, Lab 304). same lab er duita booking kokhono overlap korte pare na.
 package labbooking
 
 import "time"
@@ -10,18 +10,18 @@ type Lab struct {
 	Name string `json:"name"`
 }
 
-// Labs are the bookable lab rooms of the department.
+// Labs: department er je lab gula book kora jay.
 var Labs = []Lab{
 	{ID: "lab-630", Name: "Lab 630"},
 	{ID: "lab-303", Name: "Lab 303"},
 	{ID: "lab-304", Name: "Lab 304"},
 }
 
-// Opening hours of the labs, in minutes after midnight (08:00 - 18:00).
+// lab khola thake 08:00 - 18:00 (midnight theke minute hisabe).
 const (
 	OpenMinute   = 8 * 60
 	CloseMinute  = 18 * 60
-	MaxMinutes   = 3 * 60 // one booking can be at most 3 hours
+	MaxMinutes   = 3 * 60 // ekta booking sorbochcho 3 ghonta
 	MaxDaysAhead = 30
 )
 
@@ -34,14 +34,14 @@ type Booking struct {
 	Batch        string    `json:"batch"`
 	CourseCode   string    `json:"course_code"`
 	Purpose      string    `json:"purpose"`
-	BookedByID   string    `json:"-"` // never sent to the browser
+	BookedByID   string    `json:"-"` // browser e kokhono pathai na
 	BookedByName string    `json:"booked_by_name"`
 	BookedByReg  string    `json:"booked_by_reg"`
 	BookedByRole string    `json:"booked_by_role"`
 	CreatedAt    time.Time `json:"created_at"`
 }
 
-// Caller comes from the verified JWT (user_id, role, reg_no) + the name from the DB.
+// Caller: verified JWT theke (user_id, role, reg_no) + DB theke nam.
 type Caller struct {
 	UserID string
 	Role   string
@@ -56,7 +56,7 @@ type BookRequest struct {
 	End        string `json:"end"`
 	CourseCode string `json:"course_code"`
 	Purpose    string `json:"purpose"`
-	Batch      string `json:"batch"` // only teachers choose this; a CR always books for their own batch
+	Batch      string `json:"batch"` // eta shudhu teacher choose kore, CR sob shomoy nijer batch er jonno book kore
 }
 
 type Permissions struct {
@@ -74,5 +74,5 @@ type DaySchedule struct {
 	Date     string            `json:"date"`
 	Labs     []Lab             `json:"labs"`
 	Bookings []Booking         `json:"bookings"`
-	Free     map[string][]Slot `json:"free"` // lab id -> free time slots
+	Free     map[string][]Slot `json:"free"` // lab id -> khali shomoy
 }

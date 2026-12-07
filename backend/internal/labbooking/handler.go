@@ -1,5 +1,5 @@
-// Package labbooking - Authored by Usama (2023331088) - Day 7
-// HTTP handlers for the lab booking REST endpoints.
+// Package labbooking - Usama (2023331088), Day 7
+// lab booking er REST endpoint er handler.
 package labbooking
 
 import (
@@ -23,7 +23,7 @@ func NewHandler(service *Service, nameResolver func(ctx context.Context, userID 
 	return &Handler{service: service, nameResolver: nameResolver}
 }
 
-// callerFromToken: identity only from the verified JWT (AuthMiddleware), never from the body.
+// callerFromToken: ke call korse shudhu verified JWT (AuthMiddleware) theke, body theke kokhono na.
 func (h *Handler) callerFromToken(r *http.Request) Caller {
 	c := Caller{}
 	c.UserID, _ = r.Context().Value("user_id").(string)
@@ -38,7 +38,7 @@ func (h *Handler) callerFromToken(r *http.Request) Caller {
 	return c
 }
 
-// GET /api/v1/labs?date=YYYY-MM-DD — bookings + free slots of all labs on that day.
+// GET /api/v1/labs?date=YYYY-MM-DD - oi din er sob lab er booking ar khali shomoy.
 func (h *Handler) Day(w http.ResponseWriter, r *http.Request) {
 	day, err := h.service.Day(r.Context(), r.URL.Query().Get("date"))
 	if errors.Is(err, ErrBadDate) {
@@ -53,16 +53,16 @@ func (h *Handler) Day(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Lab schedule", day)
 }
 
-// GET /api/v1/labs/permissions — can this user book, and for which batch?
+// GET /api/v1/labs/permissions - ei user book korte pare kina, kon batch er jonno?
 func (h *Handler) Permissions(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Lab booking permissions", h.service.PermissionsFor(h.callerFromToken(r)))
 }
 
-// POST /api/v1/labs/bookings (CR / teacher, rate limited)
+// POST /api/v1/labs/bookings (CR / teacher, rate limit ase)
 func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 	var req BookRequest
 	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields() // e.g. {"booked_by_name":"Head of Dept"} is rejected
+	dec.DisallowUnknownFields() // jemon {"booked_by_name":"Head of Dept"} pathale reject
 	if err := dec.Decode(&req); err != nil {
 		utils.Error(w, http.StatusBadRequest, "Invalid request body", nil)
 		return
@@ -74,7 +74,7 @@ func (h *Handler) Book(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		utils.Success(w, http.StatusCreated, "Lab booked", b)
 	case errors.As(err, &conflict):
-		// 409 Conflict + the booking that is in the way
+		// 409 Conflict + je booking ta majhe pore ase
 		utils.Error(w, http.StatusConflict, conflict.Reason, conflict.With)
 	case errors.Is(err, ErrForbidden):
 		utils.Error(w, http.StatusForbidden, err.Error(), nil)

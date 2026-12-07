@@ -1,4 +1,4 @@
-// Package labbooking - Authored by Usama (2023331088) - Day 7
+// Package labbooking - Usama (2023331088), Day 7
 package labbooking
 
 import (
@@ -27,8 +27,8 @@ var (
 	ErrCannotCancel = errors.New("you can only cancel bookings you made")
 )
 
-// ConflictError is returned when the slot is already taken. It carries the
-// booking that is in the way, so the CR can see who booked it and pick another time.
+// ConflictError: slot age thekei nea thakle eta ashe. je booking ta majhe
+// pore ase sheta o shathe thake, tai CR dekhe ke nise ar onno shomoy nite pare.
 type ConflictError struct {
 	With   Booking
 	Reason string
@@ -36,7 +36,7 @@ type ConflictError struct {
 
 func (e *ConflictError) Error() string { return e.Reason }
 
-var dhaka = time.FixedZone("BDT", 6*60*60) // Bangladesh time, no tz database needed
+var dhaka = time.FixedZone("BDT", 6*60*60) // Bangladesh time, tz database lage na
 
 type Service struct {
 	store          Store
@@ -63,10 +63,10 @@ func batchOf(regNo string) string {
 	return ""
 }
 
-// PermissionsFor - the RBAC rule of lab booking in one place:
-//   - teacher / admin      -> may book for any running batch
-//   - CR (CR_REG_NOS)      -> may book only for their own batch
-//   - every other student  -> can only VIEW the lab schedule
+// PermissionsFor: lab booking er RBAC rule ek jaygay:
+// - teacher / admin      -> je kono running batch er jonno book korte pare
+// - CR                   -> shudhu nijer batch er jonno
+// - baki student         -> shudhu lab er schedule DEKHTE pare
 func (s *Service) PermissionsFor(c Caller) Permissions {
 	switch {
 	case isStaff(c.Role):
@@ -78,7 +78,7 @@ func (s *Service) PermissionsFor(c Caller) Permissions {
 	}
 }
 
-// toMinutes turns "09:30" into 570. Only :00 and :30 are allowed (half-hour slots).
+// toMinutes: "09:30" ke 570 banay. shudhu :00 ar :30 cholbe (adha ghonta r slot).
 func toMinutes(hhmm string) (int, error) {
 	t, err := time.Parse("15:04", hhmm)
 	if err != nil || len(hhmm) != 5 || (t.Minute() != 0 && t.Minute() != 30) {
@@ -89,8 +89,8 @@ func toMinutes(hhmm string) (int, error) {
 
 func fromMinutes(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
 
-// overlaps: two time ranges [a1,a2) and [b1,b2) overlap if each starts before the other ends.
-// 10:00-12:00 and 12:00-13:00 do NOT overlap (back-to-back is fine).
+// overlaps: [a1,a2) ar [b1,b2) overlap kore jodi duijon i onnotar shesh er age shuru hoy.
+// 10:00-12:00 ar 12:00-13:00 overlap na (pash pashi hole thik ase).
 func overlaps(a1, a2, b1, b2 int) bool { return a1 < b2 && b1 < a2 }
 
 func labName(id string) string {
@@ -112,7 +112,7 @@ func (s *Service) parseDate(date string) (time.Time, time.Time, error) {
 	return d, today, nil
 }
 
-// Book validates the request, then saves it only if the slot is free.
+// Book: request check kore, slot khali thakle tobei save kore.
 func (s *Service) Book(ctx context.Context, c Caller, req BookRequest) (*Booking, error) {
 	perms := s.PermissionsFor(c)
 	if !perms.CanBook {
@@ -160,7 +160,7 @@ func (s *Service) Book(ctx context.Context, c Caller, req BookRequest) (*Booking
 		return nil, ErrBadCourse
 	}
 
-	// A CR always books for the batch in their JWT; only teachers may choose.
+	// CR sob shomoy JWT er batch er jonno book kore, shudhu teacher choose korte pare.
 	batch := perms.AllowedBatches[0]
 	if isStaff(c.Role) {
 		batch = strings.TrimSpace(req.Batch)
@@ -197,7 +197,7 @@ func (s *Service) Book(ctx context.Context, c Caller, req BookRequest) (*Booking
 	return b, nil
 }
 
-// Cancel: CRs can cancel their own bookings; teachers/admins can cancel any.
+// Cancel: CR nijer booking cancel korte pare, teacher/admin je kono ta.
 func (s *Service) Cancel(ctx context.Context, c Caller, id string) error {
 	b, err := s.store.FindByID(ctx, id)
 	if err != nil {
@@ -209,8 +209,8 @@ func (s *Service) Cancel(ctx context.Context, c Caller, id string) error {
 	return s.store.Delete(ctx, id)
 }
 
-// Day returns every booking of one date (all logged-in users can see the lab
-// schedule) and the free slots of each lab.
+// Day: ek tarikh er sob booking (login kora sobai lab schedule dekhte pare)
+// ar protita lab er khali shomoy.
 func (s *Service) Day(ctx context.Context, date string) (*DaySchedule, error) {
 	if _, _, err := s.parseDate(date); err != nil {
 		return nil, err
@@ -229,11 +229,11 @@ func (s *Service) Day(ctx context.Context, date string) (*DaySchedule, error) {
 	return out, nil
 }
 
-// freeSlots walks the day from 08:00 to 18:00 and collects the gaps between bookings.
+// freeSlots: 08:00 theke 18:00 porjonto hete booking er majher faka gula jog kore.
 func freeSlots(labID string, bookings []Booking) []Slot {
 	slots := []Slot{}
 	cursor := OpenMinute
-	for _, b := range bookings { // already sorted by lab, then start time
+	for _, b := range bookings { // age thekei lab, tarpor start time onujayi sorted
 		if b.LabID != labID {
 			continue
 		}
@@ -271,8 +271,8 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-// SetCRChecker (Usama): CRs now live in the database and change every year.
-// When set, this is asked instead of the fixed CR_REG_NOS list.
+// SetCRChecker (Usama): CR ekhon database e thake, protibochor bodlay.
+// set thakle fixed CR_REG_NOS list er bodole eta jiggesh kori.
 func (s *Service) SetCRChecker(isCR func(regNo string) bool) { s.crCheck = isCR }
 
 func (s *Service) isCR(regNo string) bool {

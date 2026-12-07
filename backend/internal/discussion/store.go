@@ -1,4 +1,4 @@
-// Package discussion - Authored by Usama (2023331088) - Day 7
+// Package discussion - Usama (2023331088), Day 7
 package discussion
 
 import (
@@ -19,12 +19,12 @@ import (
 
 type Store interface {
 	Create(ctx context.Context, m *Message) error
-	Latest(ctx context.Context, channelID string, limit int) ([]Message, error) // oldest first
+	Latest(ctx context.Context, channelID string, limit int) ([]Message, error) // purono age
 	Find(ctx context.Context, id string) (*Message, error)
 	Delete(ctx context.Context, id string) error
 }
 
-// ─── MemoryStore (local) ─────────────────────────────────────────────────────
+// --- MemoryStore (local) ---
 
 type MemoryStore struct {
 	mu       sync.Mutex
@@ -108,7 +108,7 @@ func (m *MemoryStore) Delete(_ context.Context, id string) error {
 	return nil
 }
 
-// ─── PostgresStore (production) ──────────────────────────────────────────────
+// --- PostgresStore (live) ---
 
 type PostgresStore struct {
 	db *db.DB
@@ -138,7 +138,7 @@ func (s *PostgresStore) Create(ctx context.Context, m *Message) error {
 	).Scan(&m.ID, &m.CreatedAt)
 }
 
-// Latest: newest `limit` messages, then reversed so the chat reads top to bottom.
+// Latest: notun `limit` ta message, tarpor ulte dei jate chat upor theke niche pora jay.
 func (s *PostgresStore) Latest(ctx context.Context, channelID string, limit int) ([]Message, error) {
 	rows, err := s.db.Pool.Query(ctx, `SELECT `+msgColumns+` FROM discussion_messages
 		WHERE channel_id = $1 ORDER BY created_at DESC LIMIT $2`, channelID, limit)

@@ -13,23 +13,23 @@ import (
 	"github.com/google/uuid"
 )
 
-// Store keeps batch CRs and elections. PostgresStore is used on the live site,
-// MemoryStore (saved to a JSON file) when there is no database.
+// Store: batch er CR ar election rakhe. live e PostgresStore,
+// database na thakle MemoryStore (JSON file e save hoy).
 type Store interface {
 	ListCRs(ctx context.Context) (map[string]BatchCR, error) // key: batch
 	SetCR(ctx context.Context, batch, regNo string) error
-	// SeedCR sets a CR only if the batch has none yet (first start).
+	// SeedCR: batch e CR na thaklei CR boshay (prothom start).
 	SeedCR(ctx context.Context, batch, regNo string) error
 
-	CreateElection(ctx context.Context, e *Election) error // fills ID, CreatedAt
-	ListElections(ctx context.Context) ([]Election, error) // newest first, with vote counts
+	CreateElection(ctx context.Context, e *Election) error // ID, CreatedAt bhore dey
+	ListElections(ctx context.Context) ([]Election, error) // notun gula age, vote count shoho
 	GetElection(ctx context.Context, id string) (*Election, error)
 	CastVote(ctx context.Context, electionID, voterID, candidateReg string) error
-	VoteOf(ctx context.Context, electionID, voterID string) (string, error) // "" if not voted
+	VoteOf(ctx context.Context, electionID, voterID string) (string, error) // vote na dile ""
 	CloseElection(ctx context.Context, id, winnerReg string, at time.Time) error
 }
 
-// ─── MemoryStore ─────────────────────────────────────────────────────────────
+// --- MemoryStore ---
 
 type memData struct {
 	CRs       map[string]BatchCR           `json:"crs"`
@@ -101,7 +101,7 @@ func (m *MemoryStore) SeedCR(ctx context.Context, batch, regNo string) error {
 	return m.SetCR(ctx, batch, regNo)
 }
 
-// withCounts returns a copy of e with vote counts filled in.
+// withCounts: e er copy, vote count bhora.
 func (m *MemoryStore) withCounts(e *Election) Election {
 	cp := *e
 	cp.Candidates = make([]Candidate, len(e.Candidates))

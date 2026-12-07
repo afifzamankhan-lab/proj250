@@ -1,4 +1,4 @@
-// Package labbooking - Authored by Usama (2023331088) - Day 7
+// Package labbooking - Usama (2023331088), Day 7
 package labbooking
 
 import (
@@ -53,7 +53,7 @@ func TestOverlapIsRejectedBackToBackIsFine(t *testing.T) {
 	if _, err := s.Book(ctx, cr22, req("lab-303", "10:00", "11:00")); err != nil {
 		t.Fatalf("another lab at the same time should be allowed: %v", err)
 	}
-	// CSE 23 already sits in Lab 630 at 10-12, so it can't also take Lab 304 at 11.
+	// CSE 23 age thekei 10-12 Lab 630 e, tai 11 tay Lab 304 o nite parbe na.
 	if _, err := s.Book(ctx, cr23, req("lab-304", "11:00", "11:30")); !errors.As(err, &conflict) {
 		t.Fatalf("one batch in two labs at once must be rejected, got %v", err)
 	}
@@ -86,7 +86,7 @@ func TestValidation(t *testing.T) {
 	}
 }
 
-// 20 CRs press "Book" for the same slot at the same time: exactly one must win.
+// 20 jon CR ekshathe same slot e "Book" chaple thik ekjon i pabe.
 func TestNoDoubleBookingUnderRace(t *testing.T) {
 	s := newTestService()
 	var wg sync.WaitGroup

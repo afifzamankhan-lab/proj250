@@ -1,5 +1,5 @@
-// Package discussion - Authored by Usama (2023331088) - Day 7
-// HTTP handlers for the class discussion channels.
+// Package discussion - Usama (2023331088), Day 7
+// class discussion channel er HTTP handler.
 package discussion
 
 import (
@@ -70,7 +70,7 @@ func (h *Handler) Messages(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Messages", list)
 }
 
-// POST /api/v1/discussion/channels/{channel}/messages (rate limited)
+// POST /api/v1/discussion/channels/{channel}/messages (rate limit ase)
 func (h *Handler) Post(w http.ResponseWriter, r *http.Request) {
 	var req PostRequest
 	dec := json.NewDecoder(r.Body)

@@ -1,4 +1,4 @@
-// Package cr - HTTP handlers (Usama, 2023331088)
+// Package cr - HTTP handler (Usama, 2023331088)
 package cr
 
 import (
@@ -16,7 +16,7 @@ type Handler struct{ service *Service }
 
 func NewHandler(s *Service) *Handler { return &Handler{service: s} }
 
-// caller: who is asking comes only from the verified JWT.
+// caller: ke jiggesh korse shudhu verified JWT theke.
 func caller(r *http.Request) Caller {
 	c := Caller{}
 	c.UserID, _ = r.Context().Value("user_id").(string)

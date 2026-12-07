@@ -1,4 +1,4 @@
-// Package discussion - Authored by Usama (2023331088) - Day 7
+// Package discussion - Usama (2023331088), Day 7
 package discussion
 
 import (
