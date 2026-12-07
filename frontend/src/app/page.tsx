@@ -2332,7 +2332,11 @@ export default function App() {
   }, []);
 
   if (view === "loading") {
-    return <div style={{ minHeight: "100vh" }} />;
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "#737373", fontSize: 14 }}>
+        Loading…
+      </div>
+    );
   }
 
   if (view === "landing") {

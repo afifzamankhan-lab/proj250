@@ -167,27 +167,49 @@ function clearTokens() {
   }
 }
 
+// refreshOnce trades the refresh token for a new pair. Several requests can get
+// a 401 at the same moment; they all wait for ONE refresh call, because the
+// refresh token is single-use and a second call with it would be refused.
+let refreshing: Promise<AuthUser> | null = null;
+function refreshOnce(): Promise<AuthUser> {
+  if (!refreshing) {
+    refreshing = postAuth("refresh", { refresh_token: refreshToken }).finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
+
 // restoreSession is called once when the page loads. If this tab was logged in
-// before the refresh, it trades the saved refresh token for a new token pair and
-// returns the user; otherwise null. The promise is shared, so React calling the
-// effect twice (dev mode) does not use the single-use token twice.
+// before the refresh, it trades the saved refresh token for a new pair and
+// returns the user; otherwise null. Only a 401 (token really invalid or revoked)
+// logs the tab out. A busy server (429), a cold start (5xx) or no network is
+// retried, and the token is kept so the next refresh can try again.
+// The promise is shared, so React calling the effect twice (dev mode) is fine.
 let restoring: Promise<AuthUser | null> | null = null;
 export function restoreSession(): Promise<AuthUser | null> {
   if (!restoring) {
     restoring = (async () => {
-      let saved: string | null = null;
       try {
-        saved = sessionStorage.getItem(SESSION_KEY);
+        refreshToken = sessionStorage.getItem(SESSION_KEY);
       } catch {
         return null;
       }
-      if (!saved) return null;
-      try {
-        return await postAuth("refresh", { refresh_token: saved });
-      } catch {
-        clearTokens();
-        return null;
+      if (!refreshToken) return null;
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        try {
+          return await refreshOnce();
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 401) {
+            clearTokens();
+            return null;
+          }
+          await wait(1500 * attempt);
+        }
       }
+      return null;
     })();
   }
   return restoring;
@@ -368,10 +390,10 @@ export async function authFetch(url: string, init: RequestInit = {}): Promise<Re
   let res = await fetch(url, withAuth());
   if (res.status === 401 && refreshToken) {
     try {
-      await postAuth("refresh", { refresh_token: refreshToken });
+      await refreshOnce();
       res = await fetch(url, withAuth());
-    } catch {
-      clearTokens();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) clearTokens(); // really logged out
     }
   }
   return res;

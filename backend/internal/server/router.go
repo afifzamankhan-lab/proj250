@@ -226,6 +226,11 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	// Day 7 (Usama): lab bookings 10/min (burst 3), chat messages 20/min (burst 5) per IP.
 	labBookLimiter := customMiddleware.NewIPRateLimiter(10, 3)
 	chatPostLimiter := customMiddleware.NewIPRateLimiter(20, 5)
+	// Afif: refresh/logout get their own, looser limit. A page refresh uses one
+	// refresh call, so the strict login limit (5/min) logged people out after a
+	// few refreshes. Refresh tokens are long random signed JWTs, so they cannot be
+	// guessed anyway; the strict limit stays on login, signup and password reset.
+	sessionLimiter := customMiddleware.NewIPRateLimiter(60, 20)
 
 	r := chi.NewRouter()
 	r.Use(chiMiddleware.RequestID)
@@ -384,10 +389,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				public.Post("/teacher-signup", authHandler.TeacherSignup)    // Afif: waits for the developer
 				public.Post("/login", authHandler.Login)
 				public.Post("/google", authHandler.GoogleLogin)
-				public.Post("/refresh", authHandler.Refresh)
-				public.Post("/logout", authHandler.Logout)
 				public.Post("/forgot-password", resetHandler.ForgotPassword) // Day 6 (Usama)
 				public.Post("/reset-password", resetHandler.ResetPassword)   // Day 6 (Usama)
+			})
+
+			authRouter.Group(func(session chi.Router) {
+				session.Use(customMiddleware.RateLimitMiddleware(sessionLimiter))
+				session.Post("/refresh", authHandler.Refresh)
+				session.Post("/logout", authHandler.Logout)
 			})
 
 			authRouter.Group(func(private chi.Router) {
