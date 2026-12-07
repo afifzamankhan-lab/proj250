@@ -36,7 +36,7 @@ type GoogleIdentity struct {
 
 // GoogleAuthResult is returned by POST /api/v1/auth/google.
 // Either Login is populated (when signed in) OR NeedsRegNo is true (first-time Google
-// user must provide their SUST CSE 2021-2025 registration number once).
+// user must provide their CSE 23 registration number once).
 type GoogleAuthResult struct {
 	NeedsRegNo   bool           `json:"needs_registration_number,omitempty"`
 	PendingToken string         `json:"pending_token,omitempty"`
@@ -260,7 +260,7 @@ func verifyPendingToken(rawToken, secret string) (*GoogleIdentity, error) {
 	return &GoogleIdentity{Email: claims.Email, Name: claims.Name}, nil
 }
 
-var emailRegNoExtractor = regexp.MustCompile(`^((?:2021|2022|2023|2024|2025)331\d{3})@`)
+var emailRegNoExtractor = regexp.MustCompile(`^(2023331\d{3})@`)
 
 // extractRegFromEmail auto-detects a SUST student email like 2023331020@student.sust.edu.
 func extractRegFromEmail(email string) string {

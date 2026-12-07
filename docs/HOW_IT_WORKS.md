@@ -52,13 +52,15 @@ The page hides what you can't use, but that is only for comfort: the Go server c
 - The official routine is written once as a short list: day, first period, last period, course, room, teacher initials (`backend/internal/routine/routine31.go`, and the same list in `frontend/src/lib/routine31.ts`).
 - From that list the server and the page build: the day's classes, the weekly grid (9 periods, lunch 12:45–1:45), the "Now in session" banner and the "Is a room free now?" check.
 - Section A = odd roll, Section B = even roll, worked out from the reg no.
-- A new semester means editing only that list.
+- There is no semester picker. After sign-in (and after a page refresh) the student lands on **Schedule**: "Today's classes" for their own section, with Prev / Today / Next, a Week view and a calendar for any date. Fridays and Saturdays show as the weekend.
+- A new semester means editing only that list. The old 2/2 demo courses and their attendance code were removed, so nothing from 2/2 shows anywhere.
+- Only CSE 23 reg nos (`2023331xxx`) are accepted on sign-up, and CSE 23 is the only batch for CRs, elections, results and notices (`RunningBatches` in `internal/auth/validation.go`).
 
 ## 4. Results
 
 The portal **does not store anyone's marks**. The department already publishes results as a PDF, so:
 
-1. The developer opens **Developer Panel → Results**, picks the batch, writes a title (for example "2/2 term final result") and pastes the PDF link.
+1. The developer opens **Developer Panel → Results**, picks the batch, writes a title (for example "3/1 term final result") and pastes the PDF link.
 2. Go checks: is the caller the developer? Is the link a full `https://` address (so a harmful `javascript:` link can never get in)? Is the batch a running batch?
 3. Go saves the link in `published_results` and **posts a notice** to that batch: "Result published: …" with the link. Every student of the batch sees it on the Notice Board, and the link is clickable.
 4. Students see all results of **their own batch** on the **Results** page, with an **Open PDF** button. A student of another batch does not see them.
@@ -70,13 +72,21 @@ The portal **does not store anyone's marks**. The department already publishes r
 - Checks: CGPA must be between 0 and 4, at most 80 rows, short texts only.
 - The CGPA shown on the Profile page comes from these notes. It is the student's own note, not an official record.
 
-## 5. Attendance and teachers
+## 5. CR election
+
+1. The developer opens **Developer Panel → CR Election**, ticks at least 2 candidates of CSE 23 and opens voting. Only one election can be open at a time.
+2. Every CSE 23 student sees it under **CR Election** and votes once. Go checks: is the voter a student of that batch? Is the choice a candidate? Did they vote already? (A second vote gets "409 already voted".)
+3. While voting is open, nobody sees the counts, so early votes don't sway the rest.
+4. The developer closes the vote. The counts and the winner appear (a tie or zero votes gives no winner).
+5. **Appoint winner** makes the winner the CR. They get the CR Panel on their next page load, and the old CR loses it.
+
+## 6. Attendance and teachers
 
 - A teacher sees only their own courses. Taking attendance marks the whole class present in one click; the teacher then taps the absent ones.
 - A teacher can remove a student who did not register for the course (Class List); that student disappears from that course's sheet and report.
 - The "Attendance" box on the student's Schedule page shows the real percentage from what teachers took (75% is needed to sit the exam).
 
-## 6. Security in one table
+## 7. Security in one table
 
 | Threat | What stops it (in Go) |
 |---|---|

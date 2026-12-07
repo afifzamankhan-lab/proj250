@@ -12,14 +12,14 @@ import (
 // DeptCodeCSE is the official SUST Computer Science & Engineering department code.
 const DeptCodeCSE = "331"
 
-// RunningBatches lists all currently active undergraduate CSE batches at SUST.
-var RunningBatches = []string{"2021", "2022", "2023", "2024", "2025"}
+// RunningBatches: the portal is built for CSE 23 only (now in 3/1).
+var RunningBatches = []string{"2023"}
 
-// regNoPattern accepts running CSE batches: 2021331XXX .. 2025331XXX (10 digits).
-var regNoPattern = regexp.MustCompile(`^(2021|2022|2023|2024|2025)331\d{3}$`)
+// regNoPattern accepts only CSE 23 registration numbers: 2023331XXX.
+var regNoPattern = regexp.MustCompile(`^2023331\d{3}$`)
 
 var (
-	ErrInvalidRegNo    = errors.New("registration number must belong to an active SUST CSE batch (2021–2025, e.g. 2023331020)")
+	ErrInvalidRegNo    = errors.New("this portal is for CSE 23 only: the registration number looks like 2023331020")
 	ErrWeakPassword    = errors.New("password must be at least 8 characters and contain at least one letter and one digit")
 	ErrInvalidName     = errors.New("full name must be between 3 and 100 characters")
 	ErrPasswordsDiffer = errors.New("password and confirm password do not match")
@@ -89,7 +89,7 @@ func ParseBatchInfo(regNo string) BatchInfo {
 	}
 }
 
-// ValidateRegNo returns nil only for an active SUST CSE batch (2021–2025) registration number.
+// ValidateRegNo returns nil only for a CSE 23 registration number.
 func ValidateRegNo(regNo string) error {
 	if !regNoPattern.MatchString(regNo) {
 		return ErrInvalidRegNo

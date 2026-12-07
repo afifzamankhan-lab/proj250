@@ -44,7 +44,7 @@ func NewService(store Store, cfg *config.Config) *Service {
 	}
 }
 
-// Signup: public student self-registration for active SUST CSE batches (2021-2025).
+// Signup: public student self-registration for CSE 23 (2023331xxx).
 // On success the student is logged in immediately (tokens are returned).
 func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse, error) {
 	normalizeSignup(&req)
@@ -208,7 +208,7 @@ func (s *Service) GoogleConfig() map[string]interface{} {
 
 // GoogleLogin authenticates a student with Google OAuth 2.0.
 // In production or when GOOGLE_CLIENT_ID is set, it verifies the RS256 Google ID token.
-// First-time Google users supply their SUST CSE reg no (2021-2025) once via a signed pending_token.
+// First-time Google users supply their CSE 23 reg no once via a signed pending_token.
 func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*GoogleAuthResult, error) {
 	var identity *GoogleIdentity
 	var err error
@@ -259,7 +259,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 		return nil, err
 	}
 
-	// 2. First-time Google student -> resolve or ask for SUST CSE registration number (2021-2025)
+	// 2. First-time Google student -> resolve or ask for CSE 23 registration number
 	regNo := strings.TrimSpace(req.RegNo)
 	if regNo == "" {
 		regNo = extractRegFromEmail(identity.Email)

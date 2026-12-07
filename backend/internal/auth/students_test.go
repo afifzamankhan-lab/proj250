@@ -17,8 +17,8 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 	if _, err := svc.AddStudent(ctx, cr, "2023331001", "  Raduanul   Haque Maruf "); err != nil {
 		t.Fatal(err)
 	}
-	// Another batch, a normal student, a bad reg no, a duplicate: all refused.
-	if _, err := svc.AddStudent(ctx, cr, "2022331010", "Tusher Ahmed"); !errors.Is(err, ErrNotYourBatch) {
+	// Another batch (the portal is CSE 23 only), a normal student, a bad reg no, a duplicate: all refused.
+	if _, err := svc.AddStudent(ctx, cr, "2022331010", "Tusher Ahmed"); !errors.Is(err, ErrInvalidRegNo) {
 		t.Fatalf("other batch: %v", err)
 	}
 	if _, err := svc.AddStudent(ctx, Approver{Role: "student", RegNo: "2023331002"}, "2023331003", "Rahat Khan"); !errors.Is(err, ErrNotApprover) {
@@ -30,13 +30,13 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 	if _, err := svc.AddStudent(ctx, cr, "2023331001", "Again"); !errors.Is(err, ErrRegNoExists) {
 		t.Fatalf("duplicate: %v", err)
 	}
-	// The developer may add to any batch.
-	if _, err := svc.AddStudent(ctx, dev, "2024331001", "Some Student"); err != nil {
+	// The developer may add students too.
+	if _, err := svc.AddStudent(ctx, dev, "2023331050", "Some Student"); err != nil {
 		t.Fatal(err)
 	}
 
 	list, batch, err := svc.BatchStudents(ctx, cr, "")
-	if err != nil || batch != "2023" || len(list) != 1 {
+	if err != nil || batch != "2023" || len(list) != 2 {
 		t.Fatalf("list: %v %s %+v", err, batch, list)
 	}
 	if list[0].Name != "Raduanul Haque Maruf" || list[0].Activated {
@@ -53,11 +53,11 @@ func TestCRAddsStudentsOfOwnBatch(t *testing.T) {
 		t.Fatalf("signup: want ErrAddedByCR, got %v", err)
 	}
 
-	// The CR fixes a name; they cannot rename another batch.
+	// The CR fixes a name; a reg no outside CSE 23 is refused.
 	if err := svc.RenameStudent(ctx, cr, "2023331001", "Raduanul Haque"); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.RenameStudent(ctx, cr, "2024331001", "X Y Z"); !errors.Is(err, ErrNotYourBatch) {
+	if err := svc.RenameStudent(ctx, cr, "2024331001", "X Y Z"); !errors.Is(err, ErrInvalidRegNo) {
 		t.Fatalf("rename other batch: %v", err)
 	}
 }

@@ -240,7 +240,7 @@ export function PublishResults() {
         <div>
           <label className="input-label">Title</label>
           <input className="input-field" value={title} onChange={e => setTitle(e.target.value)}
-            placeholder="2/2 term final result" maxLength={150} />
+            placeholder="3/1 term final result" maxLength={150} />
         </div>
         <div style={{ marginTop: 10 }}>
           <label className="input-label">PDF link</label>

@@ -114,7 +114,7 @@ export function AdminUsersTab() {
         </select>
         <select className="input-field" style={{ flex: 1, minWidth: 130 }} value={batch} onChange={e => setBatch(e.target.value)}>
           <option value="">All batches</option>
-          {["2021", "2022", "2023", "2024", "2025"].map(b => <option key={b} value={b}>CSE {b.slice(2)}</option>)}
+          {["2023"].map(b => <option key={b} value={b}>CSE {b.slice(2)}</option>)}
         </select>
       </div>
       {flash && <div style={{ ...card, marginBottom: 12, color: "#111111", fontWeight: 600 }}>{flash}</div>}

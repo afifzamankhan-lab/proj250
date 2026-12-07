@@ -78,14 +78,14 @@ func TestGoogleRS256VerificationAndFirstTimeLinking(t *testing.T) {
 	}
 
 	// 4. A gmail account cannot become a student account (SUST student email only)
-	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{PendingToken: step1.PendingToken, RegNo: "2022331044"}); !errors.Is(err, ErrStudentEmail) {
+	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{PendingToken: step1.PendingToken, RegNo: "2023331044"}); !errors.Is(err, ErrStudentEmail) {
 		t.Fatalf("gmail student signup must be refused, got %v", err)
 	}
 	// The SUST student email works; the reg no is read from the address.
-	goodTok = signGoogleJWT("2022331044@student.sust.edu", true, cfg.GoogleClientID)
+	goodTok = signGoogleJWT("2023331044@student.sust.edu", true, cfg.GoogleClientID)
 	step2, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: goodTok})
-	if err != nil || step2.Login == nil || step2.Login.User.Student.Batch != "2022" {
-		t.Fatalf("expected successful batch 22 Google registration, got %+v (%v)", step2, err)
+	if err != nil || step2.Login == nil || step2.Login.User.Student.Batch != "2023" {
+		t.Fatalf("expected successful batch 23 Google registration, got %+v (%v)", step2, err)
 	}
 	if step2.Login.User.Student.AuthProvider != "google" || step2.Login.User.Student.Section != "B" {
 		t.Fatalf("expected google provider & section B, got %+v", step2.Login.User.Student)
@@ -114,7 +114,7 @@ func TestPersistentStoreAndProfileUpdate(t *testing.T) {
 	svc1 := NewService(store1, cfg)
 
 	signupRes, err := svc1.Signup(ctx, SignupRequest{
-		RegNo: "2021331055", FullName: "Tahmid Batch 21", Email: "2021331055@student.sust.edu",
+		RegNo: "2023331055", FullName: "Tahmid Batch 23", Email: "2023331055@student.sust.edu",
 		Password: "Password1", ConfirmPassword: "Password1",
 	})
 	if err != nil {
@@ -125,14 +125,14 @@ func TestPersistentStoreAndProfileUpdate(t *testing.T) {
 	updated, err := svc1.UpdateProfile(ctx, signupRes.User.ID, UpdateProfileRequest{
 		FullName: "Tahmid Hasan", Phone: "01711000000", HallName: "Bangabandhu Hall",
 	})
-	if err != nil || updated.Student.HallName != "Bangabandhu Hall" || updated.Student.Batch != "2021" {
+	if err != nil || updated.Student.HallName != "Bangabandhu Hall" || updated.Student.Batch != "2023" {
 		t.Fatalf("profile update failed: %+v (%v)", updated, err)
 	}
 
 	// Simulate server restart by loading a fresh store from the same JSON file
 	store2 := NewPersistentMemoryStore(storePath)
 	svc2 := NewService(store2, cfg)
-	loginRes, err := svc2.Login(ctx, LoginRequest{Login: "2021331055", Password: "Password1"})
+	loginRes, err := svc2.Login(ctx, LoginRequest{Login: "2023331055", Password: "Password1"})
 	if err != nil || loginRes.User.Student.FullName != "Tahmid Hasan" || loginRes.User.Student.HallName != "Bangabandhu Hall" {
 		t.Fatalf("persisted user login after restart failed: %+v (%v)", loginRes, err)
 	}

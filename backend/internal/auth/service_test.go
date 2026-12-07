@@ -32,14 +32,15 @@ func validSignup() SignupRequest {
 
 func TestValidateRegNo(t *testing.T) {
 	good := []string{
-		"2021331020", "2022331015", "2023331000", "2023331020", "2024331099", "2025331001", "2025331999",
+		"2023331000", "2023331020", "2023331999",
 	}
+	// Only CSE 23: other batches are refused too.
 	bad := []string{
-		"", "2020331020", "2026331020", "2023332020", "202333102", "20233310200", "2023331abc", " 2023331020",
+		"2021331020", "2022331015", "2024331099", "2025331001", "", "2020331020", "2026331020", "2023332020", "202333102", "20233310200", "2023331abc", " 2023331020",
 	}
 	for _, r := range good {
 		if ValidateRegNo(r) != nil {
-			t.Errorf("%q should be valid for active SUST CSE batches 21-25", r)
+			t.Errorf("%q should be valid (CSE 23)", r)
 		}
 	}
 	for _, r := range bad {

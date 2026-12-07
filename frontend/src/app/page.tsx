@@ -31,7 +31,7 @@ import { fetchPendingStudents } from "@/lib/approvals";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
-type View = "loading" | "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
+type View = "loading" | "landing" | "login" | "signup" | "dashboard" | "teacher";
 
 // Afif: what page this tab is on, so a refresh opens the same page again.
 // sessionStorage is per tab and is cleared when the tab is closed.
@@ -81,22 +81,6 @@ interface User {
   designation?: string; // Day 7: teachers only
 }
 
-interface WeekSlot {
-  day: number; // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu (BD weekdays)
-  startTime: string;
-  endTime: string;
-  room: string;
-}
-
-interface Course {
-  code: string;
-  name: string;
-  credits: number;
-  teacher: string;
-  type: "theory" | "lab";
-  schedule?: WeekSlot[];
-}
-
 interface ScheduleEntry {
   time: string;
   endTime: string;
@@ -111,38 +95,22 @@ interface ScheduleEntry {
 const BD_DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const BD_DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-interface SemesterInfo {
-  number: number;
-  term: string;
-  session: string;
-  status: "completed" | "current";
-  credits: number;
-  courses: { code: string; name: string; credits: number; teacher: string; type: "theory" | "lab" }[];
-}
-
 // ─── AUTH → UI USER ────────────────────────────────────────────────────────────
 // SECURITY: there are NO passwords in this file any more. Earlier, a STUDENTS list
 // with plain-text passwords was shipped inside the JS bundle (visible in DevTools →
 // Sources). Now the Go backend checks the password (bcrypt) and returns a JWT.
 
-const REG_PATTERN = /^(2021|2022|2023|2024|2025)331\d{3}$/; // same rule as Go backend (auth/validation.go)
+const REG_PATTERN = /^2023331\d{3}$/; // CSE 23 only, same rule as Go backend (auth/validation.go)
 
-function getBatchMeta(reg: string) {
-  const year = reg.slice(0, 4);
-  const map: Record<string, { batchLabel: string; session: string; semester: number; currentSemester: string }> = {
-    "2021": { batchLabel: "CSE 21", session: "2021–2022", semester: 8, currentSemester: "8th Semester (4/2)" },
-    "2022": { batchLabel: "CSE 22", session: "2022–2023", semester: 6, currentSemester: "6th Semester (3/2)" },
-    "2023": { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" },
-    "2024": { batchLabel: "CSE 24", session: "2024–2025", semester: 2, currentSemester: "2nd Semester (1/2)" },
-    "2025": { batchLabel: "CSE 25", session: "2025–2026", semester: 1, currentSemester: "1st Semester (1/1)" },
-  };
-  return map[year] ?? { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" };
+// Everyone on the portal is CSE 23, now in 3/1.
+function getBatchMeta() {
+  return { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" };
 }
 
 function toUiUser(u: AuthUser): User {
   const st = u.student;
   const reg = st?.reg_no ?? "";
-  const fallback = getBatchMeta(reg);
+  const fallback = getBatchMeta();
   return {
     id: u.id,
     name: st?.full_name ?? u.teacher?.full_name ?? u.email,
@@ -164,96 +132,9 @@ function toUiUser(u: AuthUser): User {
   };
 }
 
-// 2/2 (session 2023–24) courses, kept for the completed semester.
-const COURSES_4TH: Course[] = [
-  {
-    code: "CSE 0541 2257",
-    name: "Data Structures and Algorithms",
-    credits: 3.0,
-    teacher: "MJI (Md. Jahidul Islam)",
-    type: "theory",
-  },
-  {
-    code: "CSE 0541 2258",
-    name: "Data Structures and Algorithms Sessional",
-    credits: 1.5,
-    teacher: "MJI (Md. Jahidul Islam)",
-    type: "lab",
-  },
-  {
-    code: "CSE 0612 2260",
-    name: "Object Oriented Programming Sessional",
-    credits: 1.5,
-    teacher: "MMH (Prof. Dr. Mohammad Masudur Rahman)",
-    type: "lab",
-  },
-  {
-    code: "CSE 0613 2234",
-    name: "Database Management Systems Sessional",
-    credits: 1.5,
-    teacher: "MHM (Md. Habibur Rahman)",
-    type: "lab",
-  },
-  {
-    code: "CSE 0613 2247",
-    name: "Discrete Mathematics & Computational Structures",
-    credits: 3.0,
-    teacher: "MSC (Md. Saiful Islam)",
-    type: "theory",
-  },
-  {
-    code: "CSE 0688 2292",
-    name: "Web Technologies & Software Development Project",
-    credits: 1.5,
-    teacher: "FIF (Fahim Ishrak)",
-    type: "lab",
-  },
-  {
-    code: "EEE 0714 2201D",
-    name: "Electrical Technology & Circuit Analysis",
-    credits: 3.0,
-    teacher: "Dept. of EEE",
-    type: "theory",
-  },
-  {
-    code: "EEE 0714 2202D",
-    name: "Electrical Technology Sessional",
-    credits: 1.5,
-    teacher: "Dept. of EEE",
-    type: "lab",
-  },
-  {
-    code: "MAT 0541 2204D",
-    name: "Numerical Analysis & Complex Variables",
-    credits: 3.0,
-    teacher: "Dept. of Mathematics (MAT)",
-    type: "theory",
-  },
-  {
-    code: "MAT 0541 1011D",
-    name: "Differential Equations & Coordinate Geometry",
-    credits: 3.0,
-    teacher: "Dept. of Mathematics (MAT)",
-    type: "theory",
-  },
-];
-
-// The semesters of CSE 23. Only course lists are kept, never marks: results
-// come as the department's PDF (Results page), and each student may write down
-// their own grades in "My notes".
-function semester(number: number, term: string, session: string, status: "completed" | "current",
-  courses: SemesterInfo["courses"]): SemesterInfo {
-  return { number, term, session, status, courses, credits: courses.reduce((n, c) => n + c.credits, 0) };
-}
-
-const ALL_SEMESTERS: SemesterInfo[] = [
-  semester(1, "1st Year, 1st Semester (1/1)", "2023–2024", "completed", []),
-  semester(2, "1st Year, 2nd Semester (1/2)", "2023–2024", "completed", []),
-  semester(3, "2nd Year, 1st Semester (2/1)", "2023–2024", "completed", []),
-  semester(4, "2nd Year, 2nd Semester (2/2)", "2023–2024", "completed", COURSES_4TH),
-  semester(5, "3rd Year, 1st Semester (3/1)", "2023–2024", "current", COURSES_5TH),
-];
-const CURRENT_SEMESTER = 5;
+// CSE 23 is in 3/1 now: the course list and routine are in lib/routine31.ts.
+const TERM = "3rd Year, 1st Semester (3/1)";
+const TOTAL_CREDITS = COURSES_5TH.reduce((n, c) => n + c.credits, 0);
 
 // ─── 3/1 ROUTINE (lib/routine31.ts) ────────────────────────────────────────────
 
@@ -528,7 +409,7 @@ function AuthPage({
         return;
       }
       if (who === "student" && !REG_PATTERN.test(reg)) {
-        setError("Registration number must be like 2023331045 (batches 2021–2025).");
+        setError("This portal is for CSE 23: the registration number looks like 2023331045.");
         return;
       }
       if (who === "teacher" && email.endsWith("@student.sust.edu")) {
@@ -854,103 +735,19 @@ function AuthPage({
   );
 }
 
-// ─── 3. SEMESTER SELECTION PAGE (AFTER LOGIN) ──────────────────────────────────
-
-function SemesterSelectPage({
-  user,
-  onSelectSemester,
-  onOpenProfile,
-  onLogout,
-}: {
-  user: User;
-  onSelectSemester: (semNumber: number) => void;
-  onOpenProfile: () => void;
-  onLogout: () => void;
-}) {
-  const th: React.CSSProperties = { textAlign: "left", padding: "10px 12px", fontSize: 13, color: "#737373", fontWeight: 500 };
-  const td: React.CSSProperties = { padding: "12px", fontSize: 14, color: "#111111", borderTop: "1px solid #e5e5e5" };
-  return (
-    <div style={{ minHeight: "100vh", background: "#fafafa" }}>
-      <header style={{
-        background: "#ffffff", borderBottom: "1px solid #d4d4d4", padding: "0 24px", height: 56,
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
-      }}>
-        <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>SUST CSE Portal</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <button id="sem-profile-btn" onClick={onOpenProfile} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
-            Profile
-          </button>
-          <button id="sem-logout-btn" onClick={onLogout} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
-            Log Out
-          </button>
-        </div>
-      </header>
-
-      <main style={{ maxWidth: 760, margin: "0 auto", padding: "32px 20px" }}>
-        <h1 style={{ fontSize: 22, fontWeight: 500, color: "#111111", marginBottom: 4 }}>{user.name}</h1>
-        <p style={{ fontSize: 14, color: "#525252", marginBottom: 28 }}>
-          {user.registration} · {user.batchLabel} ({user.session}) · Section {user.section}
-        </p>
-
-        <h2 style={{ fontSize: 16, fontWeight: 500, color: "#111111", marginBottom: 10 }}>Semesters</h2>
-        <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr><th style={th}>Semester</th><th style={th}>Courses</th><th style={th}>Credits</th><th style={th}></th></tr>
-            </thead>
-            <tbody>
-              {ALL_SEMESTERS.map(sem => {
-                const isCurrent = sem.status === "current";
-                return (
-                  <tr key={sem.number} id={`semester-card-${sem.number}`}>
-                    <td style={td}>
-                      {sem.term}
-                      {isCurrent && <span style={{ color: "#737373" }}> · running</span>}
-                    </td>
-                    <td style={td}>{sem.courses.length || "—"}</td>
-                    <td style={td}>{sem.credits || "—"}</td>
-                    <td style={{ ...td, textAlign: "right" }}>
-                      <button
-                        className={`btn ${isCurrent ? "btn-primary" : "btn-secondary"}`}
-                        style={{ padding: "6px 14px", fontSize: 13 }}
-                        onClick={() => onSelectSemester(sem.number)}
-                      >
-                        Open
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </div>
-  );
-}
-
 // ─── 4. DASHBOARD (VIEWING SPECIFIC SEMESTER) ──────────────────────────────────
 
 function Dashboard({
   user,
-  selectedSemester,
-  initialTab,
   onUpdateUser,
-  onChangeSemester,
   onLogout,
 }: {
   user: User;
-  selectedSemester: number;
-  initialTab?: DashTab;
   onUpdateUser: (u: User) => void;
-  onChangeSemester: () => void;
   onLogout: () => void;
 }) {
-  const isCurrentSem = selectedSemester === CURRENT_SEMESTER;
-  const [tab, setTab] = useState<DashTab>(() => {
-    const saved = readNav<DashTab>(TAB_KEY);
-    return initialTab || (saved && (saved !== "schedule" || isCurrentSem) ? saved : isCurrentSem ? "schedule" : "courses");
-  });
+  // Opens on Schedule (today's classes); a refresh stays on the open tab.
+  const [tab, setTab] = useState<DashTab>(() => readNav<DashTab>(TAB_KEY) || "schedule");
   // Only the CR sees the CR Panel (students, approvals, lab booking, CR chat).
   // The server says who is CR (from the JWT); tried 3 times for a cold start.
   const [isCR, setIsCR] = useState(false);
@@ -1088,7 +885,6 @@ function Dashboard({
   const schedule = getScheduleForDate(selectedDate, section);
   const isWeekend = selectedDate.getDay() === 5 || selectedDate.getDay() === 6;
 
-  const currentSemInfo = ALL_SEMESTERS.find(s => s.number === selectedSemester) || ALL_SEMESTERS[CURRENT_SEMESTER - 1];
 
   const firstDay = calBase.getDay();
   const daysInMonth = new Date(calBase.getFullYear(), calBase.getMonth() + 1, 0).getDate();
@@ -1116,7 +912,7 @@ function Dashboard({
   };
 
   const navItems: { id: DashTab; label: string }[] = [
-    ...(isCurrentSem ? [{ id: "schedule" as DashTab, label: "Schedule" }] : []),
+    { id: "schedule", label: "Schedule" },
     { id: "courses", label: "Courses" },
     { id: "transcript", label: "Results" },
     { id: "classroom", label: "My Class" },
@@ -1138,13 +934,10 @@ function Dashboard({
       }}>
         <div>
           <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>SUST CSE Portal</div>
-          <div style={{ fontSize: 12, color: "#737373" }}>{user.batchLabel} · {currentSemInfo.term}</div>
+          <div style={{ fontSize: 12, color: "#737373" }}>{user.batchLabel} · {TERM}</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="hide-mobile" style={{ fontSize: 13, color: "#525252", marginRight: 4 }}>{user.name} ({user.registration})</span>
-          <button onClick={onChangeSemester} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
-            Semesters
-          </button>
           <button id="dash-logout-btn" onClick={onLogout} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
             Log Out
           </button>
@@ -1180,7 +973,7 @@ function Dashboard({
         {/* Content Area */}
         <main className="dash-main" style={{ flex: 1, padding: "24px 32px", overflowY: "auto", minWidth: 0 }}>
           {/* TAB 1: SCHEDULE (DAILY + WEEKLY) */}
-          {tab === "schedule" && isCurrentSem && (
+          {tab === "schedule" && (
             <div>
               {/* Day 2: Real-Time Live Class Monitor Banner (Go Backend) */}
               {liveCurrent && (
@@ -1308,7 +1101,7 @@ function Dashboard({
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
                                                     <h2 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>
-                            Classes — Section {section}
+                            {selectedDate.toDateString() === today.toDateString() ? "Today's classes" : "Classes"} — Section {section}
                           </h2>
                         </div>
                         <p style={{ color: "#404040", fontSize: 13, fontWeight: 500 }}>{formatDate(selectedDate)}</p>
@@ -1694,11 +1487,9 @@ function Dashboard({
           {/* TAB 2: COURSES */}
           {tab === "courses" && (
             <div>
-              <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>{currentSemInfo.term} courses</h2>
+              <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>{TERM} courses</h2>
               <p style={{ color: "#737373", fontSize: 13, marginBottom: 14 }}>
-                {currentSemInfo.courses.length
-                  ? `${currentSemInfo.courses.length} courses · ${currentSemInfo.credits} credits`
-                  : "The course list of this semester is not kept here."}
+                {COURSES_5TH.length} courses · {TOTAL_CREDITS} credits
               </p>
               <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -1712,7 +1503,7 @@ function Dashboard({
                     </tr>
                   </thead>
                   <tbody>
-                    {currentSemInfo.courses.map((course, i) => (
+                    {COURSES_5TH.map((course, i) => (
                       <tr key={i} style={{ borderTop: "1px solid #e5e5e5" }}>
                         <td style={{ padding: "10px 12px", whiteSpace: "nowrap", color: "#525252" }}>{course.code}</td>
                         <td style={{ padding: "10px 12px", color: "#111111" }}>{course.name}</td>
@@ -1919,8 +1710,6 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [presetReg, setPresetReg] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<number>(CURRENT_SEMESTER);
-  const [initialTab, setInitialTab] = useState<DashTab | undefined>(undefined);
   const [resetLink, setResetLink] = useState<{ login: string; code: string } | null>(null);
 
   // Afif: the password reset email links to /?reset=1#login=...&code=...
@@ -1950,7 +1739,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     if (new URL(window.location.href).searchParams.get("reset") === "1") return; // handled above
-    const saved = readNav<{ view: View; semester: number }>(NAV_KEY);
+    const saved = readNav<{ view: View }>(NAV_KEY);
     restoreSession().then(u => {
       if (!active) return;
       if (!u) {
@@ -1960,12 +1749,7 @@ export default function App() {
       }
       const ui = toUiUser(u);
       setUser(ui);
-      if (ui.role === "teacher" || ui.role === "admin") {
-        setView("teacher");
-      } else {
-        setSelectedSemester(saved?.semester || 4);
-        setView(saved?.view === "dashboard" ? "dashboard" : "semester-select");
-      }
+      setView(ui.role === "teacher" || ui.role === "admin" ? "teacher" : "dashboard");
     });
     return () => {
       active = false;
@@ -1973,34 +1757,21 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view !== "loading") saveNav(NAV_KEY, { view, semester: selectedSemester });
-  }, [view, selectedSemester]);
+    if (view !== "loading") saveNav(NAV_KEY, { view });
+  }, [view]);
 
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
-    setInitialTab(undefined);
-    // Day 7: teachers go straight to the Teacher Panel (the server decides the role, not the browser).
-    setView(u.role === "teacher" || u.role === "admin" ? "teacher" : "semester-select");
-  }, []);
-
-  const handleSelectSemester = useCallback((semNumber: number) => {
-    saveNav(TAB_KEY, null); // a new semester opens on its first tab
-    setSelectedSemester(semNumber);
-    setInitialTab(undefined);
-    setView("dashboard");
-  }, []);
-
-  const handleOpenProfile = useCallback(() => {
-    setSelectedSemester(4);
-    setInitialTab("profile");
-    setView("dashboard");
+    saveNav(TAB_KEY, null); // a fresh sign-in opens on Schedule
+    // Teachers and the developer go to the Teacher Panel, students to their dashboard
+    // (the role comes from the server, not the browser).
+    setView(u.role === "teacher" || u.role === "admin" ? "teacher" : "dashboard");
   }, []);
 
   const handleLogout = useCallback(() => {
     void logoutRequest(); // revokes the refresh token on the server
     clearNav();
     setUser(null);
-    setInitialTab(undefined);
     setView("landing");
   }, []);
 
@@ -2051,25 +1822,11 @@ export default function App() {
     );
   }
 
-  if (view === "semester-select" && user) {
-    return (
-      <SemesterSelectPage
-        user={user}
-        onSelectSemester={handleSelectSemester}
-        onOpenProfile={handleOpenProfile}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
   if (view === "dashboard" && user) {
     return (
       <Dashboard
         user={user}
-        selectedSemester={selectedSemester}
-        initialTab={initialTab}
         onUpdateUser={setUser}
-        onChangeSemester={() => setView("semester-select")}
         onLogout={handleLogout}
       />
     );

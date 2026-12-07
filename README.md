@@ -114,8 +114,8 @@ Live site: **https://sust-cse-portal.netlify.app**
 
 ### CRs and the CR election (Developer Panel)
 
-- **CR Management:** one CR per batch. The developer picks any approved student of that batch. The CR then adds and approves students of their own batch and books labs in the **CR Panel**; other students do not see it.
-- **CR Election:** the developer opens a vote for one batch with at least 2 candidates. Students of that batch vote once each in **🗳️ CR Election** (counts stay hidden until voting closes). The developer closes the vote and appoints the winner as CR with one click. A tie or zero votes gives no winner.
+- **CR Management:** one CR for CSE 23. The developer picks any approved student of the batch. The CR then adds and approves students of their own batch and books labs in the **CR Panel**; other students do not see it.
+- **CR Election:** the developer opens a vote for one batch with at least 2 candidates. Students of that batch vote once each in **CR Election** (counts stay hidden until voting closes). The developer closes the vote and appoints the winner as CR with one click. A tie or zero votes gives no winner.
 
 ### Students
 
@@ -144,7 +144,7 @@ The developer can move a course to another approved teacher in **Developer Panel
 
 ## 📚 CSE 23 now: 3rd Year, 1st Semester (3/1)
 
-The portal is built for CSE 23. The routine for Section A (odd roll) and Section B (even roll) is in `backend/internal/routine/routine31.go` and `frontend/src/lib/routine31.ts`; course titles and teachers follow the department's 3/1 course list. The weekly grid shows teachers by their routine initials; the day list and the course table show full names.
+The portal is built for CSE 23. There is no semester picker: after sign-in a student lands on **Schedule**, which shows today's classes for their section (Day view), the whole week (Week view), a calendar to look at any date, and the 3/1 courses. The routine for Section A (odd roll) and Section B (even roll) is in `backend/internal/routine/routine31.go` and `frontend/src/lib/routine31.ts`; course titles and teachers follow the department's 3/1 course list. The weekly grid shows teachers by their routine initials; the day list and the course table show full names.
 
 | Course Code | Course Title | Credit | Type |
 |---|---|---|---|
@@ -229,7 +229,7 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 - **Endpoint:** `POST /api/v1/auth/refresh`, body `{"refresh_token": "<refresh_token>"}`
 
 ### 4. Student Self-Registration
-- **Endpoint:** `POST /api/v1/auth/signup` (public, rate limited). Only SUST CSE reg nos of batches 2021–2025 are accepted. Nobody can sign up as a teacher or admin.
+- **Endpoint:** `POST /api/v1/auth/signup` (public, rate limited). Only CSE 23 reg nos (`2023331xxx`) are accepted, because the portal is for CSE 23. Nobody can sign up as a teacher or admin.
   ```json
   {
     "reg_no": "2023331099",
@@ -244,8 +244,7 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 
 | Group | Who | Examples |
 |---|---|---|
-| `/routines`, `/courses` | everyone | weekly grid, current class, room check, course details |
-| `/attendance` | student | per-course attendance, safe-bunk analysis |
+| `/routines` | everyone | 3/1 weekly grid, today's classes, current class, room check |
 | `/notices` | all logged in; CR/teacher/admin post | feed, permissions, post, delete |
 | `/classroom` | student `/me`; teacher/admin `/teacher/*` | roster, take attendance, report, push updates, remove a student who did not register (`POST /teacher/offerings/{id}/students/{reg}/remove` or `/restore`) |
 | `/labs` | all view; CR/teacher book | day schedule, book (409 on clash), cancel |
