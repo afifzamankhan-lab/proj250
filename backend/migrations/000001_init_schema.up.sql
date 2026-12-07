@@ -1,9 +1,8 @@
--- Migration: 000001_init_schema.up.sql
--- SUST CSE 23/24 Academic & Student Management System Schema
+-- Migration 000001: portal er shuru r schema (CSE 23 batch)
 
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- 1. Users Table
+-- 1. users table
 CREATE TABLE IF NOT EXISTS users (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email VARCHAR(255) UNIQUE NOT NULL,
@@ -15,7 +14,7 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 2. Refresh Tokens Table (Hashed tokens for security)
+-- 2. refresh token table (token er hash rakhi, asol token na)
 CREATE TABLE IF NOT EXISTS refresh_tokens (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -25,7 +24,7 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. Teachers Table
+-- 3. teachers table
 CREATE TABLE IF NOT EXISTS teachers (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -39,11 +38,11 @@ CREATE TABLE IF NOT EXISTS teachers (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 4. Students Table
+-- 4. students table
 CREATE TABLE IF NOT EXISTS students (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    reg_no VARCHAR(50) UNIQUE NOT NULL, -- e.g. 2023331045
+    reg_no VARCHAR(50) UNIQUE NOT NULL, -- jemon 2023331045
     full_name VARCHAR(150) NOT NULL,
     batch VARCHAR(20) NOT NULL DEFAULT '2023',
     session VARCHAR(30) NOT NULL DEFAULT '2023-2024',
@@ -57,14 +56,14 @@ CREATE TABLE IF NOT EXISTS students (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 5. Courses Table
+-- 5. courses table
 CREATE TABLE IF NOT EXISTS courses (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    course_code VARCHAR(50) UNIQUE NOT NULL, -- e.g. CSE 0610 2250
+    course_code VARCHAR(50) UNIQUE NOT NULL, -- jemon CSE 0612 3163
     title VARCHAR(200) NOT NULL,
     credit NUMERIC(3, 2) NOT NULL,
     type VARCHAR(20) NOT NULL DEFAULT 'Theory' CHECK (type IN ('Theory', 'Lab')),
-    semester VARCHAR(50) NOT NULL, -- e.g. '4th Semester' or '2-2'
+    semester VARCHAR(50) NOT NULL, -- jemon '5th Semester' ba '3-1'
     session VARCHAR(30) NOT NULL DEFAULT '2023-2024',
     course_type VARCHAR(30) NOT NULL DEFAULT 'Regular' CHECK (course_type IN ('Regular', 'Optional')),
     assigned_teacher_id UUID REFERENCES teachers(id) ON DELETE SET NULL,
@@ -72,18 +71,18 @@ CREATE TABLE IF NOT EXISTS courses (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 6. Class Routine Table
+-- 6. class routine table
 CREATE TABLE IF NOT EXISTS routines (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
     day_of_week VARCHAR(20) NOT NULL CHECK (day_of_week IN ('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday')),
-    start_time VARCHAR(20) NOT NULL, -- e.g. '09:00 AM'
-    end_time VARCHAR(20) NOT NULL,   -- e.g. '10:30 AM'
-    room_no VARCHAR(50) NOT NULL,    -- e.g. 'Gallery 1'
+    start_time VARCHAR(20) NOT NULL, -- jemon '09:00 AM'
+    end_time VARCHAR(20) NOT NULL,   -- jemon '10:30 AM'
+    room_no VARCHAR(50) NOT NULL,    -- jemon 'Gallery 1'
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. Course Enrollments Table
+-- 7. kon student kon course e ase
 CREATE TABLE IF NOT EXISTS course_enrollments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
@@ -93,7 +92,7 @@ CREATE TABLE IF NOT EXISTS course_enrollments (
     UNIQUE (student_id, course_id, semester)
 );
 
--- 8. Attendances Table
+-- 8. attendance table
 CREATE TABLE IF NOT EXISTS attendances (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -105,7 +104,7 @@ CREATE TABLE IF NOT EXISTS attendances (
     UNIQUE (course_id, student_id, date)
 );
 
--- 9. Results / Exam Marks Table
+-- 9. result / exam marks table
 CREATE TABLE IF NOT EXISTS results (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
@@ -116,14 +115,14 @@ CREATE TABLE IF NOT EXISTS results (
     final_exam_marks NUMERIC(5, 2) NOT NULL DEFAULT 0.00,
     total_marks NUMERIC(5, 2) NOT NULL DEFAULT 0.00,
     grade VARCHAR(5) NOT NULL, -- A+, A, A-, B+, B, B-, C+, C, D, F
-    grade_point NUMERIC(3, 2) NOT NULL, -- 4.00, 3.75, 3.50, etc.
+    grade_point NUMERIC(3, 2) NOT NULL, -- 4.00, 3.75, 3.50 erokom
     remarks VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (course_id, student_id, semester)
 );
 
--- 10. Fees Table (Semester, Hall, Lab Fees)
+-- 10. fees table (semester, hall, lab fee)
 CREATE TABLE IF NOT EXISTS fees (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID NOT NULL REFERENCES students(id) ON DELETE CASCADE,
@@ -140,7 +139,7 @@ CREATE TABLE IF NOT EXISTS fees (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 11. Notices Table
+-- 11. notices table
 CREATE TABLE IF NOT EXISTS notices (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     title VARCHAR(255) NOT NULL,
@@ -152,7 +151,7 @@ CREATE TABLE IF NOT EXISTS notices (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Indexes for maximum query performance
+-- query fast korar jonno index
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 CREATE INDEX IF NOT EXISTS idx_refresh_tokens_hash ON refresh_tokens(token_hash);

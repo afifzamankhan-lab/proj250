@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// UserRecord is the full user row as stored in the database.
-// It contains the bcrypt PasswordHash, so it must NEVER be sent to the client.
-// Always convert it with toUserResponse() before writing a response.
+// UserRecord: database e ja thake, pura user row.
+// ete bcrypt PasswordHash ase, tai eta kokhono client e pathabi NA.
+// response likhar age sob shomoy toUserResponse() diye bodlabi.
 type UserRecord struct {
 	ID             string
 	Email          string
@@ -16,33 +16,33 @@ type UserRecord struct {
 	FailedAttempts int
 	LockedUntil    *time.Time
 	CreatedAt      time.Time
-	Pending        bool                 // new student waiting for CR approval (cannot log in yet)
-	Student        *StudentProfileBrief // nil for non-students
-	Teacher        *TeacherProfileBrief // nil for non-teachers (Day 7)
+	Pending        bool                 // notun student CR approval er opekkhay (ekhono login korte pare na)
+	Student        *StudentProfileBrief // student na hole nil
+	Teacher        *TeacherProfileBrief // teacher na hole nil (Day 7)
 }
 
-// RefreshRecord is one stored refresh token (only its SHA-256 hash is stored).
+// RefreshRecord: ekta save kora refresh token (shudhu SHA-256 hash).
 type RefreshRecord struct {
 	UserID    string
 	Revoked   bool
 	ExpiresAt time.Time
 }
 
-// Store is the "repository" the auth Service talks to.
-// Two implementations exist:
-//   - PostgresStore (store_postgres.go): the real database
-//   - MemoryStore   (store_memory.go):   used when PostgreSQL is not running (demo mode)
+// Store: auth Service ei "repository" er shathe kotha bole.
+// duita implementation:
+// - PostgresStore (store_postgres.go): asol database
+// - MemoryStore   (store_memory.go):   PostgreSQL na cholle (demo mode)
 //
-// Because the Service only knows this interface, the login/signup logic is
-// written once and works with either storage.
+// Service shudhu ei interface chine, tai login/signup er logic ekbar
+// likhlei duita storage e i kaj kore.
 type Store interface {
 	CreateStudent(ctx context.Context, email, passwordHash, regNo, fullName, authProvider string) (*UserRecord, error)
-	// CreateTeacher is used only by the server seed (Day 7). There is NO public
-	// signup for teachers, so nobody can make themselves a teacher.
+	// CreateTeacher: shudhu server er seed use kore (Day 7). teacher er public
+	// signup NAI, tai keu nije nije teacher hote pare na.
 	CreateTeacher(ctx context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error)
-	// CreateAdmin is also seed-only (Day 8). Admins cannot be created from the API.
+	// CreateAdmin: eta o shudhu seed (Day 8). API diye admin banano jay na.
 	CreateAdmin(ctx context.Context, email, passwordHash string) (*UserRecord, error)
-	// ListUsers returns every account, for the Admin Panel (Day 8).
+	// ListUsers: Admin Panel er jonno sob account (Day 8).
 	ListUsers(ctx context.Context) ([]UserRecord, error)
 	FindByLogin(ctx context.Context, emailOrRegNo string) (*UserRecord, error)
 	FindByEmail(ctx context.Context, email string) (*UserRecord, error)
@@ -51,9 +51,9 @@ type Store interface {
 	UpdateStudentProfile(ctx context.Context, userID, fullName, phone, hallName string) (*UserRecord, error)
 	SetLoginFailures(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID, newHash string) error
-	// Approval (Afif): pending students/teachers cannot log in until approved.
+	// approval (Afif): pending student/teacher approve na hole login korte pare na.
 	SetPending(ctx context.Context, userID string, pending bool) error
-	// DeletePendingUser removes a rejected signup. It never deletes an approved account.
+	// DeletePendingUser: reject kora signup muche. approve hoye jawa account kokhono muche na.
 	DeletePendingUser(ctx context.Context, userID string) error
 
 	SaveRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error

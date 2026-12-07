@@ -1,4 +1,4 @@
--- Migration: 000002_seed_data.down.sql
+-- Migration 000002 er down (demo data muche dey)
 DELETE FROM notices WHERE title IN ('CSE 0610 2250 (Project Work II) Progress Defense', 'SUST CSE Fest 2026 Registration Announcement');
 DELETE FROM fees WHERE receipt_no IN ('SUST-FEE-2024-001', 'SUST-FEE-2024-002') OR fee_type = 'Shah Paran Hall Dining & Seat Rent';
 DELETE FROM results WHERE student_id IN ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbc');

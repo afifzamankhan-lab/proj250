@@ -28,15 +28,15 @@ var (
 	ErrGooglePendingBad    = errors.New("Google registration session expired; please sign in with Google again")
 )
 
-// GoogleIdentity holds the verified identity extracted from a Google ID token.
+// GoogleIdentity: Google ID token theke verify kora identity.
 type GoogleIdentity struct {
 	Email string
 	Name  string
 }
 
-// GoogleAuthResult is returned by POST /api/v1/auth/google.
-// Either Login is populated (when signed in) OR NeedsRegNo is true (first-time Google
-// user must provide their CSE 23 registration number once).
+// GoogleAuthResult: POST /api/v1/auth/google eta ferot dey.
+// hoy Login thake (login hoye gele), noyto NeedsRegNo true (prothombar Google
+// user ke ekbar CSE 23 er reg no dite hobe).
 type GoogleAuthResult struct {
 	NeedsRegNo   bool           `json:"needs_registration_number,omitempty"`
 	PendingToken string         `json:"pending_token,omitempty"`
@@ -72,7 +72,7 @@ type jwkSet struct {
 	Keys []jwkKey `json:"keys"`
 }
 
-// GoogleVerifier verifies Google Sign-In RS256 ID tokens using Google's public JWKS.
+// GoogleVerifier: Google er public JWKS diye RS256 ID token verify kore.
 type GoogleVerifier struct {
 	clientID   string
 	httpClient *http.Client
@@ -89,7 +89,7 @@ func NewGoogleVerifier(clientID string) *GoogleVerifier {
 	}
 }
 
-// VerifyIDToken verifies signature (RS256), issuer, audience, expiry, and email_verified.
+// VerifyIDToken: signature (RS256), issuer, audience, expiry ar email_verified check kore.
 func (v *GoogleVerifier) VerifyIDToken(ctx context.Context, rawToken string) (*GoogleIdentity, error) {
 	if v.clientID == "" {
 		return nil, ErrGoogleNotConfigured
@@ -226,8 +226,8 @@ func parseRSAPublicKey(nStr, eStr string) (*rsa.PublicKey, error) {
 	return &rsa.PublicKey{N: n, E: e}, nil
 }
 
-// issuePendingToken signs a 5-minute token proving Google email verification while
-// the student types their SUST CSE registration number.
+// issuePendingToken: 5 minute er ekta sign kora token, je Google email verify hoise.
+// eta diye student tar SUST CSE reg no lekhe.
 func issuePendingToken(email, name, secret string) (string, error) {
 	now := time.Now()
 	claims := googlePendingClaims{
@@ -262,7 +262,7 @@ func verifyPendingToken(rawToken, secret string) (*GoogleIdentity, error) {
 
 var emailRegNoExtractor = regexp.MustCompile(`^(2023331\d{3})@`)
 
-// extractRegFromEmail auto-detects a SUST student email like 2023331020@student.sust.edu.
+// extractRegFromEmail: 2023331020@student.sust.edu erokom SUST student email chine.
 func extractRegFromEmail(email string) string {
 	m := emailRegNoExtractor.FindStringSubmatch(strings.ToLower(strings.TrimSpace(email)))
 	if len(m) == 2 {
@@ -271,8 +271,8 @@ func extractRegFromEmail(email string) string {
 	return ""
 }
 
-// randomOpaquePasswordHash generates a cryptographically random bcrypt hash for OAuth-only users
-// so their password_hash column is non-empty and cannot be guessed with password login.
+// randomOpaquePasswordHash: shudhu Google diye dhuka user er jonno random bcrypt hash banay,
+// tai password_hash khali thake na ar password login e guess kora jay na.
 func randomOpaquePasswordHash() (string, error) {
 	buf := make([]byte, 32)
 	if _, err := rand.Read(buf); err != nil {

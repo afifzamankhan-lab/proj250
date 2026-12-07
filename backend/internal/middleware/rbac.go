@@ -7,7 +7,7 @@ import (
 	"sust-cse-portal/internal/utils"
 )
 
-// RequireRoles returns a middleware that verifies if the authenticated user has one of the allowed roles
+// RequireRoles: login kora user er role allowed list e ase kina check kore
 func RequireRoles(allowedRoles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +23,7 @@ func RequireRoles(allowedRoles ...string) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Check if user's role is in the allowed list
+			// user er role allowed list e ase kina
 			isAllowed := false
 			for _, allowed := range allowedRoles {
 				if userRole == allowed {

@@ -34,7 +34,7 @@ func TestValidateRegNo(t *testing.T) {
 	good := []string{
 		"2023331000", "2023331020", "2023331999",
 	}
-	// Only CSE 23: other batches are refused too.
+	// shudhu CSE 23: onno batch o reject.
 	bad := []string{
 		"2021331020", "2022331015", "2024331099", "2025331001", "", "2020331020", "2026331020", "2023332020", "202333102", "20233310200", "2023331abc", " 2023331020",
 	}
@@ -80,20 +80,20 @@ func TestSignupThenLogin(t *testing.T) {
 		t.Errorf("email should be normalised to lower case, got %s", res.User.Email)
 	}
 
-	// The JSON sent to the browser must never contain the password or its hash.
+	// browser e pathano JSON e password ba tar hash kokhono thakbe na.
 	body, _ := json.Marshal(res)
 	if strings.Contains(string(body), "Secret123") || strings.Contains(strings.ToLower(string(body)), "password") || strings.Contains(string(body), "$2a$") {
 		t.Fatalf("response leaks password data: %s", body)
 	}
 
-	// Login works with reg no and with email
+	// reg no ar email duita diyei login hoy
 	for _, login := range []string{"2023331045", "2023331045@student.sust.edu"} {
 		if _, err := svc.Login(ctx, LoginRequest{Login: login, Password: "Secret123"}); err != nil {
 			t.Errorf("login with %q failed: %v", login, err)
 		}
 	}
 
-	// The JWT carries the reg no
+	// JWT er moddhe reg no thake
 	claims, err := ValidateToken(res.AccessToken, svc.cfg.JWTSecret)
 	if err != nil || claims.RegNo != "2023331045" {
 		t.Fatalf("expected reg_no in JWT, got %+v (%v)", claims, err)
@@ -133,20 +133,20 @@ func TestLoginErrorsAreGenericAndLockout(t *testing.T) {
 	ctx := context.Background()
 	_, _ = svc.Signup(ctx, validSignup())
 
-	// Unknown user and wrong password give the SAME error (no user enumeration)
+	// ochena user ar bhul password e SAME error (kon user ase bojha jay na)
 	_, errUnknown := svc.Login(ctx, LoginRequest{Login: "2023331999", Password: "whatever1"})
 	_, errWrong := svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "wrong1234"})
 	if !errors.Is(errUnknown, ErrInvalidCredentials) || !errors.Is(errWrong, ErrInvalidCredentials) {
 		t.Fatalf("expected generic invalid credentials, got %v / %v", errUnknown, errWrong)
 	}
 
-	// MaxLoginAttempts = 3: the 3rd wrong password locks the account
+	// MaxLoginAttempts = 3: 3 number bhul password e account lock
 	_, _ = svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "wrong1234"})
 	_, err := svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "wrong1234"})
 	if !errors.Is(err, ErrAccountLocked) {
 		t.Fatalf("expected account lock, got %v", err)
 	}
-	// Even the correct password is refused while locked
+	// lock thakle thik password o cholbe na
 	if _, err := svc.Login(ctx, LoginRequest{Login: "2023331045", Password: "Secret123"}); !errors.Is(err, ErrAccountLocked) {
 		t.Fatalf("locked account must refuse correct password, got %v", err)
 	}
@@ -161,11 +161,11 @@ func TestRefreshRotationAndLogout(t *testing.T) {
 	if err != nil {
 		t.Fatalf("refresh failed: %v", err)
 	}
-	// The old refresh token was rotated out and cannot be reused
+	// purono refresh token rotate hoye gese, r use hoy na
 	if _, err := svc.Refresh(ctx, res.RefreshToken); err == nil {
 		t.Fatal("reusing an old refresh token must fail")
 	}
-	// After logout the new one is revoked too
+	// logout er por notun ta o batil
 	_ = svc.Logout(ctx, newRes.RefreshToken)
 	if _, err := svc.Refresh(ctx, newRes.RefreshToken); err == nil {
 		t.Fatal("refresh after logout must fail")

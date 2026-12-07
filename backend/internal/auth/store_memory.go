@@ -13,10 +13,10 @@ import (
 	"github.com/google/uuid"
 )
 
-// MemoryStore implements Store with Go maps, protected by a mutex.
-// When filePath is set, user records are saved atomically as JSON (containing ONLY
-// bcrypt hashes, never plain-text passwords) so newly registered students stay
-// logged-in-capable across server restarts even without PostgreSQL.
+// MemoryStore: Go map diye Store, mutex diye protected.
+// filePath thakle user gula JSON e save hoy (shudhu bcrypt hash, asol password
+// kokhono na), tai PostgreSQL chara o server restart er por notun
+// student ra login korte pare.
 type MemoryStore struct {
 	mu            sync.Mutex
 	filePath      string
@@ -31,8 +31,8 @@ func NewMemoryStore() *MemoryStore {
 	}
 }
 
-// NewPersistentMemoryStore loads previously registered students from disk (if present)
-// and saves changes whenever students sign up or update their profile.
+// NewPersistentMemoryStore: disk e age register kora student thakle load kore,
+// sign up ba profile update hole save kore.
 func NewPersistentMemoryStore(filePath string) *MemoryStore {
 	m := &MemoryStore{
 		filePath:      filePath,
@@ -83,7 +83,7 @@ func (m *MemoryStore) saveToDiskLocked() {
 	_ = os.WriteFile(m.filePath, data, 0o600)
 }
 
-// enrichStudentProfile fills derived batch/session/semester/section fields from regNo.
+// enrichStudentProfile: regNo theke batch/session/semester/section bhore dey.
 func enrichStudentProfile(st *StudentProfileBrief) {
 	if st == nil || st.RegNo == "" {
 		return
@@ -163,7 +163,7 @@ func (m *MemoryStore) CreateStudent(_ context.Context, email, passwordHash, regN
 	return cloneUser(rec), nil
 }
 
-// CreateTeacher adds a teacher account (Day 7). Role is fixed to "teacher" here.
+// CreateTeacher: teacher account add kore (Day 7). role ekhane fixed "teacher".
 func (m *MemoryStore) CreateTeacher(_ context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -192,7 +192,7 @@ func (m *MemoryStore) CreateTeacher(_ context.Context, email, passwordHash, teac
 	return cloneUser(rec), nil
 }
 
-// CreateAdmin adds an admin account (Day 8 seed only).
+// CreateAdmin: admin account add kore (shudhu Day 8 seed).
 func (m *MemoryStore) CreateAdmin(_ context.Context, email, passwordHash string) (*UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -209,7 +209,7 @@ func (m *MemoryStore) CreateAdmin(_ context.Context, email, passwordHash string)
 	return cloneUser(rec), nil
 }
 
-// ListUsers returns a copy of every account, sorted by role and then email.
+// ListUsers: sob account er copy, role tarpor email onujayi sorted.
 func (m *MemoryStore) ListUsers(_ context.Context) ([]UserRecord, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

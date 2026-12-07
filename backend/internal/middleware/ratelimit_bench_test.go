@@ -1,5 +1,5 @@
-// Day 8 (Afif): how much time does the rate limiter add to every request?
-// Run with  go test -bench=. -benchmem ./internal/middleware/
+// Day 8 (Afif): rate limiter protita request e koto shomoy barai?
+// chalao:  go test -bench=. -benchmem ./internal/middleware/
 package middleware
 
 import (
@@ -14,7 +14,7 @@ func BenchmarkRateLimiterAllowOneIP(b *testing.B) {
 	}
 }
 
-// Many different users at the same time (parallel goroutines, 1000 IPs).
+// onek user ekshathe (parallel goroutine, 1000 ta IP).
 func BenchmarkRateLimiterAllowParallel(b *testing.B) {
 	rl := NewIPRateLimiter(1_000_000, 1_000_000)
 	ips := make([]string, 1000)

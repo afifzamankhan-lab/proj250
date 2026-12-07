@@ -17,12 +17,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// DB encapsulates the connection pool
+// DB: connection pool rakhe
 type DB struct {
 	Pool *pgxpool.Pool
 }
 
-// Connect establishes a high-performance connection pool with PostgreSQL using pgx
+// Connect: pgx diye PostgreSQL er connection pool banay
 func Connect(cfg *config.Config) (*DB, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -33,13 +33,13 @@ func Connect(cfg *config.Config) (*DB, error) {
 		return nil, fmt.Errorf("unable to parse database config: %w", err)
 	}
 
-	// Supabase Transaction Pooler (:6543) does not support binary prepared statements;
-	// switching to simple protocol makes both :5432 Session and :6543 Transaction poolers work.
+	// Supabase Transaction Pooler (:6543) binary prepared statement support kore na;
+	// simple protocol e gele :5432 Session ar :6543 Transaction duita pooler i chole.
 	if strings.Contains(dsn, ":6543") {
 		poolConfig.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 	}
 
-	// Optimize connection pooling (serverless-friendly when DatabaseURL is used)
+	// connection pool er setting (DatabaseURL thakle serverless er upojogi)
 	if cfg.DatabaseURL != "" {
 		poolConfig.MaxConns = 5
 		poolConfig.MinConns = 0
@@ -55,7 +55,7 @@ func Connect(cfg *config.Config) (*DB, error) {
 		return nil, fmt.Errorf("unable to create connection pool: %w", err)
 	}
 
-	// Verify database ping
+	// database ping kore dekhi
 	if err := pool.Ping(ctx); err != nil {
 		return nil, fmt.Errorf("unable to ping database: %w", err)
 	}
@@ -64,9 +64,9 @@ func Connect(cfg *config.Config) (*DB, error) {
 	return &DB{Pool: pool}, nil
 }
 
-// EnsureSchema runs the embedded initial schema once if the users table does not exist yet,
-// and then always applies the idempotent Day 6 migration.
-// This lets serverless deployments (Netlify + Supabase) self-initialize on first request.
+// EnsureSchema: users table na thakle shuru r schema ekbar chalay,
+// tarpor sob shomoy migration gula chalay (IF NOT EXISTS, tai safe).
+// er karone serverless (Netlify + Supabase) prothom request e nije nije ready hoy.
 func (db *DB) EnsureSchema(ctx context.Context) error {
 	var exists bool
 	if err := db.Pool.QueryRow(ctx, `SELECT to_regclass('public.users') IS NOT NULL`).Scan(&exists); err != nil {
@@ -78,59 +78,59 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 		}
 		log.Println("Applied embedded initial schema to PostgreSQL")
 	}
-	// Day 6 tables/columns: idempotent, so this also upgrades databases created before Day 6.
+	// Day 6 er table/column: IF NOT EXISTS, tai Day 6 er ager database o upgrade hoy.
 	if _, err := db.Pool.Exec(ctx, migrations.Day6SQL); err != nil {
 		return fmt.Errorf("applying day 6 schema: %w", err)
 	}
-	// Day 7 (Afif): teacher attendance + class updates.
+	// Day 7 (Afif): teacher er attendance + class update.
 	if _, err := db.Pool.Exec(ctx, migrations.Day7ClassroomSQL); err != nil {
 		return fmt.Errorf("applying day 7 classroom schema: %w", err)
 	}
-	// Day 7 (Usama): lab bookings + discussion channels.
+	// Day 7 (Usama): lab booking + discussion channel.
 	if _, err := db.Pool.Exec(ctx, migrations.Day7LabsSQL); err != nil {
 		return fmt.Errorf("applying day 7 labs schema: %w", err)
 	}
-	// Afif: CR approval of new student accounts.
+	// Afif: notun student account er CR approval.
 	if _, err := db.Pool.Exec(ctx, migrations.StudentApprovalSQL); err != nil {
 		return fmt.Errorf("applying student approval schema: %w", err)
 	}
-	// Afif: course allocation + SUST student emails.
+	// Afif: course allocation + SUST student email.
 	if _, err := db.Pool.Exec(ctx, migrations.TeachersSQL); err != nil {
 		return fmt.Errorf("applying teachers schema: %w", err)
 	}
-	// Usama: batch CRs + CR elections.
+	// Usama: batch er CR + CR election.
 	if _, err := db.Pool.Exec(ctx, migrations.CRElectionSQL); err != nil {
 		return fmt.Errorf("applying CR election schema: %w", err)
 	}
-	// Afif: students removed from a course by its teacher.
+	// Afif: teacher course theke je student soraise.
 	if _, err := db.Pool.Exec(ctx, migrations.CourseRemovalsSQL); err != nil {
 		return fmt.Errorf("applying course removals schema: %w", err)
 	}
-	// Afif: real CSE 23 roll numbers no longer open with the demo password.
+	// Afif: asol CSE 23 roll number e r demo password chole na.
 	if _, err := db.Pool.Exec(ctx, migrations.RealCSE23SQL); err != nil {
 		return fmt.Errorf("applying real CSE 23 students: %w", err)
 	}
-	// Afif: published result links and students' own result notes.
+	// Afif: result link ar student der nijer result note.
 	if _, err := db.Pool.Exec(ctx, migrations.PublishedResultsSQL); err != nil {
 		return fmt.Errorf("applying published results schema: %w", err)
 	}
-	// Afif: only CSE 23; the made-up demo accounts are removed.
+	// Afif: shudhu CSE 23; banano demo account muche fela.
 	if _, err := db.Pool.Exec(ctx, migrations.OnlyCSE23SQL); err != nil {
 		return fmt.Errorf("removing demo accounts: %w", err)
 	}
 	return nil
 }
 
-// Close gracefully closes the database pool
+// Close: database pool thik moto bondho kore
 func (db *DB) Close() {
 	if db.Pool != nil {
 		db.Pool.Close()
 	}
 }
 
-// RunMigrations applies all .up.sql migration files in lexicographical order
+// RunMigrations: sob .up.sql migration file nam er order e chalay
 func (db *DB) RunMigrations(ctx context.Context, migrationsDir string) error {
-	// Create schema_migrations table if it doesn't exist
+	// schema_migrations table na thakle banai
 	_, err := db.Pool.Exec(ctx, `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			version VARCHAR(255) PRIMARY KEY,
@@ -162,7 +162,7 @@ func (db *DB) RunMigrations(ctx context.Context, migrationsDir string) error {
 		}
 
 		if exists {
-			continue // Already applied
+			continue // age i chalano hoise
 		}
 
 		content, err := os.ReadFile(filepath.Join(migrationsDir, filename))

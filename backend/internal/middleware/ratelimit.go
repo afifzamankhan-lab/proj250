@@ -12,23 +12,23 @@ import (
 	"sust-cse-portal/internal/utils"
 )
 
-// clientBucket tracks token bucket state for a single IP address
+// clientBucket: ekta IP er token bucket er obostha
 type clientBucket struct {
 	tokens     float64
 	lastRefill time.Time
 	lastSeen   time.Time
 }
 
-// IPRateLimiter implements a high-performance in-memory token bucket rate limiter from scratch
+// IPRateLimiter: nijer banano token bucket rate limiter, memory te thake
 type IPRateLimiter struct {
 	mu         sync.Mutex
 	clients    map[string]*clientBucket
-	ratePerMin int           // Tokens refilled per minute
-	burst      int           // Maximum bucket capacity
-	cleanupInt time.Duration // Interval for removing inactive client IPs
+	ratePerMin int           // minute e koyta token ferot ashe
+	burst      int           // bucket e sorbochcho koyta token
+	cleanupInt time.Duration // koto por por idle IP gula muchi
 }
 
-// NewIPRateLimiter creates a thread-safe token bucket rate limiter with automatic garbage collection
+// NewIPRateLimiter: thread-safe limiter banay, puran IP nije nije muche
 func NewIPRateLimiter(ratePerMin, burst int) *IPRateLimiter {
 	limiter := &IPRateLimiter{
 		clients:    make(map[string]*clientBucket),
@@ -37,13 +37,13 @@ func NewIPRateLimiter(ratePerMin, burst int) *IPRateLimiter {
 		cleanupInt: 1 * time.Minute,
 	}
 
-	// Start background cleanup goroutine to prevent memory leaks from one-off IPs
+	// background e cleanup goroutine chalai, nahole ekbar ashe chole jawa IP diye memory bhore jabe
 	go limiter.cleanupLoop(10 * time.Minute)
 
 	return limiter
 }
 
-// cleanupLoop periodically removes clients that have been idle longer than maxIdle
+// cleanupLoop: maxIdle er beshi shomoy chup thaka client der muche dey
 func (rl *IPRateLimiter) cleanupLoop(maxIdle time.Duration) {
 	ticker := time.NewTicker(rl.cleanupInt)
 	for range ticker.C {
@@ -58,16 +58,16 @@ func (rl *IPRateLimiter) cleanupLoop(maxIdle time.Duration) {
 	}
 }
 
-// Allow takes one token from this IP's bucket.
-// Returns: allowed?, tokens left, and seconds to wait if blocked.
+// Allow: ei IP er bucket theke ekta token ney.
+// ferot dey: allow kina, koyta token baki, block hole koto second wait.
 //
-// Token bucket in simple words:
-//   - every IP has a bucket that holds at most `burst` tokens
-//   - each request costs 1 token
-//   - tokens refill slowly (ratePerMin per minute)
-//   - empty bucket => HTTP 429 Too Many Requests
+// token bucket shohoj kore:
+// - protita IP er ekta bucket, tate sorbochcho `burst` ta token
+// - protita request e 1 ta token kharoch
+// - token aste aste ferot ashe (minute e ratePerMin ta)
+// - bucket khali => HTTP 429 Too Many Requests
 func (rl *IPRateLimiter) Allow(ip string) (allowed bool, remaining int, retryAfter int) {
-	rl.mu.Lock() // many requests run in parallel goroutines, so the map needs a lock
+	rl.mu.Lock() // onek request ekshathe alada goroutine e chole, tai map e lock lage
 	defer rl.mu.Unlock()
 
 	now := time.Now()
@@ -79,7 +79,7 @@ func (rl *IPRateLimiter) Allow(ip string) (allowed bool, remaining int, retryAft
 		rl.clients[ip] = client
 	}
 
-	// Refill tokens for the time that passed since the last request
+	// shesh request er por joto shomoy gese, shei hisabe token ferot dei
 	elapsed := now.Sub(client.lastRefill).Seconds()
 	client.tokens = math.Min(float64(rl.burst), client.tokens+elapsed*refillRatePerSec)
 	client.lastRefill = now
@@ -90,7 +90,7 @@ func (rl *IPRateLimiter) Allow(ip string) (allowed bool, remaining int, retryAft
 		return true, int(client.tokens), 0
 	}
 
-	// Seconds until 1 full token is back
+	// ekta pura token ferot ashte koto second
 	retryAfter = int(math.Ceil((1.0 - client.tokens) / refillRatePerSec))
 	if retryAfter < 1 {
 		retryAfter = 1
@@ -98,8 +98,8 @@ func (rl *IPRateLimiter) Allow(ip string) (allowed bool, remaining int, retryAft
 	return false, 0, retryAfter
 }
 
-// RateLimitMiddleware wraps a handler and rejects requests from IPs whose bucket is empty.
-// It also sets X-RateLimit-* headers so you can watch the limit in the browser Network tab.
+// RateLimitMiddleware: je IP er bucket khali tar request firiye dey.
+// X-RateLimit-* header o dey, browser er Network tab e limit dekha jay.
 func RateLimitMiddleware(limiter *IPRateLimiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -121,15 +121,15 @@ func RateLimitMiddleware(limiter *IPRateLimiter) func(http.Handler) http.Handler
 	}
 }
 
-// clientIP uses the real TCP connection address (RemoteAddr).
+// clientIP: asol TCP connection er address (RemoteAddr) nei.
 //
-// We deliberately do NOT read X-Forwarded-For / X-Real-IP here: those are plain
-// request headers that any client can fake, e.g.
+// X-Forwarded-For / X-Real-IP iccha kore pori na: egula shadharon header,
+// jekeu bhuya dite pare, jemon
 //
-//	curl -H "X-Forwarded-For: 1.2.3.$RANDOM" ...
+// curl -H "X-Forwarded-For: 1.2.3.$RANDOM" ...
 //
-// would get a brand-new bucket on every request and bypass the limiter.
-// (Only trust those headers when the app runs behind your own reverse proxy.)
+// protibar notun bucket peye limiter faki dito.
+// (nijer reverse proxy er pichone chalale tokhon i shudhu oi header trust kora jay)
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

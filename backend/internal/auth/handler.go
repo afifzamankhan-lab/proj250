@@ -20,8 +20,8 @@ func NewHandler(service *Service) *Handler {
 	return &Handler{service: service, validate: validator.New()}
 }
 
-// decodeAndValidate reads the JSON body into dst and runs the `validate:"..."` struct tags.
-// DisallowUnknownFields rejects payloads with extra fields such as {"role":"admin"}.
+// decodeAndValidate: JSON body dst e pore ar `validate:"..."` tag gula chalay.
+// DisallowUnknownFields er karone {"role":"admin"} er moto extra field thakle reject.
 func (h *Handler) decodeAndValidate(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -36,7 +36,7 @@ func (h *Handler) decodeAndValidate(w http.ResponseWriter, r *http.Request, dst 
 	return true
 }
 
-// POST /api/v1/auth/signup (public, rate limited)
+// POST /api/v1/auth/signup (public, rate limit ase)
 func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 	var req SignupRequest
 	if !h.decodeAndValidate(w, r, &req) {
@@ -62,7 +62,7 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// POST /api/v1/auth/teacher-signup (public, rate limited) - waits for the developer
+// POST /api/v1/auth/teacher-signup (public, rate limit ase) - developer er jonno opekkha kore
 func (h *Handler) TeacherSignup(w http.ResponseWriter, r *http.Request) {
 	var req TeacherSignupRequest
 	if !h.decodeAndValidate(w, r, &req) {
@@ -84,7 +84,7 @@ func (h *Handler) TeacherSignup(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// POST /api/v1/auth/signup/send-code (public, rate limited) - emails a 6-digit code
+// POST /api/v1/auth/signup/send-code (public, rate limit ase) - 6 digit code mail kore
 func (h *Handler) SendSignupCode(w http.ResponseWriter, r *http.Request) {
 	if !h.service.SignupOTPEnabled() {
 		utils.Error(w, http.StatusServiceUnavailable, "Email verification is not configured on this server", nil)
@@ -99,7 +99,7 @@ func (h *Handler) SendSignupCode(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		data := map[string]any{"email_token": token, "expires_in_minutes": 10}
 		if devOTP != "" {
-			data["dev_otp"] = devOTP // local development only
+			data["dev_otp"] = devOTP // shudhu local development e
 		}
 		utils.Success(w, http.StatusOK, "A 6-digit code has been sent to your email", data)
 	case errors.Is(err, ErrRegNoExists), errors.Is(err, ErrEmailExists):
@@ -113,12 +113,12 @@ func (h *Handler) SendSignupCode(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GET /api/v1/auth/signup/config - does signup need an email code?
+// GET /api/v1/auth/signup/config - signup e email code lagbe kina?
 func (h *Handler) SignupConfig(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Signup config", map[string]bool{"email_otp": h.service.SignupOTPEnabled()})
 }
 
-// POST /api/v1/auth/login (public, rate limited)
+// POST /api/v1/auth/login (public, rate limit ase)
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var req LoginRequest
 	if !h.decodeAndValidate(w, r, &req) {
@@ -162,7 +162,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Logged out successfully", nil)
 }
 
-// GET /api/v1/auth/me (requires JWT)
+// GET /api/v1/auth/me (JWT lage)
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value("user_id").(string)
 	user, err := h.service.Me(r.Context(), userID)
@@ -178,7 +178,7 @@ func (h *Handler) GoogleConfig(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Google OAuth configuration", h.service.GoogleConfig())
 }
 
-// POST /api/v1/auth/google (public, rate limited)
+// POST /api/v1/auth/google (public, rate limit ase)
 func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	var req GoogleLoginRequest
 	if !h.decodeAndValidate(w, r, &req) {
@@ -208,7 +208,7 @@ func (h *Handler) GoogleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// PUT /api/v1/auth/profile (requires JWT)
+// PUT /api/v1/auth/profile (JWT lage)
 func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value("user_id").(string)
 
@@ -230,8 +230,8 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GET /api/v1/auth/students (requires JWT) — classmates directory.
-// A student sees only their own batch (taken from the JWT); staff may pass ?batch=.
+// GET /api/v1/auth/students (JWT lage) - classmate der list.
+// student shudhu nijer batch dekhe (JWT theke), staff ?batch= dite pare.
 func (h *Handler) ListStudents(w http.ResponseWriter, r *http.Request) {
 	batch := r.URL.Query().Get("batch")
 	if role, _ := r.Context().Value("role").(string); role == "student" {
@@ -250,7 +250,7 @@ func (h *Handler) ListStudents(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Student directory retrieved", students)
 }
 
-// POST /api/v1/auth/change-password (requires JWT)
+// POST /api/v1/auth/change-password (JWT lage)
 func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	userID, _ := r.Context().Value("user_id").(string)
 
@@ -270,8 +270,8 @@ func (h *Handler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// internalError logs the real error on the server but sends only a generic
-// message to the client, so database details never leak to the browser.
+// internalError: asol error server er log e likhi, client ke shudhu shadharon
+// message dei, tai database er kichu browser e jay na.
 func internalError(w http.ResponseWriter, action string, err error) {
 	log.Printf("auth %s error: %v", action, err)
 	utils.Error(w, http.StatusInternalServerError, "Something went wrong. Please try again.", nil)

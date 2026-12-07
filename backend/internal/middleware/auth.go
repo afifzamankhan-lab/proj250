@@ -17,7 +17,7 @@ const (
 	ContextRoleKey   contextKey = "role"
 )
 
-// AuthMiddleware extracts Bearer token, validates it, and injects user_id and role into context
+// AuthMiddleware: Bearer token ber kore check kore, tarpor user_id ar role context e rakhe
 func AuthMiddleware(cfg *config.Config) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -40,11 +40,11 @@ func AuthMiddleware(cfg *config.Config) func(http.Handler) http.Handler {
 				return
 			}
 
-			// Inject user_id and role into request context
+			// user_id ar role request er context e rakhi
 			ctx := context.WithValue(r.Context(), ContextUserIDKey, claims.UserID)
 			ctx = context.WithValue(ctx, ContextRoleKey, claims.Role)
 
-			// Also support string key lookup for convenience
+			// string key diyeo jeno pawa jay
 			ctx = context.WithValue(ctx, "user_id", claims.UserID)
 			ctx = context.WithValue(ctx, "role", claims.Role)
 			ctx = context.WithValue(ctx, "reg_no", claims.RegNo)

@@ -4,7 +4,7 @@ import (
 	"net/http"
 )
 
-// SecurityHeadersMiddleware sets modern HTTP security headers
+// SecurityHeadersMiddleware: browser er security header gula boshay
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -17,7 +17,7 @@ func SecurityHeadersMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// BodyLimitMiddleware prevents denial-of-service via huge payloads (1MB limit)
+// BodyLimitMiddleware: boro body pathiye server atkano bondho kore (1MB limit)
 func BodyLimitMiddleware(maxBytes int64) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -29,20 +29,20 @@ import (
 	"github.com/go-chi/cors"
 )
 
-// NewRouter builds the complete Chi HTTP router shared by the standalone server
-// (cmd/server) and the serverless Netlify Function entrypoint (cmd/netlify).
+// NewRouter: pura Chi router banay, server (cmd/server) ar Netlify
+// Function (cmd/netlify) duijon i eta use kore.
 func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
-	// Auth storage: PostgreSQL if connected, otherwise a persistent file-backed
-	// in-memory store (falling back to /tmp if the working dir is read-only).
+	// auth storage: PostgreSQL thakle oita, na hole file e save hoya memory store
+	// (folder e likha na gele /tmp).
 	var authStore auth.Store
 	dataDir := cfg.DataDir
 	if database != nil {
 		pgStore := auth.NewPostgresStore(database)
-		// First production start: create the two of us (CSE 23) and the developer.
+		// production e prothom start: amra duijon (CSE 23) ar developer.
 		if _, err := pgStore.FindByLogin(context.Background(), "2023331020"); errors.Is(err, auth.ErrUserNotFound) {
 			auth.SeedDemoStudents(context.Background(), pgStore)
 		}
-		// Teacher accounts only with a secret TEACHER_PASSWORD, never a public default.
+		// teacher account shudhu secret TEACHER_PASSWORD thakle, public default kokhono na.
 		if cfg.TeacherPassword != "" {
 			auth.SeedTeachers(context.Background(), pgStore, cfg.TeacherPassword)
 		}
@@ -55,7 +55,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		storeFile := filepath.Join(dataDir, "auth_store.json")
 		teacherPassword := cfg.TeacherPassword
 		if teacherPassword == "" {
-			teacherPassword = "Teacher@123" // only on a local computer
+			teacherPassword = "Teacher@123" // shudhu local computer e
 		}
 		log.Printf("Using local auth store (%s). Students Password@123, teachers %s.", storeFile, teacherPassword)
 		memStore := auth.NewPersistentMemoryStore(storeFile)
@@ -67,12 +67,12 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	authService := auth.NewService(authStore, cfg)
 	authHandler := auth.NewHandler(authService)
-	// Afif: new self-registered students wait until the CR of their batch approves them.
+	// Afif: nije register kora notun student batch er CR approve na kora porjonto opekkha kore.
 	authService.EnableApproval(cfg.CRRegNos)
 	requireJWT := customMiddleware.AuthMiddleware(cfg)
 
-	// Usama: CRs are chosen by the developer (admin) per batch, or by a CR election.
-	// The CR list lives in the database; every service asks crService.IsCR.
+	// Usama: CR developer (admin) thik kore, ba CR election diye.
+	// CR list database e; sob service crService.IsCR jiggesh kore.
 	var crStore cr.Store
 	if database != nil {
 		crStore = cr.NewPostgresStore(database)
@@ -86,7 +86,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		return cr.Student{RegNo: u.Student.RegNo, Name: u.Student.FullName, Approved: !u.Pending}, true
 	})
-	crService.SeedDefaults(context.Background(), cfg.CRRegNos) // first CRs only; the developer changes them later
+	crService.SeedDefaults(context.Background(), cfg.CRRegNos) // shudhu prothom CR; pore developer bodlay
 	crHandler := cr.NewHandler(crService)
 	authService.SetCRChecker(crService.IsCR)
 
@@ -100,13 +100,13 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			return ""
 		case u.Student != nil:
 			return u.Student.FullName
-		case u.Teacher != nil: // Day 7: teachers have a name too
+		case u.Teacher != nil: // Day 7: teacher er o nam ase
 			return u.Teacher.FullName
 		}
 		return ""
 	}
 
-	// Day 6 (Afif): notice board — Postgres in production, JSON file locally.
+	// Day 6 (Afif): notice board - live e Postgres, local e JSON file.
 	var noticeStore notice.Store
 	var otpStore reset.Store
 	if database != nil {
@@ -121,7 +121,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	noticeService.SetCRChecker(crService.IsCR)
 	noticeHandler := notice.NewHandler(noticeService, studentName)
 
-	// Afif: result PDF links. Publishing one also posts a notice to that batch.
+	// Afif: result PDF link. publish korle oi batch e notice o jay.
 	var resultStore resultpub.Store
 	if database != nil {
 		resultStore = resultpub.NewPostgresStore(database)
@@ -145,7 +145,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		})
 	resultHandler := resultpub.NewHandler(resultService, studentName)
 
-	// Day 7 (Afif): Teacher Panel (attendance + class updates) and student "My Class".
+	// Day 7 (Afif): Teacher Panel (attendance + class update) ar student er "My Class".
 	var classStore classroom.Store
 	if database != nil {
 		classStore = classroom.NewPostgresStore(database)
@@ -166,7 +166,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		return list, nil
 	}
 	classService := classroom.NewService(classStore, classroom.DefaultOfferings, classRoster)
-	// Afif: the developer allocates courses to approved teachers (changes every year).
+	// Afif: developer approved teacher der course dey (protibochor bodlay).
 	var allocStore classroom.AllocationStore
 	if database != nil {
 		allocStore = classroom.NewPostgresAllocationStore(database)
@@ -186,7 +186,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		return list, nil
 	})
-	// Afif: a teacher removes students who did not register for their course.
+	// Afif: teacher course e register na kora student soray.
 	if database != nil {
 		classService.SetRemovals(classroom.NewPostgresRemovalStore(database))
 	} else {
@@ -201,10 +201,10 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 
 	adminHandler := admin.NewHandler(authStore) // Day 8 (Afif)
 
-	// Day 6 (Usama): password reset OTP mailer.
-	//   SMTP configured           -> real email
-	//   development, no SMTP      -> OTP printed in the server log and returned as dev_otp
-	//   production, no SMTP       -> feature disabled (503), never leaks the OTP
+	// Day 6 (Usama): password reset OTP er mailer.
+	// SMTP set ase                -> asol email
+	// development, SMTP nai      -> OTP server log e print, dev_otp hisabe ferot
+	// production, SMTP nai       -> feature bondho (503), OTP kokhono leak hoy na
 	var mailer reset.Mailer
 	devOTP := false
 	switch {
@@ -215,14 +215,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		devOTP = true
 	}
 	resetService := reset.NewService(authStore, otpStore, mailer, cfg.JWTSecret, devOTP)
-	resetService.SetResetLinkBase(cfg.FrontendURL) // Afif: one-click reset link in the email
+	resetService.SetResetLinkBase(cfg.FrontendURL) // Afif: email e ek click er reset link
 	resetHandler := reset.NewHandler(resetService)
-	// Afif: the same mailer sends the signup email code. Without a mailer, signup works without it.
+	// Afif: same mailer signup er email code o pathay. mailer na thakle code chara i signup.
 	if mailer != nil {
 		authService.EnableSignupOTP(mailer, devOTP)
 	}
 
-	// Day 7 (Usama): CR Panel - lab booking (Lab 630/303/304) + class discussion channels.
+	// Day 7 (Usama): CR Panel - lab booking (Lab 630/303/304) + class discussion.
 	var labStore labbooking.Store
 	var chatStore discussion.Store
 	if database != nil {
@@ -239,20 +239,20 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	chatService.SetCRChecker(crService.IsCR)
 	chatHandler := discussion.NewHandler(chatService, studentName)
 
-	// Token-bucket rate limiters written from scratch in Go (middleware/ratelimit.go)
+	// Go te nijer lekha token-bucket rate limiter (middleware/ratelimit.go)
 	authRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAuthPerMin, 5)
 	apiRateLimiter := customMiddleware.NewIPRateLimiter(cfg.RateLimitAPIPerMin, 60)
-	// Day 6: posting notices is limited to 10 per minute per IP (burst 3) to stop spam.
+	// Day 6: notice post IP prti minute e 10 ta (burst 3), spam atkate.
 	noticePostLimiter := customMiddleware.NewIPRateLimiter(10, 3)
-	// Day 7: teacher writes (attendance, pushes) limited to 20 per minute per IP (burst 5).
+	// Day 7: teacher er write (attendance, push) IP prti minute e 20 ta (burst 5).
 	teacherWriteLimiter := customMiddleware.NewIPRateLimiter(20, 5)
-	// Day 7 (Usama): lab bookings 10/min (burst 3), chat messages 20/min (burst 5) per IP.
+	// Day 7 (Usama): lab booking 10/min (burst 3), chat message 20/min (burst 5), IP prti.
 	labBookLimiter := customMiddleware.NewIPRateLimiter(10, 3)
 	chatPostLimiter := customMiddleware.NewIPRateLimiter(20, 5)
-	// Afif: refresh/logout get their own, looser limit. A page refresh uses one
-	// refresh call, so the strict login limit (5/min) logged people out after a
-	// few refreshes. Refresh tokens are long random signed JWTs, so they cannot be
-	// guessed anyway; the strict limit stays on login, signup and password reset.
+	// Afif: refresh/logout er alada, ektu dhila limit. page refresh e ekta
+	// refresh call hoy, tai kora login limit (5/min) e koyekbar refresh korlei
+	// logout hoye jeto. refresh token lomba random sign kora JWT, guess kora
+	// jay na; kora limit login, signup ar password reset e i thake.
 	sessionLimiter := customMiddleware.NewIPRateLimiter(60, 20)
 
 	r := chi.NewRouter()
@@ -260,7 +260,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
 	r.Use(customMiddleware.SecurityHeadersMiddleware)
-	r.Use(customMiddleware.BodyLimitMiddleware(1024 * 1024)) // 1MB payload limit
+	r.Use(customMiddleware.BodyLimitMiddleware(1024 * 1024)) // 1MB body limit
 
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   cfg.AllowedOrigins,
@@ -297,8 +297,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			routineRouter.Get("/check-room", routineHandler.CheckRoomConflict)
 		})
 
-		// Day 6 (Afif): notice board. Every route needs a valid JWT; who may post
-		// (CR of own batch / teacher / admin) is decided in notice.Service.PermissionsFor.
+		// Day 6 (Afif): notice board. sob route e valid JWT lage; ke post korte pare
+		// (nijer batch er CR / teacher / admin) ta notice.Service.PermissionsFor thik kore.
 		api.Route("/notices", func(noticeRouter chi.Router) {
 			noticeRouter.Use(requireJWT)
 			noticeRouter.Get("/", noticeHandler.List)
@@ -308,8 +308,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		})
 
 		// Day 7 (Afif): Teacher Panel + student "My Class".
-		// RequireRoles is the first gate (role); classroom.Service.ownedOffering is the
-		// second gate (is this teacher really the teacher of THIS course?).
+		// RequireRoles prothom gate (role); classroom.Service.ownedOffering
+		// ditiyo gate (ei teacher ki asholei EI course er teacher?).
 		api.Route("/classroom", func(cr chi.Router) {
 			cr.Use(requireJWT)
 			cr.With(customMiddleware.RequireRoles("student")).Get("/me", classHandler.StudentOverview)
@@ -326,7 +326,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/students/{reg}/restore", classHandler.RestoreStudent)
 			})
 
-			// Afif: course allocation, developer (admin) only.
+			// Afif: course allocation, shudhu developer (admin).
 			cr.Route("/allocations", func(al chi.Router) {
 				al.Use(customMiddleware.RequireRoles("admin"))
 				al.Get("/", classHandler.Allocations)
@@ -334,7 +334,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			})
 		})
 
-		// Day 8 (Afif): Admin Panel. Only role "admin" gets in.
+		// Day 8 (Afif): Admin Panel. shudhu role "admin" dhukte pare.
 		api.Route("/admin", func(ad chi.Router) {
 			ad.Use(requireJWT, customMiddleware.RequireRoles("admin"))
 			ad.Get("/overview", adminHandler.Overview)
@@ -342,8 +342,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ad.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/users/{id}/unlock", adminHandler.Unlock)
 		})
 
-		// Afif: CR approval of new students. Who may approve (CR of own batch / admin)
-		// is checked in auth.Service from the JWT, not from the request.
+		// Afif: notun student er CR approval. ke approve korte pare (nijer batch er CR / admin)
+		// ta auth.Service JWT theke check kore, request theke na.
 		api.Route("/approvals", func(ap chi.Router) {
 			ap.Use(requireJWT)
 			ap.Get("/", authHandler.PendingStudents)
@@ -351,7 +351,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/reject", authHandler.RejectStudent)
 		})
 
-		// Afif: the CR (own batch) or the developer adds students one by one.
+		// Afif: CR (nijer batch) ba developer ekjon ekjon kore student add kore.
 		api.Route("/batch-students", func(bs chi.Router) {
 			bs.Use(requireJWT)
 			bs.Get("/", authHandler.BatchStudents)
@@ -359,7 +359,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			bs.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/{reg}", authHandler.RenameStudent)
 		})
 
-		// Afif: published results (PDF links) and each student's own result notes.
+		// Afif: result publish (PDF link) ar protita student er nijer result note.
 		api.Route("/results", func(rr chi.Router) {
 			rr.Use(requireJWT)
 			rr.Get("/", resultHandler.List)
@@ -369,8 +369,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			rr.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/my-notes", resultHandler.SaveMyNotes)
 		})
 
-		// Usama: CR management + CR election. Developer actions check role "admin"
-		// in cr.Service; students vote only in their own batch's election.
+		// Usama: CR management + CR election. developer er kaj e cr.Service role "admin"
+		// check kore; student shudhu nijer batch er election e vote dey.
 		api.Route("/cr", func(c chi.Router) {
 			c.Use(requireJWT)
 			c.Get("/batches", crHandler.ListCRs)
@@ -383,8 +383,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			c.With(customMiddleware.RateLimitMiddleware(chatPostLimiter)).Post("/elections/{id}/vote", crHandler.Vote)
 		})
 
-		// Day 7 (Usama): CR Panel. Everyone logged in can VIEW the lab schedule;
-		// who may book (CR of own batch / teacher) is decided in labbooking.PermissionsFor.
+		// Day 7 (Usama): CR Panel. login kora sobai lab schedule DEKHTE pare;
+		// ke book korte pare (nijer batch er CR / teacher) ta labbooking.PermissionsFor thik kore.
 		api.Route("/labs", func(lr chi.Router) {
 			lr.Use(requireJWT)
 			lr.Get("/", labHandler.Day)
@@ -393,7 +393,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			lr.Delete("/bookings/{id}", labHandler.Cancel)
 		})
 
-		// Day 7 (Usama): class discussion. Channel membership is checked in discussion.Service.
+		// Day 7 (Usama): class discussion. ke kon channel e jete pare ta discussion.Service check kore.
 		api.Route("/discussion", func(dr chi.Router) {
 			dr.Use(requireJWT)
 			dr.Get("/channels", chatHandler.Channels)
@@ -410,7 +410,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				public.Use(customMiddleware.RateLimitMiddleware(authRateLimiter))
 				public.Post("/signup", authHandler.Signup)
 				public.Post("/signup/send-code", authHandler.SendSignupCode) // email OTP (Afif)
-				public.Post("/teacher-signup", authHandler.TeacherSignup)    // Afif: waits for the developer
+				public.Post("/teacher-signup", authHandler.TeacherSignup)    // Afif: developer er jonno opekkha kore
 				public.Post("/login", authHandler.Login)
 				public.Post("/google", authHandler.GoogleLogin)
 				public.Post("/forgot-password", resetHandler.ForgotPassword) // Day 6 (Usama)

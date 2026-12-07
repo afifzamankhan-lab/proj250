@@ -12,9 +12,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// PostgresStore implements Store using PostgreSQL.
-// Every query uses $1, $2 placeholders, so user input is never pasted into SQL
-// (this is what prevents SQL injection).
+// PostgresStore: PostgreSQL diye Store.
+// protita query te $1, $2 placeholder, tai user er input kokhono SQL e boshe na
+// (eitai SQL injection atkay).
 type PostgresStore struct {
 	db *db.DB
 }
@@ -83,7 +83,7 @@ func (s *PostgresStore) CreateStudent(ctx context.Context, email, passwordHash, 
 	return rec, tx.Commit(ctx)
 }
 
-// Day 7: also LEFT JOIN teachers, so a teacher's name/code is loaded at login.
+// Day 7: teachers table o LEFT JOIN kori, tai login e teacher er nam/code ashe.
 const selectUserWithStudent = `
 	SELECT u.id, u.email, u.password_hash, u.role, u.failed_login_attempts, u.locked_until, u.created_at, u.pending,
 	       s.id, s.reg_no, s.full_name, s.current_semester, COALESCE(s.phone, ''), COALESCE(s.hall_name, ''),
@@ -93,7 +93,7 @@ const selectUserWithStudent = `
 	LEFT JOIN teachers t ON t.user_id = u.id
 `
 
-// CreateTeacher inserts a users row (role 'teacher') and its teachers row in one transaction.
+// CreateTeacher: users row (role 'teacher') ar teachers row ekta transaction e insert kore.
 func (s *PostgresStore) CreateTeacher(ctx context.Context, email, passwordHash, teacherCode, fullName, designation string) (*UserRecord, error) {
 	normEmail := strings.ToLower(strings.TrimSpace(email))
 	tx, err := s.db.Pool.Begin(ctx)
@@ -121,7 +121,7 @@ func (s *PostgresStore) CreateTeacher(ctx context.Context, email, passwordHash, 
 	return rec, tx.Commit(ctx)
 }
 
-// CreateAdmin inserts an admin account (Day 8 seed only).
+// CreateAdmin: admin account insert kore (shudhu Day 8 seed).
 func (s *PostgresStore) CreateAdmin(ctx context.Context, email, passwordHash string) (*UserRecord, error) {
 	rec := &UserRecord{Email: strings.ToLower(strings.TrimSpace(email)), Role: "admin"}
 	err := s.db.Pool.QueryRow(ctx, `
@@ -134,7 +134,7 @@ func (s *PostgresStore) CreateAdmin(ctx context.Context, email, passwordHash str
 	return rec, nil
 }
 
-// ListUsers returns every account with its student or teacher profile.
+// ListUsers: sob account, tar student ba teacher profile shoho.
 func (s *PostgresStore) ListUsers(ctx context.Context) ([]UserRecord, error) {
 	rows, err := s.db.Pool.Query(ctx, selectUserWithStudent+` ORDER BY u.role, u.email`)
 	if err != nil {
@@ -291,7 +291,7 @@ func mapUniqueViolation(err error) error {
 	return err
 }
 
-// SetPending marks a student as waiting for (true) or approved by (false) their CR.
+// SetPending: student CR er opekkhay (true) naki approved (false).
 func (s *PostgresStore) SetPending(ctx context.Context, userID string, pending bool) error {
 	tag, err := s.db.Pool.Exec(ctx, `UPDATE users SET pending = $1, updated_at = NOW() WHERE id = $2 AND role IN ('student', 'teacher')`, pending, userID)
 	if err != nil {
@@ -303,7 +303,7 @@ func (s *PostgresStore) SetPending(ctx context.Context, userID string, pending b
 	return nil
 }
 
-// DeletePendingUser deletes a rejected signup (the students/teachers row goes too: ON DELETE CASCADE).
+// DeletePendingUser: reject kora signup muche (students/teachers row o jay: ON DELETE CASCADE).
 func (s *PostgresStore) DeletePendingUser(ctx context.Context, userID string) error {
 	tag, err := s.db.Pool.Exec(ctx, `DELETE FROM users WHERE id = $1 AND role IN ('student', 'teacher') AND pending`, userID)
 	if err != nil {

@@ -20,19 +20,19 @@ var (
 	ErrWrongOldPassword    = errors.New("current password is incorrect")
 )
 
-// dummyHash is a real bcrypt hash used when the user does not exist.
-// We still run bcrypt on it so "wrong user" and "wrong password" take the
-// same time; otherwise an attacker could time responses to find valid reg numbers.
+// dummyHash: user na thakle ei asol bcrypt hash ta use kori.
+// tokhono bcrypt chalai jate "user nai" ar "bhul password" e same shomoy lage,
+// nahole attacker shomoy mepe bujhe felto kon reg no ase.
 var dummyHash, _ = HashPassword("dummy-password-for-timing-1")
 
 type Service struct {
 	store          Store
 	cfg            *config.Config
 	googleVerifier *GoogleVerifier
-	mailer         Mailer // set by EnableSignupOTP: signup then needs the email code
+	mailer         Mailer // EnableSignupOTP set kore: tahole signup e email code lage
 	devOTP         bool
-	approval       bool            // set by EnableApproval: new students wait for their CR
-	crs            map[string]bool // CR registration numbers (fallback)
+	approval       bool            // EnableApproval set kore: notun student CR er jonno opekkha kore
+	crs            map[string]bool // CR er reg no (fallback)
 	crCheck        func(regNo string) bool
 }
 
@@ -44,8 +44,8 @@ func NewService(store Store, cfg *config.Config) *Service {
 	}
 }
 
-// Signup: public student self-registration for CSE 23 (2023331xxx).
-// On success the student is logged in immediately (tokens are returned).
+// Signup: CSE 23 (2023331xxx) er student nije register kore.
+// thik hole shathe shathe login hoye jay (token ferot dey).
 func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse, error) {
 	normalizeSignup(&req)
 
@@ -67,14 +67,14 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	if err := ValidatePasswordStrength(req.Password); err != nil {
 		return nil, err
 	}
-	// Email OTP: the account is created only if the code sent to this email is right.
+	// email OTP: ei email e pathano code thik holei account bane.
 	if s.mailer != nil {
 		if err := s.checkSignupCode(req.Email, req.EmailToken, req.OTP); err != nil {
 			return nil, err
 		}
 	}
 
-	// Only the bcrypt hash is stored, never the plain password.
+	// shudhu bcrypt hash save hoy, asol password kokhono na.
 	hash, err := HashPassword(req.Password)
 	if err != nil {
 		return nil, err
@@ -84,10 +84,10 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	if err != nil {
 		return nil, err
 	}
-	// CR approval: no tokens yet, the student logs in after the CR approves.
+	// CR approval: ekhon token nai, CR approve korle student login korbe.
 	if s.approval {
 		if err := s.store.SetPending(ctx, user.ID, true); err != nil {
-			_ = s.store.DeletePendingUser(ctx, user.ID) // best effort; never leave it half-made
+			_ = s.store.DeletePendingUser(ctx, user.ID) // jototuku pari; adha banano obosthay rakhi na
 			return nil, err
 		}
 		user.Pending = true
@@ -96,11 +96,11 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	return s.issueTokens(ctx, user)
 }
 
-// Login checks the password with bcrypt and locks the account after too many failures.
+// Login: bcrypt diye password check kore, beshi bhul hole account lock kore.
 func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, error) {
 	user, err := s.store.FindByLogin(ctx, req.Login)
 	if errors.Is(err, ErrUserNotFound) {
-		CheckPassword(dummyHash, req.Password) // same timing as a real check
+		CheckPassword(dummyHash, req.Password) // asol check er moto same shomoy
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {
@@ -109,12 +109,12 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, 
 
 	now := time.Now()
 
-	// 1. Account lockout (per-account brute-force protection)
+	// 1. account lock (ekta account e brute force atkano)
 	if user.LockedUntil != nil && user.LockedUntil.After(now) {
 		return nil, ErrAccountLocked
 	}
 
-	// 2. Compare password with stored bcrypt hash
+	// 2. password ke save kora bcrypt hash er shathe milai
 	if !CheckPassword(user.PasswordHash, req.Password) {
 		attempts := user.FailedAttempts + 1
 		var lockUntil *time.Time
@@ -126,21 +126,21 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*LoginResponse, 
 		if lockUntil != nil {
 			return nil, ErrAccountLocked
 		}
-		// Same message as "user not found", so attackers can't tell which reg numbers exist.
+		// "user nai" er moto same message, tai attacker bujhe na kon reg no ase.
 		return nil, ErrInvalidCredentials
 	}
 
-	// 3. Success: reset the failure counter and issue JWTs
+	// 3. thik hole: bhul er count 0 kore JWT dei
 	_ = s.store.SetLoginFailures(ctx, user.ID, 0, nil)
-	// Checked only after the right password, so it does not reveal which accounts exist.
+	// thik password er porei check kori, tai kon account ase sheta bojha jay na.
 	if user.Pending {
 		return nil, ErrAccountPending
 	}
 	return s.issueTokens(ctx, user)
 }
 
-// Refresh exchanges a valid refresh token for a new pair (token rotation:
-// the old refresh token is revoked so it can't be reused if stolen).
+// Refresh: valid refresh token diye notun pair dey (token rotation:
+// purono refresh token batil hoy, churi hoileo r use kora jay na).
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*LoginResponse, error) {
 	if _, err := ValidateToken(refreshToken, s.cfg.JWTRefreshSecret); err != nil {
 		return nil, ErrInvalidRefreshToken
@@ -161,12 +161,12 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*LoginRespo
 	return s.issueTokens(ctx, user)
 }
 
-// Logout revokes the refresh token so it can no longer be used.
+// Logout: refresh token batil kore, r use kora jay na.
 func (s *Service) Logout(ctx context.Context, refreshToken string) error {
 	return s.store.RevokeRefreshToken(ctx, HashToken(refreshToken))
 }
 
-// Me returns the safe profile of the logged-in user.
+// Me: login kora user er safe profile dey.
 func (s *Service) Me(ctx context.Context, userID string) (*UserResponse, error) {
 	user, err := s.store.FindByID(ctx, userID)
 	if err != nil {
@@ -176,7 +176,7 @@ func (s *Service) Me(ctx context.Context, userID string) (*UserResponse, error) 
 	return &res, nil
 }
 
-// UpdateProfile lets the logged-in student update their own profile fields.
+// UpdateProfile: login kora student nijer profile bodlay.
 func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdateProfileRequest) (*UserResponse, error) {
 	name := strings.TrimSpace(req.FullName)
 	if len(name) < 3 || len(name) > 100 {
@@ -190,12 +190,12 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdatePr
 	return &res, nil
 }
 
-// ListStudents returns the batch directory (safe UserResponse without passwords).
+// ListStudents: batch er list (password chara safe UserResponse).
 func (s *Service) ListStudents(ctx context.Context, batch string) ([]UserResponse, error) {
 	return s.store.ListStudents(ctx, batch)
 }
 
-// GoogleConfig reports whether live Google Sign-In is configured or running in local dev sandbox.
+// GoogleConfig: live Google Sign-In set ase naki local sandbox e cholche.
 func (s *Service) GoogleConfig() map[string]interface{} {
 	enabled := strings.TrimSpace(s.cfg.GoogleClientID) != ""
 	sandbox := !enabled && s.cfg.Env != "production"
@@ -206,9 +206,9 @@ func (s *Service) GoogleConfig() map[string]interface{} {
 	}
 }
 
-// GoogleLogin authenticates a student with Google OAuth 2.0.
-// In production or when GOOGLE_CLIENT_ID is set, it verifies the RS256 Google ID token.
-// First-time Google users supply their CSE 23 reg no once via a signed pending_token.
+// GoogleLogin: Google OAuth 2.0 diye student login.
+// production e ba GOOGLE_CLIENT_ID thakle RS256 Google ID token verify kore.
+// prothombar Google user sign kora pending_token diye ekbar CSE 23 er reg no dey.
 func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*GoogleAuthResult, error) {
 	var identity *GoogleIdentity
 	var err error
@@ -240,7 +240,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 		return nil, ErrGoogleTokenInvalid
 	}
 
-	// 1. Existing user with this Google email -> log in immediately!
+	// 1. ei Google email er user age thekei ase -> shoja login!
 	existing, err := s.store.FindByEmail(ctx, identity.Email)
 	if err == nil && existing != nil {
 		if existing.LockedUntil != nil && existing.LockedUntil.After(time.Now()) {
@@ -259,7 +259,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 		return nil, err
 	}
 
-	// 2. First-time Google student -> resolve or ask for CSE 23 registration number
+	// 2. prothombar Google student -> CSE 23 er reg no ber kori ba chai
 	regNo := strings.TrimSpace(req.RegNo)
 	if regNo == "" {
 		regNo = extractRegFromEmail(identity.Email)
@@ -280,7 +280,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 	if err := ValidateRegNo(regNo); err != nil {
 		return nil, err
 	}
-	if strings.ToLower(identity.Email) != StudentEmail(regNo) { // only the SUST student email
+	if strings.ToLower(identity.Email) != StudentEmail(regNo) { // shudhu SUST student email
 		return nil, ErrStudentEmail
 	}
 
@@ -298,7 +298,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 	if err != nil {
 		return nil, err
 	}
-	if s.approval { // same rule as normal signup: wait for the CR
+	if s.approval { // normal signup er moto i: CR er jonno opekkha
 		if err := s.store.SetPending(ctx, created.ID, true); err != nil {
 			return nil, err
 		}
@@ -311,7 +311,7 @@ func (s *Service) GoogleLogin(ctx context.Context, req GoogleLoginRequest) (*Goo
 	return &GoogleAuthResult{Login: loginRes}, nil
 }
 
-// ChangePassword updates the password and logs the user out everywhere.
+// ChangePassword: password bodlay ar sob jaygay logout kore dey.
 func (s *Service) ChangePassword(ctx context.Context, userID, oldPass, newPass string) error {
 	user, err := s.store.FindByID(ctx, userID)
 	if err != nil {
@@ -330,7 +330,7 @@ func (s *Service) ChangePassword(ctx context.Context, userID, oldPass, newPass s
 	return s.store.UpdatePasswordAndRevokeSessions(ctx, userID, newHash)
 }
 
-// issueTokens creates an access + refresh JWT and stores the refresh token's SHA-256 hash.
+// issueTokens: access + refresh JWT banay, refresh token er SHA-256 hash save kore.
 func (s *Service) issueTokens(ctx context.Context, user *UserRecord) (*LoginResponse, error) {
 	regNo := ""
 	if user.Student != nil {
@@ -355,7 +355,7 @@ func (s *Service) issueTokens(ctx context.Context, user *UserRecord) (*LoginResp
 	}, nil
 }
 
-// toUserResponse copies only the safe fields. PasswordHash is intentionally dropped here.
+// toUserResponse: shudhu safe field copy kore. PasswordHash iccha kore bad.
 func toUserResponse(u *UserRecord) UserResponse {
 	return UserResponse{
 		ID:        u.ID,
@@ -368,9 +368,9 @@ func toUserResponse(u *UserRecord) UserResponse {
 	}
 }
 
-// SeedDemoStudents creates the two of us (CSE 23) so a fresh install can sign in.
-// Every other CSE 23 student is real: the CR adds them in the CR Panel
-// (students.go) and each one sets their own password. Existing accounts are skipped.
+// SeedDemoStudents: amra duijon (CSE 23), jate notun install e login kora jay.
+// baki sob CSE 23 student asol: CR tader CR Panel e add kore
+// (students.go) ar protyeke nijer password set kore. age theke thakle skip.
 func SeedDemoStudents(ctx context.Context, store Store) {
 	demo := []struct{ reg, name, email string }{
 		{"2023331020", "Afif Zaman Khan", "2023331020@student.sust.edu"},
@@ -385,14 +385,14 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 	}
 }
 
-// CourseTeacher is one teacher account the server creates.
+// CourseTeacher: server je teacher account banay tar ekta.
 type CourseTeacher struct {
 	Email, Code, Name, Designation string
 }
 
-// CourseTeachers teach CSE 23 in 3/1 (from the department's course list). The
-// code is their routine initials. classroom.DefaultOfferings gives each one
-// their courses by Email. Their password comes from TEACHER_PASSWORD.
+// CourseTeachers: 3/1 e CSE 23 er teacher (department er course list theke).
+// code holo routine er initial. classroom.DefaultOfferings Email diye protyek ke
+// tar course dey. password ashe TEACHER_PASSWORD theke.
 var CourseTeachers = []CourseTeacher{
 	{"hac.cse23@sust.edu", "HAC", "Dr. Husne Ara Chowdhury", "Teacher, CSE"},
 	{"mm.cse23@sust.edu", "MM", "Md. Masum", "Teacher, CSE"},
@@ -401,12 +401,12 @@ var CourseTeachers = []CourseTeacher{
 	{"fif.cse23@sust.edu", "FIF", "MD Fahimul Islam Fahim", "Teacher, CSE"},
 }
 
-// SeedDemoTeachers creates the demo teacher accounts if they don't exist yet.
-// DemoAdminEmail is the one admin account the server creates (Day 8).
+// SeedDemoTeachers: demo teacher account na thakle banay.
+// DemoAdminEmail: server je ekta admin account banay (Day 8).
 const DemoAdminEmail = "admin@sust.edu"
 
-// SeedDemoAdmin creates admin@sust.edu if it does not exist yet.
-// The password comes from ADMIN_PASSWORD (see config), default Admin@123.
+// SeedDemoAdmin: admin@sust.edu na thakle banay.
+// password ashe ADMIN_PASSWORD theke (config dekh), default Admin@123.
 func SeedDemoAdmin(ctx context.Context, store Store, password string) {
 	if _, err := store.FindByEmail(ctx, DemoAdminEmail); err == nil {
 		return
@@ -418,7 +418,7 @@ func SeedDemoAdmin(ctx context.Context, store Store, password string) {
 	_, _ = store.CreateAdmin(ctx, DemoAdminEmail, hash)
 }
 
-// SeedTeachers creates the course teachers if they don't exist yet.
+// SeedTeachers: course teacher na thakle banay.
 func SeedTeachers(ctx context.Context, store Store, password string) {
 	hash, err := HashPassword(password)
 	if err != nil {

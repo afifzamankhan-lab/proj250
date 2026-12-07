@@ -16,30 +16,30 @@ var (
 	ErrInvalidAlg   = errors.New("unexpected signing method")
 )
 
-// CustomClaims is what we put inside the JWT payload.
-// A JWT payload is only base64-encoded (anyone can decode it at jwt.io), NOT encrypted,
-// so we only store non-secret identifiers here: never the password or email.
+// CustomClaims: JWT er bhitore ja rakhi.
+// JWT payload shudhu base64 (jwt.io te jekeu khulte pare), encrypt na,
+// tai ekhane shudhu gopon na emon id rakhi: password ba email kokhono na.
 type CustomClaims struct {
 	UserID string `json:"user_id"`
 	Role   string `json:"role"`
-	RegNo  string `json:"reg_no,omitempty"` // lets handlers know "which student" without trusting the request
+	RegNo  string `json:"reg_no,omitempty"` // handler jante pare "kon student", request ke bishwas na kore
 	jwt.RegisteredClaims
 }
 
-// TokenPair holds both access and refresh tokens
+// TokenPair: access ar refresh token duita
 type TokenPair struct {
 	AccessToken  string    `json:"access_token"`
 	RefreshToken string    `json:"refresh_token"`
 	ExpiresAt    time.Time `json:"expires_at"`
 }
 
-// GenerateTokenPair generates a 15-minute access token and a 7-day refresh token
+// GenerateTokenPair: 15 minute er access token ar 7 diner refresh token banay
 func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, accessExpiry, refreshExpiry time.Duration) (*TokenPair, string, error) {
 	now := time.Now()
 	accessExp := now.Add(accessExpiry)
 	refreshExp := now.Add(refreshExpiry)
 
-	// 1. Generate Access Token (15m default)
+	// 1. access token (default 15m)
 	accessClaims := CustomClaims{
 		UserID: userID,
 		Role:   role,
@@ -58,7 +58,7 @@ func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, 
 		return nil, "", fmt.Errorf("failed to sign access token: %w", err)
 	}
 
-	// 2. Generate Refresh Token (7d default)
+	// 2. refresh token (default 7d)
 	refreshClaims := CustomClaims{
 		UserID: userID,
 		Role:   role,
@@ -77,7 +77,7 @@ func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, 
 		return nil, "", fmt.Errorf("failed to sign refresh token: %w", err)
 	}
 
-	// Calculate SHA-256 hash of refresh token for safe database storage
+	// refresh token er SHA-256 hash, database e eta i rakhi
 	refreshTokenHash := HashToken(refreshTokenStr)
 
 	return &TokenPair{
@@ -87,10 +87,10 @@ func GenerateTokenPair(userID, role, regNo, accessSecret, refreshSecret string, 
 	}, refreshTokenHash, nil
 }
 
-// ValidateToken parses and validates a JWT token with strict signing method verification
+// ValidateToken: JWT parse kore check kore, signing method kora kori bhabe dekhe
 func ValidateToken(tokenStr, secret string) (*CustomClaims, error) {
 	token, err := jwt.ParseWithClaims(tokenStr, &CustomClaims{}, func(t *jwt.Token) (interface{}, error) {
-		// Strict check: verify signing method inside keyfunc
+		// kora check: keyfunc er bhitore signing method dekhi
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok || t.Method != jwt.SigningMethodHS256 {
 			return nil, fmt.Errorf("%w: %v", ErrInvalidAlg, t.Header["alg"])
 		}
@@ -109,7 +109,7 @@ func ValidateToken(tokenStr, secret string) (*CustomClaims, error) {
 	return claims, nil
 }
 
-// HashToken generates a SHA-256 hash for secure storage of refresh tokens
+// HashToken: refresh token rakhar jonno SHA-256 hash banay
 func HashToken(token string) string {
 	hash := sha256.Sum256([]byte(token))
 	return hex.EncodeToString(hash[:])

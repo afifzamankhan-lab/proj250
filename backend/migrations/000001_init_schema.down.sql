@@ -1,4 +1,4 @@
--- Migration: 000001_init_schema.down.sql
+-- Migration 000001 er down (sob table muche dey)
 DROP TABLE IF EXISTS notices CASCADE;
 DROP TABLE IF EXISTS fees CASCADE;
 DROP TABLE IF EXISTS results CASCADE;

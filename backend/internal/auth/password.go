@@ -8,7 +8,7 @@ import (
 
 const bcryptCost = 12
 
-// HashPassword hashes a raw password string using bcrypt
+// HashPassword: bcrypt diye password hash kore
 func HashPassword(password string) (string, error) {
 	if len(password) < 6 {
 		return "", errors.New("password must be at least 6 characters long")
@@ -17,7 +17,7 @@ func HashPassword(password string) (string, error) {
 	return string(bytes), err
 }
 
-// CheckPassword compares a bcrypt hashed password with its possible plaintext equivalent
+// CheckPassword: bcrypt hash er shathe lekha password mile kina dekhe
 func CheckPassword(hashedPassword, password string) bool {
 	err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
 	return err == nil

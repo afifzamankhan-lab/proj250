@@ -32,7 +32,7 @@ func TestGoogleRS256VerificationAndFirstTimeLinking(t *testing.T) {
 	}
 
 	svc := NewService(NewMemoryStore(), cfg)
-	// Inject our test RSA public key into the verifier cache (no network needed)
+	// amader test RSA public key verifier er cache e boshai (network lage na)
 	svc.googleVerifier.keys["test-kid"] = &privKey.PublicKey
 	svc.googleVerifier.expiresAt = time.Now().Add(1 * time.Hour)
 
@@ -59,29 +59,29 @@ func TestGoogleRS256VerificationAndFirstTimeLinking(t *testing.T) {
 
 	ctx := context.Background()
 
-	// 1. Sandbox demo email MUST be rejected in production mode
+	// 1. production e sandbox demo email reject hotei hobe
 	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{DemoEmail: "attacker@gmail.com"}); !errors.Is(err, ErrGoogleTokenInvalid) {
 		t.Fatalf("production mode must reject sandbox demo email, got %v", err)
 	}
 
-	// 2. Wrong audience MUST be rejected
+	// 2. bhul audience reject hotei hobe
 	badAudTok := signGoogleJWT("rafiul@gmail.com", true, "wrong-client-id")
 	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: badAudTok}); !errors.Is(err, ErrGoogleTokenInvalid) {
 		t.Fatalf("wrong audience must fail, got %v", err)
 	}
 
-	// 3. First-time Google user gets a signed pending_token asking for SUST reg no
+	// 3. prothombar Google user ekta pending_token pay, SUST reg no chay
 	goodTok := signGoogleJWT("rafiul@gmail.com", true, cfg.GoogleClientID)
 	step1, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: goodTok})
 	if err != nil || !step1.NeedsRegNo || step1.PendingToken == "" {
 		t.Fatalf("expected NeedsRegNo with pending token, got %+v (%v)", step1, err)
 	}
 
-	// 4. A gmail account cannot become a student account (SUST student email only)
+	// 4. gmail account student account hote parbe na (shudhu SUST student email)
 	if _, err := svc.GoogleLogin(ctx, GoogleLoginRequest{PendingToken: step1.PendingToken, RegNo: "2023331044"}); !errors.Is(err, ErrStudentEmail) {
 		t.Fatalf("gmail student signup must be refused, got %v", err)
 	}
-	// The SUST student email works; the reg no is read from the address.
+	// SUST student email cholbe, reg no address theke pora hoy.
 	goodTok = signGoogleJWT("2023331044@student.sust.edu", true, cfg.GoogleClientID)
 	step2, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: goodTok})
 	if err != nil || step2.Login == nil || step2.Login.User.Student.Batch != "2023" {
@@ -91,7 +91,7 @@ func TestGoogleRS256VerificationAndFirstTimeLinking(t *testing.T) {
 		t.Fatalf("expected google provider & section B, got %+v", step2.Login.User.Student)
 	}
 
-	// 5. Subsequent Google login logs straight in without asking for reg no
+	// 5. porer bar Google login e r reg no chay na, shoja dhukay
 	step3, err := svc.GoogleLogin(ctx, GoogleLoginRequest{IDToken: goodTok})
 	if err != nil || step3.NeedsRegNo || step3.Login == nil || step3.Login.AccessToken == "" {
 		t.Fatalf("repeat Google sign-in should succeed immediately, got %+v (%v)", step3, err)
@@ -121,7 +121,7 @@ func TestPersistentStoreAndProfileUpdate(t *testing.T) {
 		t.Fatalf("signup failed: %v", err)
 	}
 
-	// Update profile
+	// profile update
 	updated, err := svc1.UpdateProfile(ctx, signupRes.User.ID, UpdateProfileRequest{
 		FullName: "Tahmid Hasan", Phone: "01711000000", HallName: "Bangabandhu Hall",
 	})
@@ -129,7 +129,7 @@ func TestPersistentStoreAndProfileUpdate(t *testing.T) {
 		t.Fatalf("profile update failed: %+v (%v)", updated, err)
 	}
 
-	// Simulate server restart by loading a fresh store from the same JSON file
+	// server restart er moto: same JSON file theke notun store load kori
 	store2 := NewPersistentMemoryStore(storePath)
 	svc2 := NewService(store2, cfg)
 	loginRes, err := svc2.Login(ctx, LoginRequest{Login: "2023331055", Password: "Password1"})

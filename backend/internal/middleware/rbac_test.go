@@ -8,7 +8,7 @@ import (
 )
 
 func TestRBACMiddleware(t *testing.T) {
-	// Protected endpoint accessible only to admin and teacher
+	// ei endpoint shudhu admin ar teacher er jonno
 	rbac := RequireRoles("admin", "teacher")
 
 	handler := rbac(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -16,7 +16,7 @@ func TestRBACMiddleware(t *testing.T) {
 		_, _ = w.Write([]byte("Access Granted"))
 	}))
 
-	// Case 1: Admin role allowed
+	// 1: admin pare
 	reqAdmin := httptest.NewRequest("GET", "/secure", nil)
 	ctxAdmin := context.WithValue(reqAdmin.Context(), "role", "admin")
 	recAdmin := httptest.NewRecorder()
@@ -26,7 +26,7 @@ func TestRBACMiddleware(t *testing.T) {
 		t.Fatalf("expected admin to have access (HTTP 200), got %d", recAdmin.Code)
 	}
 
-	// Case 2: Teacher role allowed
+	// 2: teacher pare
 	reqTeacher := httptest.NewRequest("GET", "/secure", nil)
 	ctxTeacher := context.WithValue(reqTeacher.Context(), "role", "teacher")
 	recTeacher := httptest.NewRecorder()
@@ -36,7 +36,7 @@ func TestRBACMiddleware(t *testing.T) {
 		t.Fatalf("expected teacher to have access (HTTP 200), got %d", recTeacher.Code)
 	}
 
-	// Case 3: Student role forbidden
+	// 3: student pare na
 	reqStudent := httptest.NewRequest("GET", "/secure", nil)
 	ctxStudent := context.WithValue(reqStudent.Context(), "role", "student")
 	recStudent := httptest.NewRecorder()
@@ -46,7 +46,7 @@ func TestRBACMiddleware(t *testing.T) {
 		t.Fatalf("expected student to be blocked with HTTP 403 Forbidden, got %d", recStudent.Code)
 	}
 
-	// Case 4: No role provided in context returns HTTP 401
+	// 4: context e role na thakle HTTP 401
 	reqNoRole := httptest.NewRequest("GET", "/secure", nil)
 	recNoRole := httptest.NewRecorder()
 	handler.ServeHTTP(recNoRole, reqNoRole)

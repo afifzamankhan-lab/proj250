@@ -10,7 +10,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds all backend runtime configuration variables
+// Config: backend er sob setting
 type Config struct {
 	Port           string
 	Env            string
@@ -19,24 +19,24 @@ type Config struct {
 	DataDir        string
 	GoogleClientID string
 
-	// Day 6 (Afif): Class Representatives allowed to post notices for their own batch.
+	// Day 6 (Afif): je CR ra nijer batch e notice dite pare.
 	CRRegNos []string
 
-	// Day 8 (Afif): password of the seeded admin@sust.edu account.
+	// Day 8 (Afif): admin@sust.edu account er password.
 	AdminPassword string
-	// TeacherPassword is the first password of the course teacher accounts.
-	// Empty on the live site means: set TEACHER_PASSWORD (a secret), never a public default.
+	// TeacherPassword: course teacher account er prothom password.
+	// live e khali mane TEACHER_PASSWORD (secret) set korte hobe, public default kokhono na.
 	TeacherPassword string
 
-	// Day 6 (Usama): SMTP settings used to email password-reset OTPs.
-	// If SMTPHost is empty, OTPs are only printed to the server log (development only).
+	// Day 6 (Usama): password reset OTP mail korar SMTP setting.
+	// SMTPHost khali hole OTP shudhu server log e print hoy (shudhu development e).
 	SMTPHost     string
 	SMTPPort     string
 	SMTPUser     string
 	SMTPPassword string
 	SMTPFrom     string
 
-	// Database
+	// database
 	DatabaseURL string
 	DBHost      string
 	DBPort      string
@@ -45,22 +45,22 @@ type Config struct {
 	DBName      string
 	DBSSLMode   string
 
-	// JWT Security
+	// JWT security
 	JWTSecret        string
 	JWTRefreshSecret string
 	JWTAccessExpiry  time.Duration
 	JWTRefreshExpiry time.Duration
 
-	// Brute Force & Rate Limit
+	// brute force ar rate limit
 	MaxLoginAttempts    int
 	LockoutDuration     time.Duration
 	RateLimitAuthPerMin int
 	RateLimitAPIPerMin  int
 }
 
-// Load loads the configuration from .env or system environment variables
+// Load: .env ba system environment theke setting pore
 func Load() (*Config, error) {
-	// Try loading .env file (if missing, fallback to system environment)
+	// .env file thakle pori (na thakle system environment)
 	_ = godotenv.Load()
 
 	accessMinutes, _ := strconv.Atoi(getEnv("JWT_ACCESS_EXPIRY_MINUTES", "15"))
@@ -113,8 +113,8 @@ func Load() (*Config, error) {
 		RateLimitAPIPerMin:  apiRate,
 	}
 
-	// The default secrets are public (they are in this repo), so anyone could
-	// forge a valid JWT with them. Refuse to run in production without real ones.
+	// default secret gula public (ei repo te i ase), egula diye jekeu valid JWT
+	// banate parbe. tai production e asol secret chara chalabo na.
 	if cfg.Env == "production" && (cfg.JWTSecret == defaultAccessSecret || cfg.JWTRefreshSecret == defaultRefreshSecret) {
 		return nil, fmt.Errorf("JWT_SECRET and JWT_REFRESH_SECRET must be changed from their defaults in production")
 	}
@@ -130,12 +130,12 @@ const (
 	defaultRefreshSecret = "sust_cse_2023_2024_secure_jwt_refresh_secret_key_67890"
 )
 
-// HasDatabase reports whether a Postgres connection string or non-default host is configured.
+// HasDatabase: Postgres er connection string ba host deya ase kina.
 func (c *Config) HasDatabase() bool {
 	return c.DatabaseURL != "" || (c.DBHost != "" && c.DBHost != "localhost")
 }
 
-// DatabaseDSN generates the PostgreSQL connection string
+// DatabaseDSN: PostgreSQL connection string banay
 func (c *Config) DatabaseDSN() string {
 	if c.DatabaseURL != "" {
 		return c.DatabaseURL
@@ -153,7 +153,7 @@ func firstNonEmptyEnv(keys ...string) string {
 	return ""
 }
 
-// splitList turns "a, b,c" into []string{"a","b","c"} (empty items dropped).
+// splitList: "a, b,c" ke []string{"a","b","c"} banay (khali gula bad).
 func splitList(raw string) []string {
 	var out []string
 	for _, item := range strings.Split(raw, ",") {

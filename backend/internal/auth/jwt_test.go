@@ -26,7 +26,7 @@ func TestJWTGenerateAndValidate(t *testing.T) {
 		t.Fatal("expected non-empty refresh token hash")
 	}
 
-	// Validate access token
+	// access token check
 	claims, err := ValidateToken(tokens.AccessToken, accessSecret)
 	if err != nil {
 		t.Fatalf("failed validating valid access token: %v", err)
@@ -44,7 +44,7 @@ func TestJWTGenerateAndValidate(t *testing.T) {
 		t.Errorf("expected role %s, got %s", role, claims.Role)
 	}
 
-	// Validate with wrong secret must fail
+	// bhul secret diye check fail korbe
 	_, err = ValidateToken(tokens.AccessToken, "wrong_secret")
 	if err == nil {
 		t.Fatal("expected validation to fail with wrong secret, but succeeded")
@@ -52,7 +52,7 @@ func TestJWTGenerateAndValidate(t *testing.T) {
 }
 
 func TestJWTAlgorithmValidation(t *testing.T) {
-	// Attempt token forgery using 'none' algorithm
+	// 'none' algorithm diye nokol token banano try
 	claims := CustomClaims{
 		UserID: "attacker",
 		Role:   "admin",

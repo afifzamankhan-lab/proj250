@@ -8,11 +8,11 @@ import (
 )
 
 func TestTokenBucketRateLimiter(t *testing.T) {
-	// 60 req/min (1 token per second), burst 3
+	// minute e 60 ta (second e 1 ta token), burst 3
 	limiter := NewIPRateLimiter(60, 3)
 	ip := "192.168.1.100"
 
-	// First 3 requests succeed (burst capacity)
+	// prothom 3 ta request pass (burst)
 	for i := 1; i <= 3; i++ {
 		allowed, remaining, retryAfter := limiter.Allow(ip)
 		if !allowed || retryAfter != 0 {
@@ -23,7 +23,7 @@ func TestTokenBucketRateLimiter(t *testing.T) {
 		}
 	}
 
-	// 4th request immediately after must be blocked
+	// shathe shathe 4 number ta block hobe
 	allowed, _, retryAfter := limiter.Allow(ip)
 	if allowed {
 		t.Fatal("request #4 should have been rate limited")
@@ -32,12 +32,12 @@ func TestTokenBucketRateLimiter(t *testing.T) {
 		t.Fatalf("expected positive retry-after duration, got %d", retryAfter)
 	}
 
-	// A different IP has its own bucket
+	// onno IP er nijer alada bucket
 	if ok, _, _ := limiter.Allow("192.168.1.200"); !ok {
 		t.Fatal("different IP address should have its own separate token bucket")
 	}
 
-	// After ~1 second one token is refilled
+	// ~1 second por ekta token ferot ashe
 	time.Sleep(1100 * time.Millisecond)
 	if ok, _, _ := limiter.Allow(ip); !ok {
 		t.Fatal("request should be allowed after refill interval")
@@ -51,7 +51,7 @@ func okHandler() http.Handler {
 }
 
 func TestRateLimitMiddlewareHTTP(t *testing.T) {
-	handler := RateLimitMiddleware(NewIPRateLimiter(60, 1))(okHandler()) // burst of 1
+	handler := RateLimitMiddleware(NewIPRateLimiter(60, 1))(okHandler()) // burst 1
 
 	req1 := httptest.NewRequest("GET", "/test", nil)
 	req1.RemoteAddr = "10.0.0.1:1234"
@@ -76,7 +76,7 @@ func TestRateLimitMiddlewareHTTP(t *testing.T) {
 	}
 }
 
-// An attacker must not be able to reset their bucket by faking X-Forwarded-For.
+// X-Forwarded-For bhuya diye keu jeno bucket reset korte na pare.
 func TestRateLimitIgnoresSpoofedForwardedFor(t *testing.T) {
 	handler := RateLimitMiddleware(NewIPRateLimiter(60, 1))(okHandler())
 
