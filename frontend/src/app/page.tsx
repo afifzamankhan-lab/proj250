@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
+import Image from "next/image";
 import Logo from "@/components/Logo";
 import CRElection from "@/components/CRElection"; // Afif: student ra CR er jonno vote dey
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
@@ -177,6 +178,9 @@ const IconRight = () => (
 );
 
 // --- 1. LANDING PAGE ---
+// prothom page e shudhu batch er chobi, logo ar duita button. kono card nai,
+// tai pichoner chobi puro dekha jay. nicher dike ektu kalo kora jate logo pora jay.
+// rong gula #0d0d0d / #f5f5f5 / #fafafa, globals.css er dark map egula bodlay na.
 
 function LandingPage({
   onLogin,
@@ -185,33 +189,41 @@ function LandingPage({
   onLogin: () => void;
   onSignup: () => void;
 }) {
+  const btn: React.CSSProperties = {
+    width: "100%",
+    borderRadius: 4,
+    padding: "12px 0",
+    fontSize: 15,
+    fontWeight: 600,
+    cursor: "pointer",
+    transition: "all 0.15s ease",
+  };
   return (
     <div
       style={{
-        height: "100vh",
+        minHeight: "100vh",
         width: "100%",
         display: "flex",
         flexDirection: "column",
         justifyContent: "flex-end",
-        color: "#ffffff",
         overflow: "hidden",
         position: "relative",
+        background: "#0d0d0d",
       }}
     >
-      {/* batch er chobi shudhu ei layer e, tai grayscale logo te lage na */}
+      {/* batch er chobi alada layer e grayscale, logo nijer rong e thake */}
       <div
         aria-hidden
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage: 'linear-gradient(180deg, rgba(17, 17, 17, 0.0) 0%, rgba(17, 17, 17, 0.0) 30%, rgba(17, 17, 17, 0.35) 60%, rgba(17, 17, 17, 0.85) 85%, #111111 100%), url("/batch_photo.jpg")',
+          backgroundImage: 'linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, rgba(17, 17, 17, 0) 40%, rgba(17, 17, 17, 0.7) 62%, rgba(17, 17, 17, 0.95) 80%, #111111 100%), url("/batch_photo.jpg")',
           backgroundSize: "cover",
           backgroundPosition: "center top",
           backgroundRepeat: "no-repeat",
           filter: "grayscale(100%)",
         }}
       />
-      {/* nicher floating portal card ar student er nam - upore bar nai */}
       <main
         style={{
           zIndex: 30,
@@ -219,125 +231,42 @@ function LandingPage({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          padding: "0 20px 28px",
+          padding: "0 24px 22px",
           width: "100%",
         }}
       >
-        <div
-          style={{
-            maxWidth: 620,
-            width: "100%",
-            textAlign: "center",
-            background: "rgba(17, 17, 17, 0.85)",
-            border: "1px solid rgba(255, 255, 255, 0.22)",
-            borderRadius: 4,
-            padding: "26px 32px 24px",
-            boxShadow: "none",
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
-            <Logo layout="icon" size={64} />
-          </div>
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              background: "transparent",
-              border: "1px solid rgba(255, 255, 255, 0.45)",
-              borderRadius: 4,
-              padding: "4px 12px",
-              fontSize: 11,
-              fontWeight: 500,
-              color: "#ffffff",
-              marginBottom: 10,
-            }}
-          >
-            <span>CSE 23 · Management System</span>
-          </div>
+        {/* puro logo: icon + SUST CSE + Management System (kalo background er jonno shada lekha) */}
+        <Image
+          src="/brand/logo-light.png"
+          alt="SUST CSE Management System"
+          width={564}
+          height={784}
+          unoptimized
+          priority
+          style={{ width: "clamp(140px, 16vw, 190px)", height: "auto", display: "block" }}
+        />
 
-          <h1
-            style={{
-              fontSize: "clamp(22px, 3.4vw, 30px)",
-              fontWeight: 600,
-              color: "#ffffff",
-              marginBottom: 8,
-              lineHeight: 1.25,
-            }}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 280, marginTop: 28 }}>
+          <button
+            id="hero-login-btn"
+            onClick={onLogin}
+            style={{ ...btn, background: "#f5f5f5", color: "#0d0d0d", border: "1px solid #f5f5f5" }}
           >
-            Welcome to SUST CSE Management System
-          </h1>
-
-          <p
-            style={{
-              fontSize: 14,
-              color: "#d4d4d4",
-              lineHeight: 1.5,
-              maxWidth: 520,
-              margin: "0 auto 20px",
-              fontWeight: 500,
-            }}
+            Sign In
+          </button>
+          <button
+            id="hero-signup-btn"
+            onClick={onSignup}
+            style={{ ...btn, background: "transparent", color: "#fafafa", border: "1px solid rgba(255, 255, 255, 0.4)" }}
           >
-            Department of Computer Science &amp; Engineering · Shahjalal University of Science &amp; Technology · Built for CSE 23
-          </p>
-
-          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
-            <button
-              id="hero-login-btn"
-              onClick={onLogin}
-              style={{
-                background: "#ffffff",
-                color: "#111111",
-                border: "1px solid #ffffff",
-                borderRadius: 4,
-                padding: "12px 34px",
-                fontSize: 15,
-                fontWeight: 600,
-                cursor: "pointer",
-                boxShadow: "none",
-                transition: "all 0.15s ease",
-              }}
-            >
-              Sign In
-            </button>
-            <button
-              id="hero-signup-btn"
-              onClick={onSignup}
-              style={{
-                background: "transparent",
-                color: "#ffffff",
-                border: "1px solid rgba(255, 255, 255, 0.38)",
-                borderRadius: 4,
-                padding: "12px 26px",
-                fontSize: 15,
-                fontWeight: 600,
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-            >
-              Student Registration
-            </button>
-          </div>
+            Student Registration
+          </button>
         </div>
 
-        {/* porishkar student credit */}
-        <div
-          style={{
-            marginTop: 14,
-            textAlign: "center",
-            background: "rgba(17, 17, 17, 0.75)",
-            border: "1px solid rgba(255, 255, 255, 0.14)",
-            borderRadius: 4,
-            padding: "7px 22px",
-          }}
-        >
-          <span style={{ fontSize: 12, color: "#d4d4d4", fontWeight: 500 }}>
-            Academic Project Developed by{" "}
-            <span style={{ color: "#ffffff", fontWeight: 600 }}>Afif Zaman Khan (2023331020)</span>
-            {" "}&amp;{" "}
-            <span style={{ color: "#ffffff", fontWeight: 600 }}>Usama (2023331088)</span>
-          </span>
-        </div>
+        {/* choto kore amader nam, project er credit */}
+        <p style={{ marginTop: 26, fontSize: 11, color: "rgba(255, 255, 255, 0.45)", textAlign: "center" }}>
+          Afif Zaman Khan (2023331020) &amp; Usama (2023331088)
+        </p>
       </main>
     </div>
   );
