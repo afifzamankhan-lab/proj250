@@ -42,48 +42,12 @@ export interface LiveCurrentClass {
   checkedAt: string;
 }
 
-export interface LiveAttendanceCourse {
-  courseCode: string;
-  courseName: string;
-  totalClasses: number;
-  attended: number;
-  percentage: number;
-  status: "COLLEGIATE" | "NON_COLLEGIATE" | "DIS_COLLEGIATE";
-  safeBunks: number;
-  neededToPass: number;
-}
-
-export interface LiveAttendanceProfile {
-  registrationNumber: string;
-  studentName: string;
-  section: string;
-  semester: number;
-  overallPercentage: number;
-  overallStatus: "COLLEGIATE" | "NON_COLLEGIATE" | "DIS_COLLEGIATE";
-  totalCourses: number;
-  collegiateCount: number;
-  nonCollegiateCount: number;
-  disCollegiateCount: number;
-  courses: LiveAttendanceCourse[];
-}
-
 export interface LiveRoomConflict {
   hasConflict: boolean;
   room: string;
   dayName: string;
   timeSpan: string;
   message: string;
-}
-
-export interface LiveCurriculumAnalytics {
-  semester: string;
-  session: string;
-  totalCourses: number;
-  theoryCourses: number;
-  labCourses: number;
-  totalCredits: number;
-  theoryCredits: number;
-  labCredits: number;
 }
 
 // ─── AUTH (JWT) ────────────────────────────────────────────────────────────────
@@ -432,18 +396,6 @@ export async function fetchLiveCurrentClass(section: string = "B"): Promise<Live
   }
 }
 
-// The backend reads the student's reg no from the JWT, so we don't send it.
-export async function fetchLiveAttendance(): Promise<LiveAttendanceProfile | null> {
-  try {
-    const res = await authFetch(`${API_BASE}/attendance`);
-    if (!res.ok) return null;
-    const json: ApiResponse<LiveAttendanceProfile> = await res.json();
-    return json.data;
-  } catch {
-    return null;
-  }
-}
-
 export async function fetchRoomConflict(day: number, start: number, end: number, room: string): Promise<LiveRoomConflict | null> {
   try {
     const res = await fetch(`${API_BASE}/routines/check-room?day=${day}&start=${start}&end=${end}&room=${encodeURIComponent(room)}`, { cache: "no-store" });
@@ -452,70 +404,5 @@ export async function fetchRoomConflict(day: number, start: number, end: number,
     return json.data;
   } catch {
     return null;
-  }
-}
-
-export interface CourseAssignment {
-  id: string;
-  courseCode: string;
-  title: string;
-  description: string;
-  dueDate: string;
-  maxMarks: number;
-  labRoom: string;
-  submitted: boolean;
-}
-
-export interface SyllabusTopic {
-  week: number;
-  title: string;
-  description: string;
-  reference: string;
-}
-
-export interface CourseDetailResponse {
-  course: {
-    code: string;
-    name: string;
-    credits: number;
-    teacher: string;
-    teacherShort: string;
-    type: "theory" | "lab";
-    semester: number;
-    department: string;
-    prerequisites: string[];
-    evaluation: {
-      attendance: number;
-      classTests: number;
-      semesterFinal: number;
-    };
-  };
-  teacherEmail: string;
-  officeRoom: string;
-  syllabus: SyllabusTopic[];
-  assignments: CourseAssignment[];
-}
-
-export async function fetchCourseDetails(code: string): Promise<CourseDetailResponse | null> {
-  try {
-    const res = await fetch(`${API_BASE}/courses/details/${encodeURIComponent(code)}`, { cache: "no-store" });
-    if (!res.ok) return null;
-    const json: ApiResponse<CourseDetailResponse> = await res.json();
-    return json.data;
-  } catch {
-    return null;
-  }
-}
-
-export async function submitLabAssignment(assignmentId: string, fileName: string): Promise<boolean> {
-  try {
-    const res = await authFetch(`${API_BASE}/courses/assignments/submit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ assignmentId, fileName }),
-    });
-    return res.ok;
-  } catch {
-    return false;
   }
 }

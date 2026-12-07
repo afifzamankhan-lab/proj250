@@ -10,11 +10,9 @@ import (
 	"time"
 
 	"sust-cse-portal/internal/admin"
-	"sust-cse-portal/internal/attendance"
 	"sust-cse-portal/internal/auth"
 	"sust-cse-portal/internal/classroom"
 	"sust-cse-portal/internal/config"
-	"sust-cse-portal/internal/course"
 	"sust-cse-portal/internal/cr"
 	"sust-cse-portal/internal/db"
 	"sust-cse-portal/internal/discussion"
@@ -95,9 +93,6 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	routineService := routine.NewService()
 	routineHandler := routine.NewHandler(routineService)
 
-	courseService := course.NewService()
-	courseHandler := course.NewHandler(courseService)
-
 	studentName := func(ctx context.Context, userID string) string {
 		u, err := authStore.FindByID(ctx, userID)
 		switch {
@@ -110,9 +105,6 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		return ""
 	}
-
-	attendanceService := attendance.NewService()
-	attendanceHandler := attendance.NewHandler(attendanceService, studentName)
 
 	// Day 6 (Afif): notice board — Postgres in production, JSON file locally.
 	var noticeStore notice.Store
@@ -303,23 +295,6 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			routineRouter.Get("/current", routineHandler.GetCurrentClass)
 			routineRouter.Get("/rooms", routineHandler.GetRoomAvailability)
 			routineRouter.Get("/check-room", routineHandler.CheckRoomConflict)
-		})
-
-		api.Route("/courses", func(courseRouter chi.Router) {
-			courseRouter.Get("/", courseHandler.GetCourses)
-			courseRouter.Get("/analytics", courseHandler.GetAnalytics)
-			courseRouter.Post("/prerequisites/check", courseHandler.CheckPrerequisites)
-			courseRouter.Get("/details/{code}", courseHandler.GetCourseDetails)
-			courseRouter.Get("/assignments", courseHandler.GetAssignments)
-			courseRouter.With(requireJWT, customMiddleware.RequireRoles("student")).
-				Post("/assignments/submit", courseHandler.SubmitAssignment)
-			courseRouter.Get("/{code}", courseHandler.GetCourseByCode)
-		})
-
-		api.Route("/attendance", func(attRouter chi.Router) {
-			attRouter.Use(requireJWT, customMiddleware.RequireRoles("student"))
-			attRouter.Get("/", attendanceHandler.GetStudentAttendance)
-			attRouter.Get("/safebunk", attendanceHandler.AnalyzeSafeBunk)
 		})
 
 		// Day 6 (Afif): notice board. Every route needs a valid JWT; who may post

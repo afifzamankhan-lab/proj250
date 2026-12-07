@@ -59,35 +59,3 @@ func TestSafeBunkCalculator(t *testing.T) {
 		t.Errorf("Recovery calculation failed, resulting percentage %.2f < 75%%", recoveredPct)
 	}
 }
-
-func TestStudentAttendanceProfiles(t *testing.T) {
-	svc := NewService()
-
-	// Afif Zaman Khan (2023331020)
-	afifProf, exists := svc.GetAttendanceProfile("2023331020")
-	if !exists {
-		t.Fatalf("Expected Afif's profile to exist")
-	}
-	if afifProf.OverallStatus != StatusCollegiate {
-		t.Errorf("Expected Afif to be Collegiate, got %s", afifProf.OverallStatus)
-	}
-
-	// Usama (2023331088)
-	usamaProf, exists := svc.GetAttendanceProfile("2023331088")
-	if !exists {
-		t.Fatalf("Expected Usama's profile to exist")
-	}
-	if usamaProf.OverallStatus != StatusCollegiate {
-		t.Errorf("Expected Usama to be Collegiate, got %s", usamaProf.OverallStatus)
-	}
-
-	// Dynamic multi-batch profile resolution (Batch 21 & Batch 24)
-	b21, _ := svc.GetAttendanceProfileWithName("2021331020", "Tahmid Hasan")
-	if b21.StudentName != "Tahmid Hasan" || b21.Semester != 8 || b21.Section != "B" {
-		t.Errorf("Unexpected batch 21 profile: %+v", b21)
-	}
-	b24, _ := svc.GetAttendanceProfileWithName("2024331019", "Farhan Sadik")
-	if b24.StudentName != "Farhan Sadik" || b24.Semester != 2 || b24.Section != "A" {
-		t.Errorf("Unexpected batch 24 profile: %+v", b24)
-	}
-}

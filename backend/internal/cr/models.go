@@ -1,6 +1,6 @@
 // Package cr - Class Representatives and CR elections (Usama, 2023331088)
 //
-// Every batch (2021..2025) has one CR. CRs change every year, so they are
+// The batch (CSE 23) has one CR. CRs change every year, so they are
 // stored in the database (batch_crs) and the developer account changes them.
 //
 // CR election: the developer opens a vote for one batch with a list of
@@ -16,7 +16,7 @@ import (
 
 var (
 	ErrNotDeveloper     = errors.New("only the developer account can do this")
-	ErrBadBatch         = errors.New("batch must be one of the running batches (2021-2025)")
+	ErrBadBatch         = errors.New("the portal is for CSE 23 only (batch 2023)")
 	ErrNotInBatch       = errors.New("this student is not an approved student of that batch")
 	ErrElectionOpen     = errors.New("this batch already has an open election; close it first")
 	ErrTooFewCandidates = errors.New("an election needs at least 2 candidates")
