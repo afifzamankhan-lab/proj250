@@ -43,6 +43,6 @@ func (m SMTPMailer) Send(to, subject, body string) error {
 type LogMailer struct{}
 
 func (LogMailer) Send(to, subject, body string) error {
-	log.Printf("📧 [DEV MAIL] to=%s subject=%q\n%s", to, subject, body)
+	log.Printf("[DEV MAIL] to=%s subject=%q\n%s", to, subject, body)
 	return nil
 }

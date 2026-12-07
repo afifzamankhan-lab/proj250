@@ -41,13 +41,13 @@ interface Props {
 }
 
 const card: React.CSSProperties = {
-  background: "#ffffff", border: "1.5px solid #e2e8f0", borderRadius: 14, padding: 20,
-  boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
+  background: "#ffffff", border: "1px solid #e5e5e5", borderRadius: 4, padding: 20,
+  boxShadow: "none",
 };
-const label: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: "#475569", marginBottom: 6, display: "block" };
+const label: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: "#525252", marginBottom: 6, display: "block" };
 const btn = (bg: string, color = "#ffffff"): React.CSSProperties => ({
-  background: bg, color, border: "none", borderRadius: 9, padding: "9px 16px",
-  fontWeight: 800, fontSize: 13, cursor: "pointer",
+  background: bg, color, border: "none", borderRadius: 4, padding: "9px 16px",
+  fontWeight: 700, fontSize: 13, cursor: "pointer",
 });
 
 function daysAgoISO(n: number): string {
@@ -83,65 +83,61 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
 
   const offering = home?.offerings.find(o => o.id === offeringId) ?? null;
 
-  const navItems: { id: TeacherTab; label: string; icon: string }[] = [
+  const navItems: { id: TeacherTab; label: string }[] = [
     ...(isAdmin
       ? [
-          { id: "overview" as TeacherTab, label: "Overview", icon: "🏛️" },
-          { id: "users" as TeacherTab, label: "Users", icon: "👥" },
-          { id: "approvals" as TeacherTab, label: "Approvals", icon: "✅" },
-          { id: "crs" as TeacherTab, label: "CR Management", icon: "👑" },
-          { id: "elections" as TeacherTab, label: "CR Election", icon: "🗳️" },
-          { id: "courses" as TeacherTab, label: "Teachers & Courses", icon: "👩‍🏫" },
+          { id: "overview" as TeacherTab, label: "Overview" },
+          { id: "users" as TeacherTab, label: "Users" },
+          { id: "approvals" as TeacherTab, label: "Approvals" },
+          { id: "crs" as TeacherTab, label: "CR Management" },
+          { id: "elections" as TeacherTab, label: "CR Election" },
+          { id: "courses" as TeacherTab, label: "Teachers & Courses" },
         ]
       : []),
-    { id: "attendance", label: "Take Attendance", icon: "✅" },
-    { id: "report", label: "Attendance Report", icon: "📊" },
-    { id: "push", label: "Push to Class", icon: "📣" },
-    { id: "notices", label: "Notice Board", icon: "📢" },
-    { id: "labs", label: "Lab Bookings", icon: "🧪" }, // Day 7 (Usama)
-    { id: "chat", label: "CR & Class Chat", icon: "💬" }, // Day 7 (Usama)
+    { id: "attendance", label: "Take Attendance" },
+    { id: "report", label: "Attendance Report" },
+    { id: "push", label: "Push to Class" },
+    { id: "notices", label: "Notice Board" },
+    { id: "labs", label: "Lab Bookings" }, // Day 7 (Usama)
+    { id: "chat", label: "CR & Class Chat" }, // Day 7 (Usama)
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f8fafc", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "#fafafa", display: "flex", flexDirection: "column" }}>
       <header className="tp-header" style={{
-        position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: "1.5px solid #cbd5e1",
+        position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: "1px solid #d4d4d4",
         padding: "0 28px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 10, background: isAdmin ? "#b91c1c" : "#7c3aed", color: "#fff",
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
-          }}>{isAdmin ? "🛡️" : "👩‍🏫"}</div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: 16, color: "#0f172a" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
-            <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+            <div style={{ fontWeight: 700, fontSize: 16, color: "#111111" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
+            <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>
               {isAdmin ? "Department Admin" : name} · {isAdmin ? "Administrator" : designation || "Teacher"}
             </div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="hide-mobile" style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>{email}</span>
-          <button onClick={onLogout} style={btn("#fef2f2", "#b91c1c")}>Logout</button>
+          <span className="hide-mobile" style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>{email}</span>
+          <button onClick={onLogout} style={btn("#f2f2f2", "#111111")}>Logout</button>
         </div>
       </header>
 
       <div className="tp-body" style={{ display: "flex", flex: 1 }}>
-        <aside className="tp-aside" style={{ width: 230, padding: 18, borderRight: "1.5px solid #e2e8f0", background: "#ffffff" }}>
+        <aside className="tp-aside" style={{ width: 230, padding: 18, borderRight: "1px solid #e5e5e5", background: "#ffffff" }}>
           {navItems.map(n => (
             <button key={n.id} onClick={() => setTab(n.id)} style={{
               display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left",
-              padding: "10px 12px", marginBottom: 6, borderRadius: 10, cursor: "pointer", fontSize: 14, fontWeight: 700,
-              background: tab === n.id ? "#f5f3ff" : "transparent",
-              color: tab === n.id ? "#6d28d9" : "#334155",
-              border: `1.5px solid ${tab === n.id ? "#c4b5fd" : "transparent"}`,
+              padding: "10px 12px", marginBottom: 6, borderRadius: 4, cursor: "pointer", fontSize: 14, fontWeight: 700,
+              background: tab === n.id ? "#f2f2f2" : "transparent",
+              color: tab === n.id ? "#111111" : "#525252",
+              border: `1px solid ${tab === n.id ? "#111111" : "transparent"}`,
             }}>
-              <span>{n.icon}</span>{n.label}
+              {n.label}
             </button>
           ))}
           {home && (
-            <div className="tp-aside-extra" style={{ marginTop: 18, fontSize: 12, color: "#64748b", lineHeight: 1.6 }}>
-              <b style={{ color: "#334155" }}>{isAdmin ? "All courses" : "My courses"} ({home.offerings.length})</b>
+            <div className="tp-aside-extra" style={{ marginTop: 18, fontSize: 12, color: "#737373", lineHeight: 1.6 }}>
+              <b style={{ color: "#525252" }}>{isAdmin ? "All courses" : "My courses"} ({home.offerings.length})</b>
               {home.offerings.map(o => (
                 <div key={o.id}>{o.course_code} · {batchLabel(o.batch)}</div>
               ))}
@@ -150,7 +146,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         </aside>
 
         <main className="tp-main" style={{ flex: 1, padding: 28, minWidth: 0 }}>
-          {homeError && <div style={{ ...card, color: "#b91c1c", fontWeight: 700 }}>{homeError}</div>}
+          {homeError && <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{homeError}</div>}
 
           {(tab === "attendance" || tab === "report" || tab === "push") && home && (
             <div style={{ ...card, marginBottom: 18, display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
@@ -166,11 +162,11 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
               </div>
               {offering && (
                 <span style={{
-                  padding: "6px 12px", borderRadius: 999, fontSize: 12, fontWeight: 800,
-                  background: offering.kind === "lab" ? "#f0fdf4" : "#eff6ff",
-                  color: offering.kind === "lab" ? "#166534" : "#1a5fb4",
+                  padding: "6px 12px", borderRadius: 4, fontSize: 12, fontWeight: 700,
+                  background: offering.kind === "lab" ? "#fafafa" : "#f2f2f2",
+                  color: "#111111",
                 }}>
-                  {offering.kind === "lab" ? "🧪 Sessional" : "📖 Theory"} · {batchLabel(offering.batch)}
+                  {offering.kind === "lab" ? "Sessional" : "Theory"} · {batchLabel(offering.batch)}
                 </span>
               )}
             </div>
@@ -262,8 +258,8 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
     <div style={card}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 19, color: "#0f172a" }}>Take attendance</h2>
-          <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
+          <h2 style={{ margin: 0, fontSize: 19, color: "#111111" }}>Take attendance</h2>
+          <div style={{ fontSize: 13, color: "#737373", marginTop: 4 }}>
             Everyone starts as present. Tap a student to mark absent, then save once for the whole class.
           </div>
         </div>
@@ -275,19 +271,19 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
       </div>
 
       {roster?.already_marked && roster.date === date && (
-        <div style={{ background: "#fefce8", border: "1px solid #fde047", color: "#854d0e", padding: "8px 12px",
-          borderRadius: 9, fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
+        <div style={{ background: "#fafafa", border: "1px solid #e5e5e5", color: "#111111", padding: "8px 12px",
+          borderRadius: 4, fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
           Attendance for {prettyDate(date)} is already saved. Saving again will correct it.
         </div>
       )}
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-        <button onClick={() => setAll(true)} style={btn("#f0fdf4", "#166534")}>All present</button>
-        <button onClick={() => setAll(false)} style={btn("#fef2f2", "#b91c1c")}>All absent</button>
+        <button onClick={() => setAll(true)} style={btn("#fafafa", "#111111")}>All present</button>
+        <button onClick={() => setAll(false)} style={btn("#f2f2f2", "#111111")}>All absent</button>
         <input className="input-field" style={{ maxWidth: 240 }} placeholder="Search name or reg no"
           value={search} onChange={e => setSearch(e.target.value)} />
-        <span style={{ marginLeft: "auto", fontWeight: 800, fontSize: 14, color: "#0f172a" }}>
-          ✅ {presentCount} present · ❌ {total - presentCount} absent · {total} students
+        <span style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14, color: "#111111" }}>
+          {presentCount} present · {total - presentCount} absent · {total} students
         </span>
       </div>
 
@@ -296,24 +292,24 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
           const on = !!present[s.reg_no];
           return (
             <button key={s.reg_no} onClick={() => setPresent(p => ({ ...p, [s.reg_no]: !on }))} style={{
-              textAlign: "left", padding: "10px 12px", borderRadius: 10, cursor: "pointer",
-              background: on ? "#f0fdf4" : "#fef2f2", border: `1.5px solid ${on ? "#86efac" : "#fca5a5"}`,
+              textAlign: "left", padding: "10px 12px", borderRadius: 4, cursor: "pointer",
+              background: on ? "#ffffff" : "#111111", border: "1px solid #111111",
             }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 800, fontSize: 13, color: "#0f172a" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: 13, color: on ? "#111111" : "#ffffff" }}>
                 <span>{s.name}</span>
-                <span style={{ color: on ? "#16a34a" : "#dc2626" }}>{on ? "P" : "A"}</span>
+                <span>{on ? "P" : "A"}</span>
               </div>
-              <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>{s.reg_no}</div>
+              <div style={{ fontSize: 12, color: on ? "#737373" : "#d4d4d4", fontWeight: 600 }}>{s.reg_no}</div>
             </button>
           );
         })}
       </div>
-      {roster && total === 0 && <div style={{ color: "#64748b", fontSize: 14 }}>No students of this batch have registered yet.</div>}
+      {roster && total === 0 && <div style={{ color: "#737373", fontSize: 14 }}>No students of this batch have registered yet.</div>}
 
-      {error && <div style={{ color: "#b91c1c", fontWeight: 700, marginTop: 12 }}>{error}</div>}
-      {flash && <div style={{ color: "#166534", fontWeight: 700, marginTop: 12 }}>{flash}</div>}
+      {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 12 }}>{error}</div>}
+      {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 12 }}>{flash}</div>}
       <div style={{ marginTop: 16 }}>
-        <button onClick={save} disabled={saving || total === 0} style={{ ...btn("#7c3aed"), opacity: saving ? 0.6 : 1 }}>
+        <button onClick={save} disabled={saving || total === 0} style={{ ...btn("#111111"), opacity: saving ? 0.6 : 1 }}>
           {saving ? "Saving…" : `Save attendance for ${prettyDate(date)}`}
         </button>
       </div>
@@ -337,28 +333,28 @@ function ReportView({ offering }: { offering: Offering }) {
     };
   }, [offering.id]);
 
-  if (error) return <div style={{ ...card, color: "#b91c1c", fontWeight: 700 }}>{error}</div>;
+  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{error}</div>;
   if (!report) return <div style={card}>Loading report…</div>;
 
   return (
     <div style={card}>
-      <h2 style={{ margin: "0 0 12px", fontSize: 19, color: "#0f172a" }}>Attendance report</h2>
+      <h2 style={{ margin: "0 0 12px", fontSize: 19, color: "#111111" }}>Attendance report</h2>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
         {[
-          { k: "Classes held", v: report.classes_held, c: "#1a5fb4" },
-          { k: "Students", v: report.students.length, c: "#0f172a" },
-          { k: "Below 75%", v: report.at_risk, c: report.at_risk > 0 ? "#dc2626" : "#16a34a" },
+          { k: "Classes held", v: report.classes_held, c: "#111111" },
+          { k: "Students", v: report.students.length, c: "#111111" },
+          { k: "Below 75%", v: report.at_risk, c: report.at_risk > 0 ? "#111111" : "#111111" },
         ].map(x => (
-          <div key={x.k} style={{ padding: "10px 16px", borderRadius: 12, background: "#f8fafc", border: "1px solid #e2e8f0" }}>
-            <div style={{ fontSize: 22, fontWeight: 900, color: x.c }}>{x.v}</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>{x.k}</div>
+          <div key={x.k} style={{ padding: "10px 16px", borderRadius: 4, background: "#fafafa", border: "1px solid #e5e5e5" }}>
+            <div style={{ fontSize: 22, fontWeight: 700, color: x.c }}>{x.v}</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#737373" }}>{x.k}</div>
           </div>
         ))}
       </div>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
-            <tr style={{ textAlign: "left", color: "#475569" }}>
+            <tr style={{ textAlign: "left", color: "#525252" }}>
               <th style={{ padding: 8 }}>Reg no</th><th style={{ padding: 8 }}>Name</th>
               <th style={{ padding: 8 }}>Attended</th><th style={{ padding: 8, width: "30%" }}>Percentage</th>
               <th style={{ padding: 8 }}>Status</th>
@@ -368,20 +364,20 @@ function ReportView({ offering }: { offering: Offering }) {
             {report.students.map(s => {
               const st = STATUS_STYLE[s.status] ?? STATUS_STYLE.NO_CLASSES_YET;
               return (
-                <tr key={s.reg_no} style={{ borderTop: "1px solid #e2e8f0" }}>
+                <tr key={s.reg_no} style={{ borderTop: "1px solid #e5e5e5" }}>
                   <td style={{ padding: 8, fontWeight: 700 }}>{s.reg_no}</td>
                   <td style={{ padding: 8 }}>{s.name}</td>
                   <td style={{ padding: 8 }}>{s.attended} / {s.held}</td>
                   <td style={{ padding: 8 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <div style={{ flex: 1, height: 8, background: "#e2e8f0", borderRadius: 99 }}>
-                        <div style={{ width: `${s.percentage}%`, height: 8, borderRadius: 99, background: st.text }} />
+                      <div style={{ flex: 1, height: 8, background: "#e5e5e5", borderRadius: 4 }}>
+                        <div style={{ width: `${s.percentage}%`, height: 8, borderRadius: 4, background: st.text }} />
                       </div>
                       <b>{s.percentage}%</b>
                     </div>
                   </td>
                   <td style={{ padding: 8 }}>
-                    <span style={{ padding: "3px 9px", borderRadius: 99, fontSize: 11, fontWeight: 800,
+                    <span style={{ padding: "3px 9px", borderRadius: 4, fontSize: 11, fontWeight: 700,
                       background: st.bg, border: `1px solid ${st.border}`, color: st.text }}>{st.label}</span>
                   </td>
                 </tr>
@@ -391,7 +387,7 @@ function ReportView({ offering }: { offering: Offering }) {
         </table>
       </div>
       {report.session_dates.length > 0 && (
-        <div style={{ marginTop: 14, fontSize: 12, color: "#64748b" }}>
+        <div style={{ marginTop: 14, fontSize: 12, color: "#737373" }}>
           Class days: {report.session_dates.map(prettyDate).join(" · ")}
         </div>
       )}
@@ -454,8 +450,8 @@ function PushToClass({ offering, kinds }: { offering: Offering; kinds: string[] 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 18 }}>
       <form onSubmit={submit} style={card}>
-        <h2 style={{ margin: "0 0 4px", fontSize: 19, color: "#0f172a" }}>Push to class</h2>
-        <div style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>
+        <h2 style={{ margin: "0 0 4px", fontSize: 19, color: "#111111" }}>Push to class</h2>
+        <div style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
           Every student of {offering.course_code} (CSE {offering.batch.slice(2)}) sees this in their “My Class” page.
         </div>
         <span style={label}>Type</span>
@@ -471,26 +467,26 @@ function PushToClass({ offering, kinds }: { offering: Offering; kinds: string[] 
         <span style={{ ...label, marginTop: 12 }}>Date / deadline (optional)</span>
         <input className="input-field" type="date" min={todayISO()} value={form.due_date}
           onChange={e => setForm({ ...form, due_date: e.target.value })} />
-        {error && <div style={{ color: "#b91c1c", fontWeight: 700, marginTop: 10 }}>{error}</div>}
-        {flash && <div style={{ color: "#166534", fontWeight: 700, marginTop: 10 }}>{flash}</div>}
-        <button type="submit" disabled={sending} style={{ ...btn("#7c3aed"), marginTop: 14, opacity: sending ? 0.6 : 1 }}>
-          {sending ? "Pushing…" : "📣 Push to whole class"}
+        {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{error}</div>}
+        {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{flash}</div>}
+        <button type="submit" disabled={sending} style={{ ...btn("#111111"), marginTop: 14, opacity: sending ? 0.6 : 1 }}>
+          {sending ? "Pushing…" : "Push to whole class"}
         </button>
       </form>
 
       <div style={card}>
-        <h3 style={{ margin: "0 0 12px", fontSize: 16, color: "#0f172a" }}>Already pushed ({posts.length})</h3>
-        {posts.length === 0 && <div style={{ color: "#64748b", fontSize: 14 }}>Nothing pushed for this course yet.</div>}
+        <h3 style={{ margin: "0 0 12px", fontSize: 16, color: "#111111" }}>Already pushed ({posts.length})</h3>
+        {posts.length === 0 && <div style={{ color: "#737373", fontSize: 14 }}>Nothing pushed for this course yet.</div>}
         {posts.map(p => (
-          <div key={p.id} style={{ borderTop: "1px solid #e2e8f0", padding: "10px 0" }}>
+          <div key={p.id} style={{ borderTop: "1px solid #e5e5e5", padding: "10px 0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
               <b style={{ fontSize: 14 }}>{KIND_ICON[p.kind] ?? "•"} {p.title}</b>
-              <button onClick={() => remove(p.id)} style={{ ...btn("transparent", "#b91c1c"), padding: 0 }}>Delete</button>
+              <button onClick={() => remove(p.id)} style={{ ...btn("transparent", "#111111"), padding: 0 }}>Delete</button>
             </div>
-            <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
+            <div style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>
               {p.kind}{p.due_date ? ` · ${prettyDate(p.due_date)}` : ""}
             </div>
-            <div style={{ fontSize: 13, color: "#334155", whiteSpace: "pre-wrap", marginTop: 4 }}>{p.details}</div>
+            <div style={{ fontSize: 13, color: "#525252", whiteSpace: "pre-wrap", marginTop: 4 }}>{p.details}</div>
           </div>
         ))}
       </div>

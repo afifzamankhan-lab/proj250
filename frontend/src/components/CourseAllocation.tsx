@@ -47,13 +47,13 @@ export default function CourseAllocation() {
   };
 
   return (
-    <div style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 16, padding: 20 }}>
-      <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 4 }}>👩‍🏫 Course Allocation</h3>
-      <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>
+    <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 }}>
+      <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 4 }}>Course Allocation</h3>
+      <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
         Give each course to a teacher. Only approved teachers are listed: a new teacher registers, you approve them in Approvals, then pick them here.
       </p>
-      {msg && <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 600, marginBottom: 12 }}>✓ {msg}</div>}
-      {error && <div style={{ background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#b91c1c", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
+      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
+      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         {courses.map(c => {
@@ -61,11 +61,11 @@ export default function CourseAllocation() {
           return (
             <div key={c.id} style={{
               display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-              border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px",
+              border: "1px solid #e5e5e5", borderRadius: 4, padding: "12px 14px",
             }}>
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
-                <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 14 }}>{c.course_code} — {c.course_title}</div>
-                <div style={{ fontSize: 12, color: "#64748b" }}>{batchName(c.batch)} · {c.kind} · now: {c.teacher_name || "—"}</div>
+                <div style={{ fontWeight: 700, color: "#111111", fontSize: 14 }}>{c.course_code} — {c.course_title}</div>
+                <div style={{ fontSize: 12, color: "#737373" }}>{batchName(c.batch)} · {c.kind} · now: {c.teacher_name || "—"}</div>
               </div>
               <select className="input-field" style={{ flex: "1 1 220px", maxWidth: 300 }}
                 value={choice[c.id] || ""} onChange={e => setChoice(m => ({ ...m, [c.id]: e.target.value }))}>

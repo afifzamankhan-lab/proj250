@@ -147,20 +147,20 @@ export function todayISO(): string {
 }
 
 export const STATUS_STYLE: Record<string, { label: string; bg: string; border: string; text: string }> = {
-  COLLEGIATE: { label: "Collegiate (≥75%)", bg: "#f0fdf4", border: "#86efac", text: "#166534" },
-  NON_COLLEGIATE: { label: "Non-collegiate (60–75%)", bg: "#fefce8", border: "#fde047", text: "#854d0e" },
-  DIS_COLLEGIATE: { label: "Dis-collegiate (<60%)", bg: "#fef2f2", border: "#fca5a5", text: "#991b1b" },
-  NO_CLASSES_YET: { label: "No classes yet", bg: "#f8fafc", border: "#cbd5e1", text: "#475569" },
+  COLLEGIATE: { label: "Collegiate (≥75%)", bg: "#fafafa", border: "#d4d4d4", text: "#111111" },
+  NON_COLLEGIATE: { label: "Non-collegiate (60–75%)", bg: "#fafafa", border: "#e5e5e5", text: "#111111" },
+  DIS_COLLEGIATE: { label: "Dis-collegiate (<60%)", bg: "#f2f2f2", border: "#111111", text: "#111111" },
+  NO_CLASSES_YET: { label: "No classes yet", bg: "#fafafa", border: "#d4d4d4", text: "#525252" },
 };
 
 export const KIND_ICON: Record<string, string> = {
-  Assignment: "📝",
-  "Class Test": "🧪",
-  Quiz: "❓",
-  "Lab Practical": "💻",
-  Viva: "🎤",
-  Presentation: "📊",
-  "Lab Report": "📄",
+  Assignment: "",
+  "Class Test": "",
+  Quiz: "",
+  "Lab Practical": "",
+  Viva: "",
+  Presentation: "",
+  "Lab Report": "",
 };
 
 export function prettyDate(iso: string): string {

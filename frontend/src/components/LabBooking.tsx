@@ -22,13 +22,13 @@ import {
 } from "@/lib/crpanel";
 
 const card: React.CSSProperties = {
-  background: "#ffffff", border: "1.5px solid #e2e8f0", borderRadius: 14, padding: 18,
-  boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
+  background: "#ffffff", border: "1px solid #e5e5e5", borderRadius: 4, padding: 18,
+  boxShadow: "none",
 };
-const label: React.CSSProperties = { fontSize: 12, fontWeight: 800, color: "#475569", margin: "10px 0 5px", display: "block" };
+const label: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: "#525252", margin: "10px 0 5px", display: "block" };
 
 const BATCH_COLORS: Record<string, string> = {
-  "2021": "#7c3aed", "2022": "#0891b2", "2023": "#1a5fb4", "2024": "#16a34a", "2025": "#ea580c",
+  "2021": "#111111", "2022": "#111111", "2023": "#111111", "2024": "#111111", "2025": "#111111",
 };
 
 export default function LabBooking({ userName }: { userName: string }) {
@@ -73,7 +73,7 @@ export default function LabBooking({ userName }: { userName: string }) {
       await load();
     } catch (err) {
       if (err instanceof LabConflictError) {
-        setError(`⛔ ${err.message}`);
+        setError(`${err.message}`);
         await load();
       } else {
         setError(err instanceof Error ? err.message : "Could not book");
@@ -100,8 +100,8 @@ export default function LabBooking({ userName }: { userName: string }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ ...card, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2 style={{ margin: 0, fontSize: 19, color: "#0f172a" }}>🧪 Lab Room Booking</h2>
-          <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
+          <h2 style={{ margin: 0, fontSize: 19, color: "#111111" }}>Lab Room Booking</h2>
+          <div style={{ fontSize: 13, color: "#737373", marginTop: 4 }}>
             Lab 630 · Lab 303 · Lab 304 — open 08:00 to 18:00. A slot taken by one CR cannot be booked by another.
           </div>
         </div>
@@ -115,7 +115,7 @@ export default function LabBooking({ userName }: { userName: string }) {
 
       {/* Timeline: one row per lab, coloured blocks = bookings */}
       <div style={card}>
-        <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#64748b", fontWeight: 700 }}>
+        <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#737373", fontWeight: 700 }}>
           {hours.map(h => (
             <span key={h} className={h % 2 ? "lab-hour-odd" : undefined} style={{ position: "absolute", left: `${((h * 60 - OPEN_MIN) / span) * 100}%`, transform: "translateX(-50%)" }}>
               {h}:00
@@ -124,14 +124,14 @@ export default function LabBooking({ userName }: { userName: string }) {
         </div>
         {(day?.labs ?? []).map(lab => (
           <div key={lab.id} style={{ display: "flex", alignItems: "center", marginTop: 8 }}>
-            <div style={{ width: 90, fontWeight: 800, fontSize: 13, color: "#0f172a" }}>{lab.name}</div>
-            <div style={{ flex: 1, position: "relative", height: 46, background: "#f1f5f9", borderRadius: 8 }}>
+            <div style={{ width: 90, fontWeight: 700, fontSize: 13, color: "#111111" }}>{lab.name}</div>
+            <div style={{ flex: 1, position: "relative", height: 46, background: "#f2f2f2", borderRadius: 4 }}>
               {day?.bookings.filter(b => b.lab_id === lab.id).map(b => (
                 <div key={b.id} title={`${b.start}–${b.end} · ${b.purpose} · ${b.booked_by_name}`} style={{
-                  position: "absolute", top: 3, bottom: 3, borderRadius: 7, padding: "3px 6px", overflow: "hidden",
+                  position: "absolute", top: 3, bottom: 3, borderRadius: 4, padding: "3px 6px", overflow: "hidden",
                   left: `${((toMin(b.start) - OPEN_MIN) / span) * 100}%`,
                   width: `${((toMin(b.end) - toMin(b.start)) / span) * 100}%`,
-                  background: BATCH_COLORS[b.batch] ?? "#475569", color: "#fff", fontSize: 11, fontWeight: 700, lineHeight: 1.3,
+                  background: BATCH_COLORS[b.batch] ?? "#525252", color: "#ffffff", fontSize: 11, fontWeight: 700, lineHeight: 1.3,
                 }}>
                   CSE {b.batch.slice(2)} · {b.start}–{b.end}
                   <div style={{ fontWeight: 600, opacity: 0.9, whiteSpace: "nowrap" }}>{b.course_code || b.purpose}</div>
@@ -141,7 +141,7 @@ export default function LabBooking({ userName }: { userName: string }) {
           </div>
         ))}
         {day && (
-          <div style={{ marginTop: 12, fontSize: 12, color: "#475569", lineHeight: 1.7 }}>
+          <div style={{ marginTop: 12, fontSize: 12, color: "#525252", lineHeight: 1.7 }}>
             {day.labs.map(l => (
               <div key={l.id}>
                 <b>{l.name} free:</b> {day.free[l.id]?.length ? day.free[l.id].map(s => `${s.start}–${s.end}`).join(", ") : "fully booked"}
@@ -154,8 +154,8 @@ export default function LabBooking({ userName }: { userName: string }) {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
         {perms?.can_book ? (
           <form onSubmit={submit} style={card}>
-            <h3 style={{ margin: 0, fontSize: 16, color: "#0f172a" }}>
-              Book a lab {perms.is_cr && <span style={{ fontSize: 12, color: "#1a5fb4" }}>· CR of CSE {perms.allowed_batches[0]?.slice(2)}</span>}
+            <h3 style={{ margin: 0, fontSize: 16, color: "#111111" }}>
+              Book a lab {perms.is_cr && <span style={{ fontSize: 12, color: "#111111" }}>· CR of CSE {perms.allowed_batches[0]?.slice(2)}</span>}
             </h3>
             <span style={label}>Lab</span>
             <select className="input-field" value={form.lab_id} onChange={e => setForm({ ...form, lab_id: e.target.value })}>
@@ -189,34 +189,34 @@ export default function LabBooking({ userName }: { userName: string }) {
             <span style={label}>Purpose</span>
             <input className="input-field" maxLength={100} placeholder="e.g. DSA Sessional makeup lab" value={form.purpose}
               onChange={e => setForm({ ...form, purpose: e.target.value })} />
-            {error && <div style={{ color: "#b91c1c", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{error}</div>}
-            {flash && <div style={{ color: "#166534", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{flash}</div>}
+            {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{error}</div>}
+            {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{flash}</div>}
             <button className="btn btn-primary" type="submit" disabled={busy} style={{ marginTop: 14, width: "100%" }}>
               {busy ? "Booking…" : `Book for ${date}`}
             </button>
           </form>
         ) : (
-          <div style={{ ...card, fontSize: 14, color: "#475569" }}>
-            👀 You can see the lab schedule. Only your batch&apos;s <b>CR</b> or a <b>teacher</b> can book a lab.
-            {error && <div style={{ color: "#b91c1c", fontWeight: 700, marginTop: 10 }}>{error}</div>}
+          <div style={{ ...card, fontSize: 14, color: "#525252" }}>
+            You can see the lab schedule. Only your batch&apos;s <b>CR</b> or a <b>teacher</b> can book a lab.
+            {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{error}</div>}
           </div>
         )}
 
         <div style={card}>
-          <h3 style={{ margin: "0 0 8px", fontSize: 16, color: "#0f172a" }}>Bookings on {date} ({day?.bookings.length ?? 0})</h3>
-          {day?.bookings.length === 0 && <div style={{ color: "#64748b", fontSize: 14 }}>All three labs are free all day.</div>}
+          <h3 style={{ margin: "0 0 8px", fontSize: 16, color: "#111111" }}>Bookings on {date} ({day?.bookings.length ?? 0})</h3>
+          {day?.bookings.length === 0 && <div style={{ color: "#737373", fontSize: 14 }}>All three labs are free all day.</div>}
           {day?.bookings.map(b => (
-            <div key={b.id} style={{ borderTop: "1px solid #e2e8f0", padding: "9px 0", display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <div key={b.id} style={{ borderTop: "1px solid #e5e5e5", padding: "9px 0", display: "flex", justifyContent: "space-between", gap: 8 }}>
               <div>
                 <b style={{ fontSize: 13 }}>{b.lab_id.replace("lab-", "Lab ")} · {b.start}–{b.end}</b>
-                <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: BATCH_COLORS[b.batch] }}>CSE {b.batch.slice(2)}</span>
-                <div style={{ fontSize: 12, color: "#64748b" }}>
+                <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: BATCH_COLORS[b.batch] }}>CSE {b.batch.slice(2)}</span>
+                <div style={{ fontSize: 12, color: "#737373" }}>
                   {b.course_code && `${b.course_code} · `}{b.purpose} · by {b.booked_by_name}
                   {b.booked_by_role === "teacher" ? " (Teacher)" : " (CR)"}
                 </div>
               </div>
               {perms?.can_book && (b.booked_by_name === userName || !perms.is_cr) && (
-                <button onClick={() => cancel(b.id)} style={{ background: "none", border: "none", color: "#b91c1c", fontWeight: 800, cursor: "pointer" }}>
+                <button onClick={() => cancel(b.id)} style={{ background: "none", border: "none", color: "#111111", fontWeight: 700, cursor: "pointer" }}>
                   Cancel
                 </button>
               )}

@@ -51,7 +51,7 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			dataDir = filepath.Join(os.TempDir(), "sust_cse_data")
 		}
 		storeFile := filepath.Join(dataDir, "auth_store.json")
-		log.Printf("⚠️ Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
+		log.Printf("Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
 		memStore := auth.NewPersistentMemoryStore(storeFile)
 		auth.SeedDemoStudents(context.Background(), memStore)
 		auth.SeedDemoTeachers(context.Background(), memStore)                 // Day 7: password Teacher@123

@@ -48,40 +48,40 @@ export default function StudentApprovals({ onCount }: { onCount?: (n: number) =>
   };
 
   return (
-    <div style={{ background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 16, padding: 20 }}>
+    <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}>
-        <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a" }}>✅ New Account Requests</h3>
+        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111" }}>New Account Requests</h3>
         <button className="btn btn-secondary" onClick={() => { setLoading(true); void load(); }} style={{ fontSize: 13, padding: "6px 12px" }}>
           Refresh
         </button>
       </div>
-      <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>
+      <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
         New accounts waiting for you. Check the name and registration number (or teacher email), then approve.
       </p>
 
-      {msg && <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 600, marginBottom: 12 }}>✓ {msg}</div>}
-      {error && <div style={{ background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#b91c1c", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
+      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
+      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
 
       {loading ? (
-        <p style={{ fontSize: 14, color: "#64748b" }}>Loading…</p>
+        <p style={{ fontSize: 14, color: "#737373" }}>Loading…</p>
       ) : students.length === 0 ? (
-        <p style={{ fontSize: 14, color: "#64748b", padding: "18px 0", textAlign: "center" }}>No pending requests.</p>
+        <p style={{ fontSize: 14, color: "#737373", padding: "18px 0", textAlign: "center" }}>No pending requests.</p>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {students.map(s => (
             <div key={s.id} className="approval-row" style={{
               display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap",
-              border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px",
+              border: "1px solid #e5e5e5", borderRadius: 4, padding: "12px 14px",
             }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{ fontWeight: 700, color: "#111111", fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
                   {s.student?.full_name || s.teacher?.full_name}
                   <span style={{
-                    fontSize: 11, fontWeight: 800, padding: "2px 8px", borderRadius: 999,
-                    background: s.role === "teacher" ? "#f5f3ff" : "#eff6ff", color: s.role === "teacher" ? "#6d28d9" : "#1a5fb4",
+                    fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 4,
+                    background: "#f2f2f2", color: "#111111",
                   }}>{s.role === "teacher" ? "Teacher" : "Student"}</span>
                 </div>
-                <div style={{ fontSize: 13, color: "#475569", wordBreak: "break-all" }}>
+                <div style={{ fontSize: 13, color: "#525252", wordBreak: "break-all" }}>
                   {s.role === "teacher"
                     ? `${s.teacher?.designation || "Teacher"} · ${s.email}`
                     : `${s.student?.reg_no} · Section ${s.student?.section} · ${s.email}`}
@@ -91,7 +91,7 @@ export default function StudentApprovals({ onCount }: { onCount?: (n: number) =>
                 <button className="btn btn-primary" disabled={busy === s.id} onClick={() => void decide(s, true)} style={{ fontSize: 13, padding: "8px 14px" }}>
                   Approve
                 </button>
-                <button className="btn btn-secondary" disabled={busy === s.id} onClick={() => void decide(s, false)} style={{ fontSize: 13, padding: "8px 14px", color: "#b91c1c" }}>
+                <button className="btn btn-secondary" disabled={busy === s.id} onClick={() => void decide(s, false)} style={{ fontSize: 13, padding: "8px 14px", color: "#111111" }}>
                   Reject
                 </button>
               </div>

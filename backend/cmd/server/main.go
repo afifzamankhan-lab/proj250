@@ -16,16 +16,16 @@ import (
 )
 
 func main() {
-	log.Println("🎓 Starting SUST CSE Academic Management System API...")
+	log.Println("Starting SUST CSE Academic Management System API...")
 
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("❌ Failed to load configuration: %v", err)
+		log.Fatalf("Failed to load configuration: %v", err)
 	}
 
 	database, err := db.Connect(cfg)
 	if err != nil {
-		log.Printf("⚠️ Warning: PostgreSQL connection failed (%v). Server will start in local persistent mode.", err)
+		log.Printf("Warning: PostgreSQL connection failed (%v). Server will start in local persistent mode.", err)
 	} else {
 		defer database.Close()
 
@@ -37,7 +37,7 @@ func main() {
 			migrationsDir = "../../migrations"
 		}
 		if err := database.RunMigrations(ctx, migrationsDir); err != nil {
-			log.Printf("⚠️ Migration warning: %v", err)
+			log.Printf("Migration warning: %v", err)
 		}
 	}
 
@@ -52,9 +52,9 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("🚀 Server running on port %s (http://localhost:%s)", cfg.Port, cfg.Port)
+		log.Printf("Server running on port %s (http://localhost:%s)", cfg.Port, cfg.Port)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			log.Fatalf("❌ HTTP server error: %v", err)
+			log.Fatalf("HTTP server error: %v", err)
 		}
 	}()
 
@@ -62,12 +62,12 @@ func main() {
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
 
-	log.Println("🛑 Shutting down server gracefully...")
+	log.Println("Shutting down server gracefully...")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	if err := srv.Shutdown(shutdownCtx); err != nil {
-		log.Fatalf("❌ Server forced to shutdown: %v", err)
+		log.Fatalf("Server forced to shutdown: %v", err)
 	}
-	log.Println("✅ Server gracefully stopped. Goodbye!")
+	log.Println("Server gracefully stopped. Goodbye!")
 }

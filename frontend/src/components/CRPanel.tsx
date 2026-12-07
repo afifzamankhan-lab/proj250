@@ -46,18 +46,18 @@ export default function CRPanel({ userName }: { userName: string }) {
 
   const tabBtn = (id: View, text: string) => (
     <button onClick={() => setView(id)} style={{
-      padding: "8px 16px", borderRadius: 10, fontWeight: 800, fontSize: 13, cursor: "pointer",
-      background: view === id ? "#1a5fb4" : "#ffffff", color: view === id ? "#ffffff" : "#334155",
-      border: `1.5px solid ${view === id ? "#1a5fb4" : "#cbd5e1"}`,
+      padding: "8px 16px", borderRadius: 4, fontWeight: 700, fontSize: 13, cursor: "pointer",
+      background: view === id ? "#111111" : "#ffffff", color: view === id ? "#ffffff" : "#525252",
+      border: `1px solid ${view === id ? "#111111" : "#d4d4d4"}`,
     }}>{text}</button>
   );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {tabBtn("labs", "🧪 Lab Booking")}
-        {tabBtn("chat", "💬 Class Discussion")}
-        {canApprove && tabBtn("approvals", `✅ Approvals${pendingCount ? ` (${pendingCount})` : ""}`)}
+        {tabBtn("labs", "Lab Booking")}
+        {tabBtn("chat", "Class Discussion")}
+        {canApprove && tabBtn("approvals", `Approvals${pendingCount ? ` (${pendingCount})` : ""}`)}
       </div>
       {view === "labs" && <LabBooking userName={userName} />}
       {view === "chat" && <Discussion userName={userName} />}

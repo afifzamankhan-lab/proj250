@@ -60,7 +60,7 @@ func Connect(cfg *config.Config) (*DB, error) {
 		return nil, fmt.Errorf("unable to ping database: %w", err)
 	}
 
-	log.Println("✅ Successfully connected to PostgreSQL database:", cfg.DBName)
+	log.Println("Successfully connected to PostgreSQL database:", cfg.DBName)
 	return &DB{Pool: pool}, nil
 }
 
@@ -76,7 +76,7 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 		if _, err := db.Pool.Exec(ctx, migrations.InitSchemaSQL); err != nil {
 			return err
 		}
-		log.Println("🚀 Applied embedded initial schema to PostgreSQL")
+		log.Println("Applied embedded initial schema to PostgreSQL")
 	}
 	// Day 6 tables/columns: idempotent, so this also upgrades databases created before Day 6.
 	if _, err := db.Pool.Exec(ctx, migrations.Day6SQL); err != nil {
@@ -173,7 +173,7 @@ func (db *DB) RunMigrations(ctx context.Context, migrationsDir string) error {
 			return fmt.Errorf("failed to commit migration %s: %w", filename, err)
 		}
 
-		log.Printf("🚀 Applied migration: %s", filename)
+		log.Printf("Applied migration: %s", filename)
 	}
 
 	return nil

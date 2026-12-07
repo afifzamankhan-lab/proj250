@@ -12,9 +12,9 @@ import {
 
 const BATCHES = ["2021", "2022", "2023", "2024", "2025"];
 
-const card: React.CSSProperties = { background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 16, padding: 20 };
-const okBox: React.CSSProperties = { background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 600, marginBottom: 12 };
-const errBox: React.CSSProperties = { background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#b91c1c", fontWeight: 600, marginBottom: 12 };
+const card: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
+const okBox: React.CSSProperties = { background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 };
+const errBox: React.CSSProperties = { background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 };
 
 // Approved students of one batch (for the CR and candidate pickers), cached per batch.
 function useBatchStudents() {
@@ -76,11 +76,11 @@ export function CRManagerTab() {
 
   return (
     <div style={card}>
-      <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 4 }}>👑 Batch CRs</h3>
-      <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>
+      <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 4 }}>Batch CRs</h3>
+      <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
         One CR per batch. The CR approves new students of their own batch and books labs. Change it every year here, or run a CR Election.
       </p>
-      {msg && <div style={okBox}>✓ {msg}</div>}
+      {msg && <div style={okBox}>{msg}</div>}
       {error && <div style={errBox}>{error}</div>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -91,14 +91,14 @@ export function CRManagerTab() {
           return (
             <div key={batch} style={{
               display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
-              border: "1.5px solid #e2e8f0", borderRadius: 12, padding: "12px 14px",
+              border: "1px solid #e5e5e5", borderRadius: 4, padding: "12px 14px",
             }}>
-              <div style={{ width: 70, fontWeight: 800, color: "#1a5fb4" }}>{batchName(batch)}</div>
+              <div style={{ width: 70, fontWeight: 700, color: "#111111" }}>{batchName(batch)}</div>
               <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: "#0f172a", fontSize: 14 }}>
-                  {current?.reg_no ? current.name || current.reg_no : <span style={{ color: "#94a3b8" }}>No CR yet</span>}
+                <div style={{ fontWeight: 700, color: "#111111", fontSize: 14 }}>
+                  {current?.reg_no ? current.name || current.reg_no : <span style={{ color: "#a3a3a3" }}>No CR yet</span>}
                 </div>
-                {current?.reg_no && <div style={{ fontSize: 12, color: "#64748b" }}>{current.reg_no}</div>}
+                {current?.reg_no && <div style={{ fontSize: 12, color: "#737373" }}>{current.reg_no}</div>}
               </div>
               <select
                 className="input-field"
@@ -184,12 +184,12 @@ export function ElectionsTab() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {msg && <div style={{ ...okBox, marginBottom: 0 }}>✓ {msg}</div>}
+      {msg && <div style={{ ...okBox, marginBottom: 0 }}>{msg}</div>}
       {error && <div style={{ ...errBox, marginBottom: 0 }}>{error}</div>}
 
       <div style={card}>
-        <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 4 }}>🗳️ Open a CR Election</h3>
-        <p style={{ fontSize: 13, color: "#64748b", marginBottom: 14 }}>
+        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 4 }}>Open a CR Election</h3>
+        <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
           Pick a batch and at least 2 candidates. Only students of that batch can vote, one vote each. Close it when voting is over, then appoint the winner as CR.
         </p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
@@ -201,12 +201,12 @@ export function ElectionsTab() {
             placeholder={`Title (default: CR Election - ${batchName(batch)})`} value={title} onChange={e => setTitle(e.target.value)} />
         </div>
         <div style={{
-          border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 10, maxHeight: 220, overflowY: "auto",
+          border: "1px solid #e5e5e5", borderRadius: 4, padding: 10, maxHeight: 220, overflowY: "auto",
           display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 6,
         }}>
-          {students.length === 0 && <span style={{ fontSize: 13, color: "#64748b" }}>Loading students…</span>}
+          {students.length === 0 && <span style={{ fontSize: 13, color: "#737373" }}>Loading students…</span>}
           {students.map(s => (
-            <label key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#334155", cursor: "pointer", padding: "4px 6px", borderRadius: 8, background: picked.includes(s.student!.reg_no) ? "#eff6ff" : "transparent" }}>
+            <label key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#525252", cursor: "pointer", padding: "4px 6px", borderRadius: 4, background: picked.includes(s.student!.reg_no) ? "#f2f2f2" : "transparent" }}>
               <input type="checkbox" checked={picked.includes(s.student!.reg_no)} onChange={() => toggle(s.student!.reg_no)} />
               <span><b>{s.student!.reg_no}</b> · {s.student!.full_name}</span>
             </label>
@@ -216,41 +216,41 @@ export function ElectionsTab() {
           <button className="btn btn-primary" disabled={picked.length < 2 || hasOpen || busy === "open"} onClick={() => void open()}>
             {busy === "open" ? "Opening…" : `Open voting (${picked.length} candidates)`}
           </button>
-          {hasOpen && <span style={{ fontSize: 13, color: "#b45309", fontWeight: 600 }}>{batchName(batch)} already has an open election.</span>}
+          {hasOpen && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>{batchName(batch)} already has an open election.</span>}
         </div>
       </div>
 
       <div style={card}>
-        <h3 style={{ fontWeight: 800, fontSize: 17, color: "#0f172a", marginBottom: 12 }}>Elections</h3>
-        {elections.length === 0 && <p style={{ fontSize: 14, color: "#64748b" }}>No elections yet.</p>}
+        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 12 }}>Elections</h3>
+        {elections.length === 0 && <p style={{ fontSize: 14, color: "#737373" }}>No elections yet.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {elections.map(e => {
             const winner = e.candidates.find(c => c.reg_no === e.winner_reg);
             const appointed = e.winner_reg !== "" && crs.find(c => c.batch === e.batch)?.reg_no === e.winner_reg;
             return (
-              <div key={e.id} style={{ border: "1.5px solid #e2e8f0", borderRadius: 12, padding: 14 }}>
+              <div key={e.id} style={{ border: "1px solid #e5e5e5", borderRadius: 4, padding: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
                   <div>
-                    <div style={{ fontWeight: 800, color: "#0f172a" }}>{e.title}</div>
-                    <div style={{ fontSize: 12, color: "#64748b" }}>
+                    <div style={{ fontWeight: 700, color: "#111111" }}>{e.title}</div>
+                    <div style={{ fontSize: 12, color: "#737373" }}>
                       {batchName(e.batch)} · {e.total_votes} vote{e.total_votes === 1 ? "" : "s"} · opened {new Date(e.created_at).toLocaleDateString()}
                     </div>
                   </div>
                   <span style={{
-                    alignSelf: "flex-start", fontSize: 12, fontWeight: 800, padding: "3px 10px", borderRadius: 999,
-                    background: e.status === "open" ? "#dcfce7" : "#f1f5f9", color: e.status === "open" ? "#166534" : "#475569",
+                    alignSelf: "flex-start", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 4,
+                    background: "#f2f2f2", color: e.status === "open" ? "#111111" : "#525252",
                   }}>{e.status === "open" ? "Voting open" : "Closed"}</span>
                 </div>
                 {e.candidates.map(c => {
                   const pct = e.total_votes ? Math.round((c.votes * 100) / e.total_votes) : 0;
                   return (
                     <div key={c.reg_no} style={{ marginBottom: 6 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#334155" }}>
-                        <span>{c.reg_no === e.winner_reg ? "🏆 " : ""}<b>{c.name}</b> · {c.reg_no}</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#525252" }}>
+                        <span>{""}<b>{c.name}</b> · {c.reg_no}</span>
                         <span style={{ fontWeight: 700 }}>{c.votes} ({pct}%)</span>
                       </div>
-                      <div style={{ height: 6, background: "#f1f5f9", borderRadius: 4, overflow: "hidden" }}>
-                        <div style={{ width: `${pct}%`, height: "100%", background: c.reg_no === e.winner_reg ? "#16a34a" : "#1a5fb4" }} />
+                      <div style={{ height: 6, background: "#f2f2f2", borderRadius: 4, overflow: "hidden" }}>
+                        <div style={{ width: `${pct}%`, height: "100%", background: "#111111" }} />
                       </div>
                     </div>
                   );
@@ -273,8 +273,8 @@ export function ElectionsTab() {
                       Appoint {winner.name} as CR
                     </button>
                   )}
-                  {appointed && <span style={{ fontSize: 13, color: "#166534", fontWeight: 700 }}>✓ {winner?.name} is the CR of {batchName(e.batch)}</span>}
-                  {e.status === "closed" && !winner && <span style={{ fontSize: 13, color: "#b45309", fontWeight: 600 }}>No single winner (tie or no votes). Open a new election.</span>}
+                  {appointed && <span style={{ fontSize: 13, color: "#111111", fontWeight: 700 }}>{winner?.name} is the CR of {batchName(e.batch)}</span>}
+                  {e.status === "closed" && !winner && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>No single winner (tie or no votes). Open a new election.</span>}
                 </div>
               </div>
             );

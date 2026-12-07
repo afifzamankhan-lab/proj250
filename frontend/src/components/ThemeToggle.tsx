@@ -46,12 +46,11 @@ export default function ThemeToggle() {
       aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
       title={theme === "dark" ? "Light mode" : "Dark mode"}
       style={{
-        position: "fixed", right: 18, bottom: 18, zIndex: 100, width: 46, height: 46, borderRadius: "50%",
-        border: "1.5px solid #cbd5e1", background: "#ffffff", fontSize: 20, cursor: "pointer",
-        boxShadow: "0 4px 14px rgba(15,23,42,0.18)",
+        position: "fixed", right: 16, bottom: 16, zIndex: 100, padding: "6px 12px", borderRadius: 4,
+        border: "1px solid #d4d4d4", background: "#ffffff", color: "#111111", fontSize: 12, fontWeight: 600, cursor: "pointer",
       }}
     >
-      {theme === "dark" ? "☀️" : "🌙"}
+      {theme === "dark" ? "Light" : "Dark"}
     </button>
   );
 }

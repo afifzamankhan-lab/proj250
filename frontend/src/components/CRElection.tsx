@@ -48,16 +48,16 @@ export default function CRElection() {
     }
   };
 
-  const box: React.CSSProperties = { background: "#ffffff", border: "1.5px solid #cbd5e1", borderRadius: 16, padding: 22, maxWidth: 640 };
+  const box: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 22, maxWidth: 640 };
 
-  if (loading) return <div style={box}><p style={{ color: "#64748b" }}>Loading…</p></div>;
+  if (loading) return <div style={box}><p style={{ color: "#737373" }}>Loading…</p></div>;
 
   if (!election) {
     return (
       <div style={box}>
-        <h3 style={{ fontWeight: 800, fontSize: 18, color: "#0f172a", marginBottom: 6 }}>🗳️ CR Election</h3>
-        <p style={{ fontSize: 14, color: "#64748b" }}>There is no CR election for your batch right now. When the department opens one, you can vote here.</p>
-        {error && <p style={{ fontSize: 13, color: "#b91c1c", marginTop: 8 }}>{error}</p>}
+        <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111", marginBottom: 6 }}>CR Election</h3>
+        <p style={{ fontSize: 14, color: "#737373" }}>There is no CR election for your batch right now. When the department opens one, you can vote here.</p>
+        {error && <p style={{ fontSize: 13, color: "#111111", marginTop: 8 }}>{error}</p>}
       </div>
     );
   }
@@ -68,13 +68,13 @@ export default function CRElection() {
   return (
     <div style={box}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-        <h3 style={{ fontWeight: 800, fontSize: 18, color: "#0f172a" }}>🗳️ {election.title}</h3>
+        <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111" }}>{election.title}</h3>
         <span style={{
-          alignSelf: "flex-start", fontSize: 12, fontWeight: 800, padding: "3px 10px", borderRadius: 999,
-          background: open ? "#dcfce7" : "#f1f5f9", color: open ? "#166534" : "#475569",
+          alignSelf: "flex-start", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 4,
+          background: "#f2f2f2", color: open ? "#111111" : "#525252",
         }}>{open ? "Voting open" : "Closed"}</span>
       </div>
-      <p style={{ fontSize: 13, color: "#64748b", marginBottom: 16 }}>
+      <p style={{ fontSize: 13, color: "#737373", marginBottom: 16 }}>
         {open
           ? myVote
             ? "Thank you, your vote is counted. Results are shown after voting closes."
@@ -84,8 +84,8 @@ export default function CRElection() {
             : "Voting is over. There was no single winner."}
       </p>
 
-      {msg && <div style={{ background: "#f0fdf4", border: "1.5px solid #86efac", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#166534", fontWeight: 600, marginBottom: 12 }}>✓ {msg}</div>}
-      {error && <div style={{ background: "#fef2f2", border: "1.5px solid #fecaca", borderRadius: 10, padding: "8px 12px", fontSize: 13, color: "#b91c1c", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
+      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
+      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {election.candidates.map(c => {
@@ -94,25 +94,25 @@ export default function CRElection() {
           const pct = election.total_votes ? Math.round((c.votes * 100) / election.total_votes) : 0;
           return (
             <label key={c.reg_no} style={{
-              display: "block", border: `1.5px solid ${picked === c.reg_no || mine ? "#1a5fb4" : "#e2e8f0"}`,
-              background: picked === c.reg_no || mine ? "#eff6ff" : "#ffffff",
-              borderRadius: 12, padding: "12px 14px", cursor: selectable ? "pointer" : "default",
+              display: "block", border: `1px solid ${picked === c.reg_no || mine ? "#111111" : "#e5e5e5"}`,
+              background: picked === c.reg_no || mine ? "#f2f2f2" : "#ffffff",
+              borderRadius: 4, padding: "12px 14px", cursor: selectable ? "pointer" : "default",
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 {selectable && (
                   <input type="radio" name="cr-vote" checked={picked === c.reg_no} onChange={() => setPicked(c.reg_no)} />
                 )}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 800, color: "#0f172a" }}>
-                    {!open && c.reg_no === election.winner_reg ? "🏆 " : ""}{c.name}
+                  <div style={{ fontWeight: 700, color: "#111111" }}>
+                    {!open && ""}{c.name}
                   </div>
-                  <div style={{ fontSize: 12, color: "#64748b" }}>{c.reg_no}{mine ? " · your vote" : ""}</div>
+                  <div style={{ fontSize: 12, color: "#737373" }}>{c.reg_no}{mine ? " · your vote" : ""}</div>
                 </div>
-                {!open && <b style={{ fontSize: 14, color: "#334155" }}>{c.votes} ({pct}%)</b>}
+                {!open && <b style={{ fontSize: 14, color: "#525252" }}>{c.votes} ({pct}%)</b>}
               </div>
               {!open && (
-                <div style={{ height: 6, background: "#f1f5f9", borderRadius: 4, overflow: "hidden", marginTop: 8 }}>
-                  <div style={{ width: `${pct}%`, height: "100%", background: c.reg_no === election.winner_reg ? "#16a34a" : "#1a5fb4" }} />
+                <div style={{ height: 6, background: "#f2f2f2", borderRadius: 4, overflow: "hidden", marginTop: 8 }}>
+                  <div style={{ width: `${pct}%`, height: "100%", background: "#111111" }} />
                 </div>
               )}
             </label>
