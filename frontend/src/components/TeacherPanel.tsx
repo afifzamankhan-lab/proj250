@@ -5,6 +5,7 @@
 // protita rule (shudhu nijer course, shudhu gotho 14 din, shudhu asol student)
 // Go te abar check hoy: backend/internal/classroom/service.go dekh.
 
+import Logo from "@/components/Logo";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import NoticeBoard from "@/components/NoticeBoard";
 import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day 8
@@ -141,14 +142,11 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         position: "sticky", top: 0, zIndex: 50, background: "#ffffff", borderBottom: "1px solid #d4d4d4",
         padding: "0 28px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between",
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: 16, color: "#111111" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
-            <div style={{ fontSize: 12, color: "#525252", fontWeight: 500 }}>
-              {isAdmin ? "Department Admin" : name} · {isAdmin ? "Administrator" : designation || "Teacher"}
-            </div>
-          </div>
-        </div>
+        <Logo
+          size={36}
+          title={`SUST CSE · ${isAdmin ? "Developer Panel" : "Teacher Panel"}`}
+          subtitle={`${isAdmin ? "Department Admin" : name} · ${isAdmin ? "Administrator" : designation || "Teacher"}`}
+        />
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span className="hide-mobile" style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>{email}</span>
           <button onClick={onLogout} style={btn("#f2f2f2", "#111111")}>Logout</button>
