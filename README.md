@@ -1,4 +1,4 @@
-# SUST CSE 23/24 Academic & Student Management System
+# SUST CSE  Academic & Student Management System
 
 A production-grade, high-performance Departmental Academic and Student Management System tailored for **SUST CSE (Shahjalal University of Science and Technology, Batch 2023/2024)**.
 
