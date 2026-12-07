@@ -17,6 +17,7 @@ import {
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
+import Logo from "@/components/Logo";
 import CRElection from "@/components/CRElection"; // Afif: student ra CR er jonno vote dey
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
@@ -192,20 +193,29 @@ function LandingPage({
         display: "flex",
         flexDirection: "column",
         justifyContent: "flex-end",
-        backgroundImage: 'linear-gradient(180deg, rgba(17, 17, 17, 0.0) 0%, rgba(17, 17, 17, 0.0) 30%, rgba(17, 17, 17, 0.35) 60%, rgba(17, 17, 17, 0.85) 85%, #111111 100%), url("/batch_photo.jpg")',
-        backgroundSize: "cover",
-        backgroundPosition: "center top",
-        backgroundRepeat: "no-repeat",
-        filter: "grayscale(100%)",
         color: "#ffffff",
         overflow: "hidden",
         position: "relative",
       }}
     >
+      {/* batch er chobi shudhu ei layer e, tai grayscale logo te lage na */}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          backgroundImage: 'linear-gradient(180deg, rgba(17, 17, 17, 0.0) 0%, rgba(17, 17, 17, 0.0) 30%, rgba(17, 17, 17, 0.35) 60%, rgba(17, 17, 17, 0.85) 85%, #111111 100%), url("/batch_photo.jpg")',
+          backgroundSize: "cover",
+          backgroundPosition: "center top",
+          backgroundRepeat: "no-repeat",
+          filter: "grayscale(100%)",
+        }}
+      />
       {/* nicher floating portal card ar student er nam - upore bar nai */}
       <main
         style={{
           zIndex: 30,
+          position: "relative",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -225,6 +235,9 @@ function LandingPage({
             boxShadow: "none",
           }}
         >
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+            <Logo layout="icon" size={64} />
+          </div>
           <div
             style={{
               display: "inline-flex",
@@ -240,7 +253,7 @@ function LandingPage({
               marginBottom: 10,
             }}
           >
-            <span>Student Academic Portal</span>
+            <span>CSE 23 · Management System</span>
           </div>
 
           <h1
@@ -252,7 +265,7 @@ function LandingPage({
               lineHeight: 1.25,
             }}
           >
-            Welcome to SUST CSE Student Portal
+            Welcome to SUST CSE Management System
           </h1>
 
           <p
@@ -538,7 +551,9 @@ function AuthPage({
           boxShadow: "none",
         }}>
           <div style={{ textAlign: "center", marginBottom: 20 }}>
-            <h2 style={{ fontWeight: 600, fontSize: 22, color: "#111111", marginBottom: 2 }}>SUST CSE Portal</h2>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 12 }}>
+              <Logo layout="stacked" size={72} />
+            </div>
             <p style={{ color: "#737373", fontSize: 13 }}>
               {forgotOpen ? "Forgot your password?" : mode === "login" ? "Sign in to your account" : who === "teacher" ? "Create your teacher account" : "Create your student account"}
             </p>
@@ -932,10 +947,7 @@ function Dashboard({
         background: "#ffffff", borderBottom: "1px solid #d4d4d4", padding: "0 24px",
         display: "flex", alignItems: "center", justifyContent: "space-between", height: 56, gap: 12,
       }}>
-        <div>
-          <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>SUST CSE Portal</div>
-          <div style={{ fontSize: 12, color: "#737373" }}>{user.batchLabel} · {TERM}</div>
-        </div>
+        <Logo size={34} title="SUST CSE Management System" subtitle={`${user.batchLabel} · ${TERM}`} />
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span className="hide-mobile" style={{ fontSize: 13, color: "#525252", marginRight: 4 }}>{user.name} ({user.registration})</span>
           <button id="dash-logout-btn" onClick={onLogout} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
