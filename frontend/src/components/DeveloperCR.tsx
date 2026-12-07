@@ -1,6 +1,6 @@
 "use client";
 // SUST CSE Portal - Developer: CR management + CR election (Usama, 2023331088)
-// One CR per batch (CSE 21..25). The developer changes the CR every year, either
+// The portal is for CSE 23, so there is one batch and one CR. The developer changes the CR every year, either
 // directly or by opening a vote for a batch and appointing the winner.
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -10,7 +10,7 @@ import {
   openElection, setBatchCR,
 } from "@/lib/cr";
 
-const BATCHES = ["2021", "2022", "2023", "2024", "2025"];
+const BATCHES = ["2023"]; // CSE 23 only
 
 const card: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
 const okBox: React.CSSProperties = { background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 };
@@ -128,7 +128,7 @@ export function CRManagerTab() {
 export function ElectionsTab() {
   const [elections, setElections] = useState<Election[]>([]);
   const [crs, setCrs] = useState<BatchCR[]>([]);
-  const [batch, setBatch] = useState("2025");
+  const [batch, setBatch] = useState("2023");
   const [title, setTitle] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
