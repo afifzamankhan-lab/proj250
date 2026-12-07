@@ -16,8 +16,8 @@ type StudentProfile struct {
 }
 
 type BatchAnalytics struct {
-	Batch        string `json:"batch"`
-	Department   string `json:"department"`
+	Batch         string `json:"batch"`
+	Department    string `json:"department"`
 	TotalStudents int    `json:"totalStudents"`
 	SectionACount int    `json:"sectionACount"`
 	SectionBCount int    `json:"sectionBCount"`

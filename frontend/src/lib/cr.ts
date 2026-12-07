@@ -60,6 +60,9 @@ export const closeElection = async (id: string) =>
   (await call<Election>(`/cr/elections/${encodeURIComponent(id)}/close`, "POST")).data;
 export const appointWinner = async (id: string) =>
   (await call<Election>(`/cr/elections/${encodeURIComponent(id)}/appoint`, "POST")).message;
+// bondho election muche dey (test vote ityadi), CR jemon ache temon thake
+export const deleteElection = async (id: string) =>
+  (await call<null>(`/cr/elections/${encodeURIComponent(id)}`, "DELETE")).message;
 
 // -- student --
 export const fetchMyElection = async () =>

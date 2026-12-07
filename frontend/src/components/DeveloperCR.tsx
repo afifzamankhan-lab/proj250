@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AuthUser, fetchStudentsDirectory } from "@/lib/api";
 import {
-  BatchCR, Election, appointWinner, batchName, closeElection, fetchBatchCRs, fetchElections,
+  BatchCR, Election, appointWinner, batchName, closeElection, deleteElection, fetchBatchCRs, fetchElections,
   openElection, setBatchCR,
 } from "@/lib/cr";
 
@@ -275,6 +275,12 @@ export function ElectionsTab() {
                   )}
                   {appointed && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>{winner?.name} is the CR of {batchName(e.batch)}</span>}
                   {e.status === "closed" && !winner && <span style={{ fontSize: 13, color: "#111111", fontWeight: 500 }}>No single winner (tie or no votes). Open a new election.</span>}
+                  {e.status === "closed" && (
+                    <button className="btn btn-secondary" disabled={busy === e.id} style={{ fontSize: 13, padding: "7px 14px", marginLeft: "auto" }}
+                      onClick={() => {
+                        if (window.confirm(`Delete "${e.title}" and its votes? The current CR stays.`)) void run(e.id, () => deleteElection(e.id));
+                      }}>Delete</button>
+                  )}
                 </div>
               </div>
             );
