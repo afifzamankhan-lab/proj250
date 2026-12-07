@@ -221,7 +221,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "overview" && isAdmin && <AdminOverviewTab />}
           {tab === "users" && isAdmin && <AdminUsersTab />}
           {tab === "approvals" && isAdmin && <StudentApprovals />}
-          {tab === "students" && isAdmin && <BatchStudents developer />}
+          {tab === "students" && isAdmin && <BatchStudents />}
           {tab === "results" && isAdmin && <PublishResults />}
           {tab === "crs" && isAdmin && <CRManagerTab />}
           {tab === "elections" && isAdmin && <ElectionsTab />}

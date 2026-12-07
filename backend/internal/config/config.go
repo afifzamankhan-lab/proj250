@@ -24,6 +24,9 @@ type Config struct {
 
 	// Day 8 (Afif): password of the seeded admin@sust.edu account.
 	AdminPassword string
+	// TeacherPassword is the first password of the course teacher accounts.
+	// Empty on the live site means: set TEACHER_PASSWORD (a secret), never a public default.
+	TeacherPassword string
 
 	// Day 6 (Usama): SMTP settings used to email password-reset OTPs.
 	// If SMTPHost is empty, OTPs are only printed to the server log (development only).
@@ -78,14 +81,15 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		Port:           getEnv("PORT", "8080"),
-		Env:            getEnv("ENV", "development"),
-		FrontendURL:    frontendURL,
-		AllowedOrigins: origins,
-		DataDir:        getEnv("DATA_DIR", "data"),
-		GoogleClientID: getEnv("GOOGLE_CLIENT_ID", ""),
-		CRRegNos:       splitList(getEnv("CR_REG_NOS", "2021331020,2022331020,2023331020,2024331020,2025331020")),
-		AdminPassword:  getEnv("ADMIN_PASSWORD", "Admin@123"),
+		Port:            getEnv("PORT", "8080"),
+		Env:             getEnv("ENV", "development"),
+		FrontendURL:     frontendURL,
+		AllowedOrigins:  origins,
+		DataDir:         getEnv("DATA_DIR", "data"),
+		GoogleClientID:  getEnv("GOOGLE_CLIENT_ID", ""),
+		CRRegNos:        splitList(getEnv("CR_REG_NOS", "2023331020")),
+		AdminPassword:   getEnv("ADMIN_PASSWORD", "Admin@123"),
+		TeacherPassword: getEnv("TEACHER_PASSWORD", ""),
 
 		SMTPHost:            getEnv("SMTP_HOST", ""),
 		SMTPPort:            getEnv("SMTP_PORT", "587"),

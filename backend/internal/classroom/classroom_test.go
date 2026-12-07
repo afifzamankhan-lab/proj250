@@ -9,8 +9,8 @@ import (
 )
 
 var (
-	dsaTeacher = Caller{UserID: "t1", Role: "teacher", Email: "rahman.dsa@sust.edu", Name: "Dr. Rahman"}
-	webTeacher = Caller{UserID: "t2", Role: "teacher", Email: "kabir.web@sust.edu", Name: "Kabir"}
+	dsaTeacher = Caller{UserID: "t1", Role: "teacher", Email: "hac.cse23@sust.edu", Name: "Dr. Rahman"}
+	webTeacher = Caller{UserID: "t2", Role: "teacher", Email: "fif.cse23@sust.edu", Name: "Kabir"}
 	afif       = Caller{UserID: "s1", Role: "student", RegNo: "2023331020"}
 	usama      = Caller{UserID: "s2", Role: "student", RegNo: "2023331088"}
 )

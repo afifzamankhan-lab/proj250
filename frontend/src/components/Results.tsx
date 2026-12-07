@@ -33,7 +33,6 @@ function ResultTable({ list, onDelete }: { list: PublishedResult[]; onDelete?: (
         <thead>
           <tr>
             <th style={head}>Result</th>
-            {onDelete && <th style={head}>Batch</th>}
             <th style={head}>Published</th>
             <th style={head}></th>
           </tr>
@@ -44,7 +43,6 @@ function ResultTable({ list, onDelete }: { list: PublishedResult[]; onDelete?: (
             return (
               <tr key={r.id}>
                 <td style={cell}>{r.title}</td>
-                {onDelete && <td style={{ ...cell, color: "#525252" }}>CSE {r.batch.slice(2)}</td>}
                 <td style={{ ...cell, color: "#525252", whiteSpace: "nowrap" }}>{day(r.published_at)}</td>
                 <td style={{ ...cell, textAlign: "right", whiteSpace: "nowrap" }}>
                   {link && (
@@ -178,11 +176,8 @@ export function StudentResults({ semesterHint, onCgpa }: { semesterHint: string;
   );
 }
 
-const BATCHES = ["2021", "2022", "2023", "2024", "2025"];
-
 export function PublishResults() {
   const [list, setList] = useState<PublishedResult[]>([]);
-  const [batch, setBatch] = useState("2023");
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
@@ -212,7 +207,7 @@ export function PublishResults() {
     }
     setBusy(true);
     try {
-      setMsg(await publishResult(batch, title, url.trim()));
+      setMsg(await publishResult("2023", title, url.trim()));
       setTitle("");
       setUrl("");
       await load();
@@ -240,20 +235,12 @@ export function PublishResults() {
       <form onSubmit={publish} style={box}>
         <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 4 }}>Publish a result</h3>
         <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
-          Paste the link of the official result PDF (Google Drive, the SUST site, ...). The batch gets a notice with the link.
+          Paste the link of the official CSE 23 result PDF (Google Drive, the SUST site, ...). Every CSE 23 student gets a notice with the link.
         </p>
-        <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 10 }}>
-          <div>
-            <label className="input-label">Batch</label>
-            <select className="input-field" value={batch} onChange={e => setBatch(e.target.value)}>
-              {BATCHES.map(b => <option key={b} value={b}>CSE {b.slice(2)}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="input-label">Title</label>
-            <input className="input-field" value={title} onChange={e => setTitle(e.target.value)}
-              placeholder="2/2 term final result" maxLength={150} />
-          </div>
+        <div>
+          <label className="input-label">Title</label>
+          <input className="input-field" value={title} onChange={e => setTitle(e.target.value)}
+            placeholder="2/2 term final result" maxLength={150} />
         </div>
         <div style={{ marginTop: 10 }}>
           <label className="input-label">PDF link</label>

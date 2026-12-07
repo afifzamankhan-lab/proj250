@@ -19,7 +19,7 @@ func newTestStore(t *testing.T) *auth.MemoryStore {
 	t.Helper()
 	store := auth.NewPersistentMemoryStore(filepath.Join(t.TempDir(), "auth.json"))
 	auth.SeedDemoStudents(context.Background(), store)
-	auth.SeedDemoTeachers(context.Background(), store)
+	auth.SeedTeachers(context.Background(), store, "Teacher@123")
 	auth.SeedDemoAdmin(context.Background(), store, "Admin@123")
 	return store
 }
@@ -43,8 +43,8 @@ func TestOverviewCountsRolesAndBatches(t *testing.T) {
 	h.Overview(rec, httptest.NewRequest(http.MethodGet, "/admin/overview", nil))
 	var ov Overview
 	decode(t, rec, &ov)
-	if ov.ByRole["admin"] != 1 || ov.ByRole["teacher"] != 3 {
-		t.Fatalf("roles = %v, want 1 admin and 3 teachers", ov.ByRole)
+	if ov.ByRole["admin"] != 1 || ov.ByRole["teacher"] != 5 {
+		t.Fatalf("roles = %v, want 1 admin and 5 teachers", ov.ByRole)
 	}
 	if ov.ByBatch["2023"] == 0 {
 		t.Fatalf("batch 2023 should have students: %v", ov.ByBatch)

@@ -4,19 +4,17 @@
 // That makes an account with no password: the student sets it with
 // "Forgot password" (the code goes to their @student.sust.edu mail).
 // Every student added here shows up in the teachers' attendance sheets.
-// The developer sees the same page with a batch picker.
+// The developer sees the same page (Developer Panel -> Students).
 
 import React, { useCallback, useEffect, useState } from "react";
 import { BatchStudent, addBatchStudent, fetchBatchStudents, renameBatchStudent } from "@/lib/students";
 
-const BATCHES = ["2021", "2022", "2023", "2024", "2025"];
-const REG = /^(2021|2022|2023|2024|2025)331\d{3}$/;
+const REG = /^2023331\d{3}$/; // CSE 23 only
 
 const box: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
 const cell: React.CSSProperties = { padding: "8px 10px", borderTop: "1px solid #e5e5e5", fontSize: 14, color: "#111111" };
 
-export default function BatchStudents({ developer = false }: { developer?: boolean }) {
-  const [batch, setBatch] = useState(developer ? "2023" : "");
+export default function BatchStudents() {
   const [shownBatch, setShownBatch] = useState("");
   const [list, setList] = useState<BatchStudent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +29,7 @@ export default function BatchStudents({ developer = false }: { developer?: boole
 
   const load = useCallback(async () => {
     try {
-      const res = await fetchBatchStudents(batch);
+      const res = await fetchBatchStudents("2023");
       setList(res.students ?? []);
       setShownBatch(res.batch);
     } catch (err) {
@@ -39,7 +37,7 @@ export default function BatchStudents({ developer = false }: { developer?: boole
     } finally {
       setLoading(false);
     }
-  }, [batch]);
+  }, []);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => void load());
@@ -52,11 +50,7 @@ export default function BatchStudents({ developer = false }: { developer?: boole
     setError("");
     const reg = regNo.trim();
     if (!REG.test(reg)) {
-      setError("Registration number looks like 2023331020.");
-      return;
-    }
-    if (shownBatch && reg.slice(0, 4) !== shownBatch) {
-      setError(`This list is for batch ${shownBatch}.`);
+      setError("Registration number of CSE 23 looks like 2023331020.");
       return;
     }
     setBusy(true);
@@ -100,12 +94,6 @@ export default function BatchStudents({ developer = false }: { developer?: boole
           <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111" }}>
             Students{shownBatch ? ` of CSE ${shownBatch.slice(2)}` : ""}
           </h3>
-          {developer && (
-            <select value={batch} onChange={e => { setLoading(true); setBatch(e.target.value); }}
-              className="input-field" style={{ width: 140, padding: "6px 10px" }}>
-              {BATCHES.map(b => <option key={b} value={b}>CSE {b.slice(2)}</option>)}
-            </select>
-          )}
         </div>
         <p style={{ fontSize: 13, color: "#737373", margin: "6px 0 14px" }}>
           Add each student with their registration number and name. They set their own password with

@@ -60,7 +60,7 @@ func BenchmarkStudentOverview(b *testing.B) {
 // Teacher saving attendance for a 60-student class in one request.
 func BenchmarkMarkAttendance(b *testing.B) {
 	s, regs := bigClass(b)
-	t := Caller{Role: "teacher", Email: "rahman.dsa@sust.edu", Name: "Dr. Rahman"}
+	t := Caller{Role: "teacher", Email: "hac.cse23@sust.edu", Name: "Dr. Rahman"}
 	req := MarkRequest{Date: "2026-12-03", Present: regs[:50]}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -73,7 +73,7 @@ func BenchmarkMarkAttendance(b *testing.B) {
 // Teacher opening the 75% report of a 60-student class.
 func BenchmarkTeacherReport(b *testing.B) {
 	s, _ := bigClass(b)
-	t := Caller{Role: "teacher", Email: "rahman.dsa@sust.edu"}
+	t := Caller{Role: "teacher", Email: "hac.cse23@sust.edu"}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		if _, err := s.Report(context.Background(), t, "cse3163-2023"); err != nil {

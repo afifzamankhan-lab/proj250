@@ -35,8 +35,8 @@ var Courses31 = []struct {
 	{"CSE 0613 3142", "Software Engineering and Design Patterns Lab", 1.5},
 	{"CSE 0619 3193", "Artificial Intelligence", 3},
 	{"CSE 0619 3194", "Artificial Intelligence Lab", 1.5},
-	{"CSE 0714 3177", "Microprocessor and Embedded System", 3},
-	{"CSE 0714 3178", "Microprocessor and Embedded System Lab", 1.5},
+	{"CSE 0714 3177", "Microprocessor & Interfacing", 3},
+	{"CSE 0714 3178", "Microprocessor & Interfacing Lab", 1.5},
 }
 
 // slot = one class in the routine. Day: 0 Sunday ... 4 Thursday.

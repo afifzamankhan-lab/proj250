@@ -7,7 +7,7 @@
 // Examples (server must be running):
 //
 //	go run ./cmd/loadtest -c 50 -d 20s                       # students' read traffic
-//	go run ./cmd/loadtest -c 50 -d 20s -login rahman.dsa@sust.edu -password Teacher@123 \
+//	go run ./cmd/loadtest -c 50 -d 20s -login 2023331020 -password Password@123 \
 //	   -paths /classroom/teacher/offerings,/classroom/teacher/offerings/cse2257-2023/report
 //
 // Note: the API rate limiter allows 60 requests/minute per IP. Every virtual user

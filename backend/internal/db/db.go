@@ -114,6 +114,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.PublishedResultsSQL); err != nil {
 		return fmt.Errorf("applying published results schema: %w", err)
 	}
+	// Afif: only CSE 23; the made-up demo accounts are removed.
+	if _, err := db.Pool.Exec(ctx, migrations.OnlyCSE23SQL); err != nil {
+		return fmt.Errorf("removing demo accounts: %w", err)
+	}
 	return nil
 }
 

@@ -104,7 +104,7 @@ Live site: **https://sust-cse-portal.netlify.app**
 3. **Sign in** with registration number and password.
 4. **Forgot password:** the reset link and code go to the student email. Check Spam if it is not in Inbox.
 
-**Added by the CR (the normal way for CSE 23):** the CR types each classmate's registration number and name in **Labs & Chat → Students**. That account has no password yet, so nobody can sign in to it. The student opens **Forgot password**, the code goes to their `<reg>@student.sust.edu` mail, and they choose their own password. Only the reg no and name are stored.
+**Added by the CR (the normal way for CSE 23):** the CR types each classmate's registration number and name in **CR Panel → Students** (only the CR sees the CR Panel). That account has no password yet, so nobody can sign in to it. The student opens **Forgot password**, the code goes to their `<reg>@student.sust.edu` mail, and they choose their own password. Only the reg no and name are stored.
 
 ### How teachers join
 
@@ -114,7 +114,7 @@ Live site: **https://sust-cse-portal.netlify.app**
 
 ### CRs and the CR election (Developer Panel)
 
-- **CR Management:** one CR per batch (CSE 21–25). The developer picks any approved student of that batch. The CR then approves new students of their own batch and books labs.
+- **CR Management:** one CR per batch. The developer picks any approved student of that batch. The CR then adds and approves students of their own batch and books labs in the **CR Panel**; other students do not see it.
 - **CR Election:** the developer opens a vote for one batch with at least 2 candidates. Students of that batch vote once each in **🗳️ CR Election** (counts stay hidden until voting closes). The developer closes the vote and appoints the winner as CR with one click. A tie or zero votes gives no winner.
 
 ### Students
@@ -125,26 +125,26 @@ Students log in with their registration number. Every student's email is `<reg>@
 |---|---|
 | `2023331020` | Afif Zaman Khan (first CR of batch 2023; the developer can change it) |
 | `2023331088` | Usama |
-| `2021331020`, `2022331020`, `2024331020`, `2025331020` | CRs of the other batches |
-| `2021331015`, `2022331033`, `2024331045`, `2025331011` | Other batch students |
 
 ### Teacher Panel accounts (Day 7)
 
-These use the password `Teacher@123`. Each teacher can take attendance and push updates only for their own course.
+Teachers of CSE 23 in 3/1, from the department's course list. Each teacher sees, takes attendance for and pushes updates to only their own courses. On the live site their password is the secret `TEACHER_PASSWORD` setting on Netlify (ask Afif); on a local computer it is `Teacher@123`.
 
 | Email | Teacher | Courses (2023 batch) |
 |---|---|---|
-| `rahman.dsa@sust.edu` | Dr. Mahmudur Rahman (Professor) | Database System, Artificial Intelligence (theory + lab) |
-| `nasrin.db@sust.edu` | Nasrin Akter | Operating System and System Programming (theory + lab) |
-| `kabir.web@sust.edu` | Kabir Hossain | Software Engineering and Design Patterns, Microprocessor and Embedded System (theory + lab) |
+| `hac.cse23@sust.edu` | Dr. Husne Ara Chowdhury (HAC) | Database System + Lab |
+| `mm.cse23@sust.edu` | Md. Masum (MM) | Operating System and System Programming + Lab |
+| `aat.cse23@sust.edu` | Abdullah Al Thaki (AAT) | Software Engineering and Design Patterns + Lab |
+| `msi.cse23@sust.edu` | Md. Shymon Islam (MSI) | Artificial Intelligence + Lab |
+| `fif.cse23@sust.edu` | MD Fahimul Islam Fahim (FIF) | Microprocessor & Interfacing + Lab |
 
-These are demo teachers. The developer gives each course to its real teacher in **Developer Panel → Teachers & Courses**.
+The developer can move a course to another approved teacher in **Developer Panel → Teachers & Courses**.
 
 ---
 
 ## 📚 CSE 23 now: 3rd Year, 1st Semester (3/1)
 
-The portal is built for CSE 23. The routine for Section A (odd roll) and Section B (even roll) is in `backend/internal/routine/routine31.go` and `frontend/src/lib/routine31.ts`; the course titles follow the SUST CSE curriculum. Teachers are shown by their routine initials.
+The portal is built for CSE 23. The routine for Section A (odd roll) and Section B (even roll) is in `backend/internal/routine/routine31.go` and `frontend/src/lib/routine31.ts`; course titles and teachers follow the department's 3/1 course list. The weekly grid shows teachers by their routine initials; the day list and the course table show full names.
 
 | Course Code | Course Title | Credit | Type |
 |---|---|---|---|
@@ -156,8 +156,8 @@ The portal is built for CSE 23. The routine for Section A (odd roll) and Section
 | CSE 0613 3142 | Software Engineering and Design Patterns Lab | 1.5 | Lab |
 | CSE 0619 3193 | Artificial Intelligence | 3.0 | Theory |
 | CSE 0619 3194 | Artificial Intelligence Lab | 1.5 | Lab |
-| CSE 0714 3177 | Microprocessor and Embedded System | 3.0 | Theory |
-| CSE 0714 3178 | Microprocessor and Embedded System Lab | 1.5 | Lab |
+| CSE 0714 3177 | Microprocessor & Interfacing | 3.0 | Theory |
+| CSE 0714 3178 | Microprocessor & Interfacing Lab | 1.5 | Lab |
 | **Total** | **10 courses** | **22.5** | |
 
 **Results:** the portal keeps no marks. The developer publishes the link of the official result PDF (Developer Panel → Results), the batch gets a notice with the link, and students open it from their Results page. In **Results → My notes** each student can write down their own CGPA and grades; only they can see them.

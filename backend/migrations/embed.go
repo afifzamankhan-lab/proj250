@@ -49,3 +49,8 @@ var RealCSE23SQL string
 //
 //go:embed 000011_published_results.up.sql
 var PublishedResultsSQL string
+
+// OnlyCSE23SQL (Afif): removes the made-up demo accounts of other batches and the invented teachers. Idempotent.
+//
+//go:embed 000012_only_cse23.up.sql
+var OnlyCSE23SQL string

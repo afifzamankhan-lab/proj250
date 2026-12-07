@@ -1,6 +1,6 @@
 # How the portal works behind the screen
 
-Written by Afif Zaman Khan (2023331020). It explains, part by part, what happens on the server when someone clicks, so we can answer "how does this work?" in the viva. The portal is built for **CSE 23, now in 3/1**. Other batches have accounts and CRs, but their routines and courses are not filled in.
+Written by Afif Zaman Khan (2023331020). It explains, part by part, what happens on the server when someone clicks, so we can answer "how does this work?" in the viva. The portal is built for **CSE 23, now in 3/1**, and holds only CSE 23 students and their 3/1 teachers.
 
 ## The big picture
 
@@ -25,7 +25,7 @@ Browser (Next.js page)  --HTTPS + JSON-->  Go API (Chi router)  --SQL-->  Postgr
 
 The class list came from the batch's form. We used **only the registration number and name**. Phone numbers, blood groups, home towns and personal emails were not stored.
 
-1. The CR opens **Labs & Chat → Students** and adds each student: reg no + name, one by one.
+1. The CR opens **CR Panel → Students** and adds each student: reg no + name, one by one.
 2. Go checks: is the caller a CR? Is this reg no in the CR's own batch? Is it a valid SUST reg no (`2023331xxx`)? Is the name 3–100 letters?
 3. The account is made with **no password** (a marker `!unclaimed` instead of a bcrypt hash). No typed password can ever match it, so nobody can sign in to it yet.
 4. The student goes to **Forgot password** on the sign-in page. The 6-digit code goes to `<reg>@student.sust.edu`, which only that student can open. They pick their own password, and the account becomes "Active" in the CR's list.
@@ -35,6 +35,17 @@ The class list came from the batch's form. We used **only the registration numbe
 Why this way: the CR does not choose or see anyone's password, and nobody can take over a classmate's account, because the code goes to the student's own university mail.
 
 Every student added here appears automatically in the teachers' **attendance sheets** and **Class List** for the CSE 23 courses.
+
+## Who sees what
+
+| Person | Menu | Can not |
+|---|---|---|
+| Student | Schedule, Courses, Results, My Class, Notices, CR Election, Profile, Password | open the CR Panel, labs, teacher or developer pages |
+| CR | the student menu + **CR Panel** (Students, Approvals, Lab Booking, Discussion) | change another batch, publish results |
+| Teacher | Take Attendance, Class List, Report, Push to Class, Notices, Lab Bookings, Chat — for **their own courses only** | open another teacher's course, developer pages, student notes |
+| Developer (`admin@sust.edu`) | everything above + Overview, Users, Students, Results, Approvals, CR Management, CR Election, Teachers & Courses | read a student's private notes |
+
+The page hides what you can't use, but that is only for comfort: the Go server checks the role from the JWT on every request, so typing the address by hand gets "403 Forbidden".
 
 ## 3. The 3/1 routine
 

@@ -368,23 +368,13 @@ func toUserResponse(u *UserRecord) UserResponse {
 	}
 }
 
-// SeedDemoStudents adds representative students across all running SUST CSE batches
-// (2021, 2022, 2023, 2024, 2025) so demo login works out of the box without PostgreSQL.
-// Passwords are bcrypt-hashed here on the server; existing accounts are skipped safely.
+// SeedDemoStudents creates the two of us (CSE 23) so a fresh install can sign in.
+// Every other CSE 23 student is real: the CR adds them in the CR Panel
+// (students.go) and each one sets their own password. Existing accounts are skipped.
 func SeedDemoStudents(ctx context.Context, store Store) {
 	demo := []struct{ reg, name, email string }{
-		{"2021331020", "Tahmid Hasan", "2021331020@student.sust.edu"},
-		{"2021331015", "Nusrat Jahan", "2021331015@student.sust.edu"},
-		{"2022331020", "Sadia Rahman", "2022331020@student.sust.edu"},
-		{"2022331033", "Rafiqul Islam", "2022331033@student.sust.edu"},
 		{"2023331020", "Afif Zaman Khan", "2023331020@student.sust.edu"},
-		{"2023331088", "Usama", "2023331088@student.sust.edu"},
-		// The other CSE 23 students are real: the CR adds them in the CR Panel
-		// (students.go) and each one sets their own password.
-		{"2024331020", "Farhan Sadik", "2024331020@student.sust.edu"},
-		{"2024331045", "Mehedi Hasan", "2024331045@student.sust.edu"},
-		{"2025331020", "Zarin Tasnim", "2025331020@student.sust.edu"},
-		{"2025331011", "Nabil Chowdhury", "2025331011@student.sust.edu"},
+		{"2023331088", "Usama Khan", "2023331088@student.sust.edu"},
 	}
 	hash, err := HashPassword("Password@123")
 	if err != nil {
@@ -395,18 +385,20 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 	}
 }
 
-// DemoTeacher is one seeded teacher account (Day 7). Teachers cannot sign up
-// themselves: only the server creates them, so the "teacher" role can't be faked.
-type DemoTeacher struct {
+// CourseTeacher is one teacher account the server creates.
+type CourseTeacher struct {
 	Email, Code, Name, Designation string
 }
 
-// DemoTeachers are the fictional demo teachers. classroom.DefaultOfferings
-// assigns each of them to courses by Email. Password for all: Teacher@123
-var DemoTeachers = []DemoTeacher{
-	{"rahman.dsa@sust.edu", "T-DSA", "Dr. Mahmudur Rahman", "Professor"},
-	{"nasrin.db@sust.edu", "T-DBS", "Nasrin Akter", "Associate Professor"},
-	{"kabir.web@sust.edu", "T-WEB", "Kabir Hossain", "Lecturer"},
+// CourseTeachers teach CSE 23 in 3/1 (from the department's course list). The
+// code is their routine initials. classroom.DefaultOfferings gives each one
+// their courses by Email. Their password comes from TEACHER_PASSWORD.
+var CourseTeachers = []CourseTeacher{
+	{"hac.cse23@sust.edu", "HAC", "Dr. Husne Ara Chowdhury", "Teacher, CSE"},
+	{"mm.cse23@sust.edu", "MM", "Md. Masum", "Teacher, CSE"},
+	{"aat.cse23@sust.edu", "AAT", "Abdullah Al Thaki", "Teacher, CSE"},
+	{"msi.cse23@sust.edu", "MSI", "Md. Shymon Islam", "Teacher, CSE"},
+	{"fif.cse23@sust.edu", "FIF", "MD Fahimul Islam Fahim", "Teacher, CSE"},
 }
 
 // SeedDemoTeachers creates the demo teacher accounts if they don't exist yet.
@@ -426,12 +418,13 @@ func SeedDemoAdmin(ctx context.Context, store Store, password string) {
 	_, _ = store.CreateAdmin(ctx, DemoAdminEmail, hash)
 }
 
-func SeedDemoTeachers(ctx context.Context, store Store) {
-	hash, err := HashPassword("Teacher@123")
+// SeedTeachers creates the course teachers if they don't exist yet.
+func SeedTeachers(ctx context.Context, store Store, password string) {
+	hash, err := HashPassword(password)
 	if err != nil {
 		return
 	}
-	for _, t := range DemoTeachers {
+	for _, t := range CourseTeachers {
 		if _, err := store.FindByEmail(ctx, t.Email); err == nil {
 			continue
 		}

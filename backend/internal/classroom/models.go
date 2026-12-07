@@ -7,7 +7,7 @@ package classroom
 import "time"
 
 // Offering = one course taught by one teacher to one batch.
-// Example: "CSE 0541 2257 (DSA)" for batch 2023, taught by rahman.dsa@sust.edu.
+// Example: "CSE 0612 3163" (Database System) for batch 2023, taught by hac.cse23@sust.edu.
 type Offering struct {
 	ID           string `json:"id"`
 	CourseCode   string `json:"course_code"`

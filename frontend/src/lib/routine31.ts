@@ -14,18 +14,26 @@ export interface Course31 {
   type: "theory" | "lab";
 }
 
-// Teachers are shown by their routine initials.
+// Teachers from the department's 3/1 course list. The routine uses their initials.
+export const TEACHERS: Record<string, string> = {
+  HAC: "Dr. Husne Ara Chowdhury",
+  MM: "Md. Masum",
+  AAT: "Abdullah Al Thaki",
+  MSI: "Md. Shymon Islam",
+  FIF: "MD Fahimul Islam Fahim",
+};
+
 export const COURSES_5TH: Course31[] = [
-  { code: "CSE 0612 3163", name: "Database System", credits: 3, teacher: "HAC", type: "theory" },
-  { code: "CSE 0612 3164", name: "Database System Lab", credits: 1.5, teacher: "HAC", type: "lab" },
-  { code: "CSE 0613 3135", name: "Operating System and System Programming", credits: 3, teacher: "MM", type: "theory" },
-  { code: "CSE 0613 3136", name: "Operating System and System Programming Lab", credits: 1.5, teacher: "MM", type: "lab" },
-  { code: "CSE 0613 3141", name: "Software Engineering and Design Patterns", credits: 3, teacher: "AAT", type: "theory" },
-  { code: "CSE 0613 3142", name: "Software Engineering and Design Patterns Lab", credits: 1.5, teacher: "AAT", type: "lab" },
-  { code: "CSE 0619 3193", name: "Artificial Intelligence", credits: 3, teacher: "MSI", type: "theory" },
-  { code: "CSE 0619 3194", name: "Artificial Intelligence Lab", credits: 1.5, teacher: "MSI", type: "lab" },
-  { code: "CSE 0714 3177", name: "Microprocessor and Embedded System", credits: 3, teacher: "FIF", type: "theory" },
-  { code: "CSE 0714 3178", name: "Microprocessor and Embedded System Lab", credits: 1.5, teacher: "FIF", type: "lab" },
+  { code: "CSE 0612 3163", name: "Database System", credits: 3, teacher: TEACHERS.HAC, type: "theory" },
+  { code: "CSE 0612 3164", name: "Database System Lab", credits: 1.5, teacher: TEACHERS.HAC, type: "lab" },
+  { code: "CSE 0613 3135", name: "Operating System and System Programming", credits: 3, teacher: TEACHERS.MM, type: "theory" },
+  { code: "CSE 0613 3136", name: "Operating System and System Programming Lab", credits: 1.5, teacher: TEACHERS.MM, type: "lab" },
+  { code: "CSE 0613 3141", name: "Software Engineering and Design Patterns", credits: 3, teacher: TEACHERS.AAT, type: "theory" },
+  { code: "CSE 0613 3142", name: "Software Engineering and Design Patterns Lab", credits: 1.5, teacher: TEACHERS.AAT, type: "lab" },
+  { code: "CSE 0619 3193", name: "Artificial Intelligence", credits: 3, teacher: TEACHERS.MSI, type: "theory" },
+  { code: "CSE 0619 3194", name: "Artificial Intelligence Lab", credits: 1.5, teacher: TEACHERS.MSI, type: "lab" },
+  { code: "CSE 0714 3177", name: "Microprocessor & Interfacing", credits: 3, teacher: TEACHERS.FIF, type: "theory" },
+  { code: "CSE 0714 3178", name: "Microprocessor & Interfacing Lab", credits: 1.5, teacher: TEACHERS.FIF, type: "lab" },
 ];
 
 export const ROOMS_31 = ["Gallery 2", "Room 629", "Lab 303", "Lab 304", "Lab 630"];
@@ -105,7 +113,7 @@ export function classesOn(day: number, section: "A" | "B"): ClassEntry[] {
       course: courseOf(code)?.name ?? code,
       courseCode: code,
       room,
-      teacher,
+      teacher: TEACHERS[teacher] ?? teacher, // full name in the day list; the grid keeps initials
       type: courseOf(code)?.type ?? "theory",
       periods: from === to ? `Period ${from}` : `Periods ${from}–${to}`,
     }));

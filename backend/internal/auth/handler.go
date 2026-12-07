@@ -230,9 +230,18 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// GET /api/v1/auth/students (requires JWT) — safe directory of students across batches 21-25
+// GET /api/v1/auth/students (requires JWT) — classmates directory.
+// A student sees only their own batch (taken from the JWT); staff may pass ?batch=.
 func (h *Handler) ListStudents(w http.ResponseWriter, r *http.Request) {
 	batch := r.URL.Query().Get("batch")
+	if role, _ := r.Context().Value("role").(string); role == "student" {
+		regNo, _ := r.Context().Value("reg_no").(string)
+		if len(regNo) < 4 {
+			utils.Error(w, http.StatusForbidden, "no batch", nil)
+			return
+		}
+		batch = regNo[:4]
+	}
 	students, err := h.service.ListStudents(r.Context(), batch)
 	if err != nil {
 		internalError(w, "list-students", err)

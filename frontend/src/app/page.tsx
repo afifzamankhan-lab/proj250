@@ -27,6 +27,7 @@ import { StudentResults } from "@/components/Results"; // Afif: result PDFs + my
 import { COURSES_5TH, ROOMS_31, SEMESTER_31, classesOn, gridRow } from "@/lib/routine31"; // Afif: 3/1 routine
 import { fetchMyNotes } from "@/lib/results";
 import { fetchMyClass } from "@/lib/classroom";
+import { fetchPendingStudents } from "@/lib/approvals";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
@@ -383,7 +384,7 @@ function LandingPage({
               fontWeight: 500,
             }}
           >
-            Department of Computer Science &amp; Engineering · Shahjalal University of Science &amp; Technology · Running Batches 21–25
+            Department of Computer Science &amp; Engineering · Shahjalal University of Science &amp; Technology · Built for CSE 23
           </p>
 
           <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
@@ -950,6 +951,28 @@ function Dashboard({
     const saved = readNav<DashTab>(TAB_KEY);
     return initialTab || (saved && (saved !== "schedule" || isCurrentSem) ? saved : isCurrentSem ? "schedule" : "courses");
   });
+  // Only the CR sees the CR Panel (students, approvals, lab booking, CR chat).
+  // The server says who is CR (from the JWT); tried 3 times for a cold start.
+  const [isCR, setIsCR] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      for (let i = 0; i < 3 && active; i++) {
+        try {
+          const res = await fetchPendingStudents();
+          if (active) setIsCR(res.can_approve);
+          return;
+        } catch {
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      }
+    };
+    void check();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // CGPA is what the student wrote in Results -> My notes (not an official record).
   const [myCgpa, setMyCgpa] = useState("");
   useEffect(() => {
@@ -962,7 +985,7 @@ function Dashboard({
   }, [user.role]);
   useEffect(() => saveNav(TAB_KEY, tab), [tab]);
 
-  // Student Profile Editing & Batch 21-25 Directory State
+  // Profile editing and the classmates list
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
     full_name: user.name,
@@ -972,7 +995,6 @@ function Dashboard({
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState("");
   const [directory, setDirectory] = useState<AuthUser[]>([]);
-  const [batchFilter, setBatchFilter] = useState<string>("");
 
   // When the saved profile changes, refill the form. Done during render
   // (React's recommended pattern) instead of in an effect, to avoid an extra render.
@@ -990,13 +1012,13 @@ function Dashboard({
   useEffect(() => {
     if (tab !== "profile") return;
     let active = true;
-    fetchStudentsDirectory(batchFilter || undefined).then(list => {
+    fetchStudentsDirectory().then(list => {
       if (active) setDirectory(list);
     });
     return () => {
       active = false;
     };
-  }, [tab, batchFilter, user.name]);
+  }, [tab, user.name]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1099,7 +1121,7 @@ function Dashboard({
     { id: "transcript", label: "Results" },
     { id: "classroom", label: "My Class" },
     { id: "notices", label: "Notices" },
-    { id: "crpanel", label: "Labs & Chat" },
+    ...(isCR ? [{ id: "crpanel" as DashTab, label: "CR Panel" }] : []),
     { id: "election", label: "CR Election" },
     { id: "profile", label: "Profile" },
     { id: "settings", label: "Password" },
@@ -1836,60 +1858,30 @@ function Dashboard({
                 </div>
               </div>
 
-              {/* Active SUST CSE Batches (21-25) Student Directory */}
-              <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 22, boxShadow: "none" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
-                  <div>
-                    <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111" }}>
-                      SUST CSE Active Batches Directory (21–25)
-                    </h3>
-                    <p style={{ fontSize: 12, color: "#737373" }}>
-                      Protected by JWT Bearer token · Zero passwords exposed in JSON
-                    </p>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {[
-                      { label: "All", val: "" },
-                      { label: "CSE 21", val: "2021" },
-                      { label: "CSE 22", val: "2022" },
-                      { label: "CSE 23", val: "2023" },
-                      { label: "CSE 24", val: "2024" },
-                      { label: "CSE 25", val: "2025" },
-                    ].map(b => (
-                      <button
-                        key={b.label}
-                        type="button"
-                        onClick={() => setBatchFilter(b.val)}
-                        style={{
-                          padding: "5px 11px", borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                          border: "1px solid #d4d4d4",
-                          background: batchFilter === b.val ? "#111111" : "#fafafa",
-                          color: batchFilter === b.val ? "#ffffff" : "#525252",
-                        }}
-                      >
-                        {b.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 10 }}>
-                  {directory.map(st => (
-                    <div key={st.id} style={{
-                      background: st.id === user.id ? "#f2f2f2" : "#fafafa",
-                      border: `1px solid ${st.id === user.id ? "#111111" : "#e5e5e5"}`,
-                      borderRadius: 4, padding: "10px 14px",
-                    }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                        <span style={{ fontWeight: 600, fontSize: 13, color: "#111111" }}>{st.student?.full_name}</span>
-                        <span style={{ fontSize: 11, fontWeight: 600, color: "#111111" }}>{st.student?.batch_label}</span>
-                      </div>
-                      <div style={{ fontSize: 12, color: "#525252", fontWeight: 500 }}>
-                        Roll: {st.student?.reg_no} · Sec {st.student?.section}
-                      </div>
-                      <div style={{ fontSize: 11, color: "#737373" }}>{st.email}</div>
-                    </div>
-                  ))}
+              {/* Afif: classmates of my batch (the server sends only my own batch) */}
+              <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 22 }}>
+                <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 10 }}>
+                  Classmates ({user.batchLabel}, {directory.length})
+                </h3>
+                <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                    <thead>
+                      <tr style={{ textAlign: "left", color: "#737373", fontSize: 13 }}>
+                        <th style={{ padding: "8px 10px", fontWeight: 500 }}>Reg no.</th>
+                        <th style={{ padding: "8px 10px", fontWeight: 500 }}>Name</th>
+                        <th style={{ padding: "8px 10px", fontWeight: 500 }}>Section</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {directory.map(st => (
+                        <tr key={st.id} style={{ borderTop: "1px solid #e5e5e5", fontWeight: st.id === user.id ? 600 : 400 }}>
+                          <td style={{ padding: "8px 10px", color: "#525252" }}>{st.student?.reg_no}</td>
+                          <td style={{ padding: "8px 10px", color: "#111111" }}>{st.student?.full_name}</td>
+                          <td style={{ padding: "8px 10px", color: "#525252" }}>{st.student?.section}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -1901,7 +1893,7 @@ function Dashboard({
 
           {tab === "classroom" && <StudentClassroom batchLabel={user.batchLabel} />}
 
-          {tab === "crpanel" && <CRPanel userName={user.name} />}
+          {tab === "crpanel" && isCR && <CRPanel userName={user.name} />}
 
           {tab === "election" && <CRElection />}
 

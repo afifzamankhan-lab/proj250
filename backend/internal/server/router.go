@@ -40,11 +40,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	dataDir := cfg.DataDir
 	if database != nil {
 		pgStore := auth.NewPostgresStore(database)
-		// Ensure demo accounts across batches 21-25 exist on first production deploy
+		// First production start: create the two of us (CSE 23) and the developer.
 		if _, err := pgStore.FindByLogin(context.Background(), "2023331020"); errors.Is(err, auth.ErrUserNotFound) {
 			auth.SeedDemoStudents(context.Background(), pgStore)
 		}
-		auth.SeedDemoTeachers(context.Background(), pgStore)                 // Day 7: skips teachers that already exist
+		// Teacher accounts only with a secret TEACHER_PASSWORD, never a public default.
+		if cfg.TeacherPassword != "" {
+			auth.SeedTeachers(context.Background(), pgStore, cfg.TeacherPassword)
+		}
 		auth.SeedDemoAdmin(context.Background(), pgStore, cfg.AdminPassword) // Day 8
 		authStore = pgStore
 	} else {
@@ -52,10 +55,14 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			dataDir = filepath.Join(os.TempDir(), "sust_cse_data")
 		}
 		storeFile := filepath.Join(dataDir, "auth_store.json")
-		log.Printf("Using persistent local auth store (%s). Demo students seeded across batches 21-25 (password: Password@123).", storeFile)
+		teacherPassword := cfg.TeacherPassword
+		if teacherPassword == "" {
+			teacherPassword = "Teacher@123" // only on a local computer
+		}
+		log.Printf("Using local auth store (%s). Students Password@123, teachers %s.", storeFile, teacherPassword)
 		memStore := auth.NewPersistentMemoryStore(storeFile)
 		auth.SeedDemoStudents(context.Background(), memStore)
-		auth.SeedDemoTeachers(context.Background(), memStore)                 // Day 7: password Teacher@123
+		auth.SeedTeachers(context.Background(), memStore, teacherPassword)
 		auth.SeedDemoAdmin(context.Background(), memStore, cfg.AdminPassword) // Day 8: admin@sust.edu
 		authStore = memStore
 	}
