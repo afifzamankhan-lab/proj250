@@ -1,8 +1,8 @@
 "use client";
-// SUST CSE Portal - Class Discussion (Usama - Day 7)
-// Each batch has its own channel (students + CR + teachers). The "CR Council"
-// channel is only for CRs and teachers. Membership is checked in Go
-// (internal/discussion), so typing another channel id in the URL gives 403.
+// SUST CSE Portal - class discussion (Usama, Day 7)
+// protita batch er nijer channel (student + CR + teacher). "CR Council"
+// channel shudhu CR ar teacher er. ke dhukte pare ta Go te check hoy
+// (internal/discussion), tai URL e onno channel id dile 403.
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Channel, ChatMessage, deleteMessage, fetchChannels, fetchMessages, sendMessage } from "@/lib/crpanel";
@@ -46,7 +46,7 @@ export default function Discussion({ userName, isTeacher = false }: { userName: 
       .catch(err => isActive() && setError(err instanceof Error ? err.message : "Could not load messages"));
   }, [channel]);
 
-  // Load now, then refresh every 8 seconds while this tab is open.
+  // ekhoni load, tarpor tab khola thakle 8 second por por refresh.
   useEffect(() => {
     let active = true;
     void load(() => active);

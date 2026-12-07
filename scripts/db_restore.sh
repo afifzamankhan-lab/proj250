@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SUST CSE Portal - restore a backup (Usama - Day 8)
-# Usage: ./scripts/db_restore.sh backups/sust_cse_20261206_120000.sql.gz
-# WARNING: this replaces everything in the database with the backup.
+# SUST CSE Portal - backup restore (Usama, Day 8)
+# chalao: ./scripts/db_restore.sh backups/sust_cse_20261206_120000.sql.gz
+# shabdhan: database er sob kichu backup diye bodle jabe.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 FILE="${1:-}"

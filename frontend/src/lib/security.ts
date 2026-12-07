@@ -1,4 +1,4 @@
-// SUST CSE Portal - Account security API client (Usama - Day 6)
+// SUST CSE Portal - account security er API client (Usama, Day 6)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 async function postJson<T>(path: string, body: unknown, withAuth = false): Promise<{ message: string; data: T }> {
@@ -20,12 +20,12 @@ async function postJson<T>(path: string, body: unknown, withAuth = false): Promi
   return { message: json.message as string, data: json.data as T };
 }
 
-// Step 1: ask the Go server to email a 6-digit code. dev_otp only exists in local development.
+// dhap 1: Go server ke 6 digit code mail korte boli. dev_otp shudhu local development e thake.
 export function forgotPasswordRequest(login: string) {
   return postJson<{ expires_in_minutes: number; dev_otp?: string }>("/auth/forgot-password", { login });
 }
 
-// Step 2: send the code + new password. On success every old session is logged out.
+// dhap 2: code + notun password pathai. thik hole sob purono session logout.
 export function resetPasswordRequest(input: {
   login: string;
   otp: string;
@@ -35,12 +35,12 @@ export function resetPasswordRequest(input: {
   return postJson<null>("/auth/reset-password", input);
 }
 
-// Logged-in password change (existing Go endpoint from Day 1).
+// login obosthay password bodlano (Day 1 er Go endpoint).
 export function changePasswordRequest(oldPassword: string, newPassword: string) {
   return postJson<null>("/auth/change-password", { old_password: oldPassword, new_password: newPassword }, true);
 }
 
-// Same rule as Go's auth.ValidatePasswordStrength, so the user sees the problem before submitting.
+// Go er auth.ValidatePasswordStrength er same rule, tai submit er age i user bhul dekhe.
 export function passwordProblems(pw: string): string[] {
   const problems: string[] = [];
   if (pw.length < 8) problems.push("at least 8 characters");
@@ -50,7 +50,7 @@ export function passwordProblems(pw: string): string[] {
   return problems;
 }
 
-// Signup email OTP (Afif): does this server ask for a code before registering?
+// signup email OTP (Afif): ei server register er age code chay kina?
 export async function signupOtpEnabled(): Promise<boolean> {
   try {
     const res = await fetch(`${API_BASE}/auth/signup/config`, { cache: "no-store" });
@@ -61,9 +61,9 @@ export async function signupOtpEnabled(): Promise<boolean> {
   }
 }
 
-// Step 1 of registration: email a 6-digit code. Returns a signed token to send back with the code.
-// Students: email is always <reg>@student.sust.edu (the server builds it from reg_no).
-// Teachers: any email, role "teacher".
+// register er dhap 1: 6 digit code mail kore. ekta sign kora token dey, code er shathe ferot pathate hoy.
+// student: email sob shomoy <reg>@student.sust.edu (server reg_no theke banay).
+// teacher: je kono email, role "teacher".
 export function sendSignupCodeRequest(email: string, regNo: string, role: "student" | "teacher" = "student") {
   return postJson<{ email_token: string; expires_in_minutes: number; dev_otp?: string }>(
     "/auth/signup/send-code",
@@ -71,7 +71,7 @@ export function sendSignupCodeRequest(email: string, regNo: string, role: "stude
   );
 }
 
-// Afif: a teacher registers with any email; the account waits for the developer.
+// Afif: teacher je kono email diye register kore; account developer er opekkhay thake.
 export function teacherSignupRequest(input: {
   full_name: string;
   designation: string;

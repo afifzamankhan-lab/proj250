@@ -1,13 +1,13 @@
 "use client";
-// SUST CSE Portal - Forgot password with email OTP (Usama - Day 6)
+// SUST CSE Portal - email OTP diye forgot password (Usama, Day 6)
 
 import React, { useState } from "react";
 import { forgotPasswordRequest, passwordProblems, resetPasswordRequest } from "@/lib/security";
 
 interface Props {
   initialLogin?: string;
-  initialCode?: string; // Afif: filled from the link in the reset email
-  onDone: (login: string) => void; // back to the login form after a successful reset
+  initialCode?: string; // Afif: reset email er link theke bhora
+  onDone: (login: string) => void; // reset thik hole login form e ferot
   onCancel: () => void;
 }
 

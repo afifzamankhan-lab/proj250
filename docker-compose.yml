@@ -1,8 +1,8 @@
-# SUST CSE Portal - full stack in Docker (Usama - Day 8)
-#   cp .env.docker.example .env      # then change the secrets
-#   docker compose up --build        # web: http://localhost:3000  api: http://localhost:8080
-# Secrets come from .env (never committed). The database is only reachable from
-# inside the Docker network; port 5432 is not opened on the host.
+# SUST CSE Portal - pura stack Docker e (Usama, Day 8)
+# cp .env.docker.example .env      # tarpor secret gula bodlao
+# docker compose up --build        # web: http://localhost:3000  api: http://localhost:8080
+# secret ashe .env theke (kokhono commit hoy na). database shudhu Docker
+# network er bhitor theke pawa jay; host e port 5432 khola na.
 services:
   postgres:
     image: postgres:16-alpine
@@ -75,8 +75,8 @@ services:
     ports:
       - "3000:3000"
 
-  # Day 8 (Usama): automatic daily backup with pg_dump. Files go to ./backups,
-  # only the newest BACKUP_KEEP files are kept. Restore with scripts/db_restore.sh.
+  # Day 8 (Usama): pg_dump diye protidin auto backup. file jay ./backups e,
+  # shudhu notun BACKUP_KEEP ta rakhe. restore: scripts/db_restore.sh.
   backup:
     image: postgres:16-alpine
     container_name: sust_cse_backup

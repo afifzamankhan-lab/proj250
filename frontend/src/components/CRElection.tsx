@@ -1,7 +1,7 @@
 "use client";
-// SUST CSE Portal - Student: CR Election (Usama, 2023331088)
-// When the developer opens a CR election for your batch you vote here, once.
-// Vote counts stay hidden until voting is closed, so nobody is pushed by them.
+// SUST CSE Portal - student: CR Election (Usama, 2023331088)
+// developer tomar batch er CR election khulle ekhane ekbar vote dibe.
+// vote bondho na hoya porjonto count lukano, tai keu count dekhe prabhabito hoy na.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Election, batchName, castVote, fetchMyElection } from "@/lib/cr";

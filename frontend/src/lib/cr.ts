@@ -1,12 +1,12 @@
 // SUST CSE Portal - CR management + CR election API (Usama, 2023331088)
-// The developer (admin) account picks the CR of each batch and runs CR elections.
-// Students vote in their own batch's election.
-// Every permission is checked again by the Go backend from the JWT.
+// developer (admin) account protita batch er CR bachay ar CR election chalay.
+// student nijer batch er election e vote dey.
+// protita permission Go backend JWT theke abar check kore.
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface BatchCR {
   batch: string;
-  reg_no: string; // "" when the batch has no CR yet
+  reg_no: string; // batch e CR na thakle ""
   name: string;
   assigned_at?: string;
 }
@@ -14,7 +14,7 @@ export interface BatchCR {
 export interface Candidate {
   reg_no: string;
   name: string;
-  votes: number; // hidden (0) for students while the election is open
+  votes: number; // election khola thakle student er jonno lukano (0)
 }
 
 export interface Election {
@@ -49,7 +49,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<{ 
 
 export const batchName = (batch: string) => `CSE ${batch.slice(2)}`;
 
-// ── Developer ──
+// -- developer --
 export const fetchBatchCRs = async () => (await call<BatchCR[]>("/cr/batches")).data;
 export const setBatchCR = async (batch: string, regNo: string) =>
   (await call<null>(`/cr/batches/${encodeURIComponent(batch)}`, "PUT", { reg_no: regNo })).message;
@@ -61,7 +61,7 @@ export const closeElection = async (id: string) =>
 export const appointWinner = async (id: string) =>
   (await call<Election>(`/cr/elections/${encodeURIComponent(id)}/appoint`, "POST")).message;
 
-// ── Student ──
+// -- student --
 export const fetchMyElection = async () =>
   (await call<{ election: Election | null; my_vote: string }>("/cr/my-election")).data;
 export const castVote = async (electionId: string, candidateReg: string) =>

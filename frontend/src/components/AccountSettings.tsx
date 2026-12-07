@@ -1,5 +1,5 @@
 "use client";
-// SUST CSE Portal - Account settings & security (Usama - Day 6)
+// SUST CSE Portal - account setting ar security (Usama, Day 6)
 
 import React, { useState } from "react";
 import { changePasswordRequest, passwordProblems } from "@/lib/security";
@@ -8,7 +8,7 @@ interface Props {
   email: string;
   regNo: string;
   authProvider: string;
-  onLoggedOutEverywhere: () => void; // the Go server revokes all sessions after a password change
+  onLoggedOutEverywhere: () => void; // password bodlale Go server sob session batil kore
 }
 
 const SECURITY_FEATURES: { title: string; detail: string }[] = [

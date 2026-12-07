@@ -1,7 +1,7 @@
 "use client";
-// SUST CSE Portal - Developer: CR management + CR election (Usama, 2023331088)
-// The portal is for CSE 23, so there is one batch and one CR. The developer changes the CR every year, either
-// directly or by opening a vote for a batch and appointing the winner.
+// SUST CSE Portal - developer: CR management + CR election (Usama, 2023331088)
+// portal ta CSE 23 er, tai ekta batch ar ekjon CR. developer protibochor CR bodlay,
+// shoja bodle, ba batch er vote khule winner ke boshiye.
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AuthUser, fetchStudentsDirectory } from "@/lib/api";
@@ -10,13 +10,13 @@ import {
   openElection, setBatchCR,
 } from "@/lib/cr";
 
-const BATCHES = ["2023"]; // CSE 23 only
+const BATCHES = ["2023"]; // shudhu CSE 23
 
 const card: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
 const okBox: React.CSSProperties = { background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 };
 const errBox: React.CSSProperties = { background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 };
 
-// Approved students of one batch (for the CR and candidate pickers), cached per batch.
+// ekta batch er approved student (CR ar candidate bachai er jonno), batch prti cache.
 function useBatchStudents() {
   const [byBatch, setByBatch] = useState<Record<string, AuthUser[]>>({});
   const load = useCallback((batch: string) => {
@@ -31,7 +31,7 @@ function useBatchStudents() {
 
 const errText = (err: unknown) => (err instanceof Error ? err.message.charAt(0).toUpperCase() + err.message.slice(1) : "Action failed");
 
-// ─── CR of each batch ────────────────────────────────────────────────────────
+// --- protita batch er CR ---
 
 export function CRManagerTab() {
   const [crs, setCrs] = useState<BatchCR[]>([]);
@@ -123,7 +123,7 @@ export function CRManagerTab() {
   );
 }
 
-// ─── CR election ─────────────────────────────────────────────────────────────
+// --- CR election ---
 
 export function ElectionsTab() {
   const [elections, setElections] = useState<Election[]>([]);

@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: "Student Academic Portal for Department of Computer Science & Engineering, SUST — Batch 2023–2024",
 };
 
-// The site always uses the black theme (white text on black). data-theme="dark"
-// switches on the colour map in globals.css; there is no light mode.
+// site sob shomoy kalo theme (kalo te shada lekha). data-theme="dark"
+// globals.css er color map chalu kore; light mode nai.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full" data-theme="dark">

@@ -1,29 +1,29 @@
-# Stage 1: Build binary
+# stage 1: binary build
 FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
-# Install git and ca-certificates
+# git ar ca-certificates install
 RUN apk add --no-cache git ca-certificates
 
-# Copy go mod and sum files
+# go mod ar sum file copy
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source code and migrations
+# source code ar migration copy
 COPY . .
 
-# Build statically linked binary
+# static linked binary build
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-w -s" -o /app/bin/server ./cmd/server
 
-# Stage 2: Final lightweight image
+# stage 2: choto final image
 FROM alpine:3.19
 
 WORKDIR /app
 
 RUN apk --no-cache add ca-certificates tzdata
 
-# Create non-root user for security
+# security r jonno root na emon user banai
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 COPY --from=builder /app/bin/server /app/server

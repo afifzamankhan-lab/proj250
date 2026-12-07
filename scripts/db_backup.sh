@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# SUST CSE Portal - take a backup right now (Usama - Day 8)
-# Usage: ./scripts/db_backup.sh      -> backups/sust_cse_<date>.sql.gz
+# SUST CSE Portal - ekhoni backup nao (Usama, Day 8)
+# chalao: ./scripts/db_backup.sh      -> backups/sust_cse_<date>.sql.gz
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p backups

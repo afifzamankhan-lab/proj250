@@ -1,7 +1,7 @@
 #!/bin/sh
-# SUST CSE Portal - daily database backup (Usama - Day 8)
-# Runs inside the "backup" container: one compressed pg_dump every 24 hours,
-# and only the newest $BACKUP_KEEP files are kept.
+# SUST CSE Portal - protidin database backup (Usama, Day 8)
+# "backup" container e chole: 24 ghonta por por ekta compress kora pg_dump,
+# ar shudhu notun $BACKUP_KEEP ta file rakhe.
 set -eu
 KEEP="${BACKUP_KEEP:-7}"
 while true; do
@@ -13,7 +13,7 @@ while true; do
     rm -f "$FILE.tmp"
     echo "backup FAILED at $(date)"
   fi
-  # delete everything except the newest $KEEP backups
+  # notun $KEEP ta backup chara baki sob muche
   ls -1t /backups/sust_cse_*.sql.gz 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm -f
   sleep 86400
 done

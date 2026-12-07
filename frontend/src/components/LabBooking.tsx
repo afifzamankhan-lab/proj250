@@ -1,8 +1,8 @@
 "use client";
-// SUST CSE Portal - Lab Room Booking (Usama - Day 7)
-// Everyone sees which lab (630 / 303 / 304) is booked when. CRs book for their
-// own batch; teachers can book for any batch. If a slot is taken, the Go API
-// answers 409 with the booking in the way, and we show who booked it.
+// SUST CSE Portal - lab booking (Usama, Day 7)
+// sobai dekhe kon lab (630 / 303 / 304) kokhon book kora. CR nijer batch er
+// jonno book kore; teacher je kono batch er jonno. slot nea thakle Go API
+// 409 dey majher booking shoho, ar amra dekhai ke book korse.
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -113,7 +113,7 @@ export default function LabBooking({ userName }: { userName: string }) {
         </div>
       </div>
 
-      {/* Timeline: one row per lab, coloured blocks = bookings */}
+      {/* timeline: protita lab er ekta row, rong kora block = booking */}
       <div style={card}>
         <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#737373", fontWeight: 600 }}>
           {hours.map(h => (

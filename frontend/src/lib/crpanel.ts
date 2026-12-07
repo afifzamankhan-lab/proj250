@@ -1,4 +1,4 @@
-// SUST CSE Portal - CR Panel API client: lab booking + discussion (Usama - Day 7)
+// SUST CSE Portal - CR Panel er API client: lab booking + discussion (Usama, Day 7)
 import { API_BASE, ApiError, authFetch } from "@/lib/api";
 
 export interface Lab {
@@ -51,7 +51,7 @@ export interface ChatMessage {
   created_at: string;
 }
 
-// LabConflictError carries the booking that already holds the slot (HTTP 409).
+// LabConflictError: je booking slot ta dhore ase sheta shoho (HTTP 409).
 export class LabConflictError extends ApiError {
   booking: LabBooking | null;
   constructor(message: string, booking: LabBooking | null) {
@@ -127,7 +127,7 @@ export async function deleteMessage(id: string): Promise<void> {
   await readJson(await authFetch(`${API_BASE}/discussion/messages/${enc(id)}`, { method: "DELETE" }), "Could not delete");
 }
 
-// Lab hours shown on the timeline (same as the Go backend: 08:00 - 18:00)
+// timeline e lab er shomoy (Go backend er moto i: 08:00 - 18:00)
 export const OPEN_MIN = 8 * 60;
 export const CLOSE_MIN = 18 * 60;
 
