@@ -87,8 +87,11 @@ export interface LiveCurriculumAnalytics {
 }
 
 // ─── AUTH (JWT) ────────────────────────────────────────────────────────────────
-// Tokens are kept ONLY in memory (a JS variable), not in localStorage, so they are
-// not saved on disk and disappear when the tab is closed / refreshed.
+// The access token (15 minutes) is kept ONLY in memory (a JS variable).
+// The refresh token is also copied to sessionStorage, so a page refresh keeps
+// the user logged in. sessionStorage belongs to this one tab and is wiped when
+// the tab is closed (unlike localStorage), and the refresh token is single-use:
+// the server replaces it on every refresh and revokes it on logout.
 // The password itself is never stored anywhere in the browser.
 
 export interface StudentProfileData {
@@ -141,11 +144,53 @@ export interface GoogleLoginStepResult {
 
 let accessToken: string | null = null;
 let refreshToken: string | null = null;
+const SESSION_KEY = "sust-session";
 
 function storeTokens(data: AuthResult): AuthUser {
   accessToken = data.access_token;
   refreshToken = data.refresh_token;
+  try {
+    sessionStorage.setItem(SESSION_KEY, data.refresh_token);
+  } catch {
+    /* private mode: the login still works until the page is refreshed */
+  }
   return data.user;
+}
+
+function clearTokens() {
+  accessToken = null;
+  refreshToken = null;
+  try {
+    sessionStorage.removeItem(SESSION_KEY);
+  } catch {
+    /* nothing saved */
+  }
+}
+
+// restoreSession is called once when the page loads. If this tab was logged in
+// before the refresh, it trades the saved refresh token for a new token pair and
+// returns the user; otherwise null. The promise is shared, so React calling the
+// effect twice (dev mode) does not use the single-use token twice.
+let restoring: Promise<AuthUser | null> | null = null;
+export function restoreSession(): Promise<AuthUser | null> {
+  if (!restoring) {
+    restoring = (async () => {
+      let saved: string | null = null;
+      try {
+        saved = sessionStorage.getItem(SESSION_KEY);
+      } catch {
+        return null;
+      }
+      if (!saved) return null;
+      try {
+        return await postAuth("refresh", { refresh_token: saved });
+      } catch {
+        clearTokens();
+        return null;
+      }
+    })();
+  }
+  return restoring;
 }
 
 export class ApiError extends Error {
@@ -297,8 +342,8 @@ export async function fetchStudentsDirectory(batch?: string): Promise<AuthUser[]
 
 export async function logoutRequest(): Promise<void> {
   const rt = refreshToken;
-  accessToken = null;
-  refreshToken = null;
+  clearTokens();
+  restoring = null;
   if (!rt) return;
   try {
     await fetch(`${API_BASE}/auth/logout`, {
@@ -326,8 +371,7 @@ export async function authFetch(url: string, init: RequestInit = {}): Promise<Re
       await postAuth("refresh", { refresh_token: refreshToken });
       res = await fetch(url, withAuth());
     } catch {
-      accessToken = null;
-      refreshToken = null;
+      clearTokens();
     }
   }
   return res;

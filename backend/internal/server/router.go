@@ -163,6 +163,12 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		}
 		return list, nil
 	})
+	// Afif: a teacher removes students who did not register for their course.
+	if database != nil {
+		classService.SetRemovals(classroom.NewPostgresRemovalStore(database))
+	} else {
+		classService.SetRemovals(classroom.NewMemoryRemovalStore(filepath.Join(dataDir, "course_removals.json")))
+	}
 	classHandler := classroom.NewHandler(classService, func(ctx context.Context, userID string) (string, string) {
 		if u, err := authStore.FindByID(ctx, userID); err == nil {
 			return u.Email, studentName(ctx, userID)
@@ -305,6 +311,8 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/attendance", classHandler.MarkAttendance)
 				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/posts", classHandler.CreatePost)
 				t.Delete("/posts/{postID}", classHandler.DeletePost)
+				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/students/{reg}/remove", classHandler.RemoveStudent)
+				t.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/offerings/{id}/students/{reg}/restore", classHandler.RestoreStudent)
 			})
 
 			// Afif: course allocation, developer (admin) only.

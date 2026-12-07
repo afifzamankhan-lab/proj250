@@ -55,7 +55,7 @@ export default function CRElection() {
   if (!election) {
     return (
       <div style={box}>
-        <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111", marginBottom: 6 }}>CR Election</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 18, color: "#111111", marginBottom: 6 }}>CR Election</h3>
         <p style={{ fontSize: 14, color: "#737373" }}>There is no CR election for your batch right now. When the department opens one, you can vote here.</p>
         {error && <p style={{ fontSize: 13, color: "#111111", marginTop: 8 }}>{error}</p>}
       </div>
@@ -68,9 +68,9 @@ export default function CRElection() {
   return (
     <div style={box}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
-        <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111" }}>{election.title}</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>{election.title}</h3>
         <span style={{
-          alignSelf: "flex-start", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 4,
+          alignSelf: "flex-start", fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 4,
           background: "#f2f2f2", color: open ? "#111111" : "#525252",
         }}>{open ? "Voting open" : "Closed"}</span>
       </div>
@@ -84,8 +84,8 @@ export default function CRElection() {
             : "Voting is over. There was no single winner."}
       </p>
 
-      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
-      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
+      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 }}>{msg}</div>}
+      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 }}>{error}</div>}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {election.candidates.map(c => {
@@ -103,7 +103,7 @@ export default function CRElection() {
                   <input type="radio" name="cr-vote" checked={picked === c.reg_no} onChange={() => setPicked(c.reg_no)} />
                 )}
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700, color: "#111111" }}>
+                  <div style={{ fontWeight: 600, color: "#111111" }}>
                     {!open && ""}{c.name}
                   </div>
                   <div style={{ fontSize: 12, color: "#737373" }}>{c.reg_no}{mine ? " · your vote" : ""}</div>

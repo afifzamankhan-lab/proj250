@@ -91,11 +91,11 @@ export default function Discussion({ userName, isTeacher = false }: { userName: 
   return (
     <div className="chat-grid" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 16, minHeight: 480 }}>
       <div style={card}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#525252", marginBottom: 8 }}>CHANNELS</div>
+        <div style={{ fontSize: 12, fontWeight: 600, color: "#525252", marginBottom: 8 }}>CHANNELS</div>
         {channels.map(c => (
           <button key={c.id} onClick={() => setChannel(c.id)} style={{
             display: "block", width: "100%", textAlign: "left", padding: "8px 10px", marginBottom: 4, borderRadius: 4,
-            cursor: "pointer", fontWeight: 700, fontSize: 13,
+            cursor: "pointer", fontWeight: 600, fontSize: 13,
             background: c.id === channel ? "#f2f2f2" : "transparent",
             border: `1px solid ${c.id === channel ? "#111111" : "transparent"}`,
             color: c.id === channel ? "#111111" : "#525252",
@@ -121,11 +121,11 @@ export default function Discussion({ userName, isTeacher = false }: { userName: 
                 background: mine ? "#f2f2f2" : "#ffffff",
                 border: `1px solid ${mine ? "#d4d4d4" : "#e5e5e5"}`,
               }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#525252", display: "flex", gap: 6, alignItems: "center" }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "#525252", display: "flex", gap: 6, alignItems: "center" }}>
                   {m.author_name}
                   {m.author_role === "teacher" && <span style={{ color: "#111111" }}>Teacher</span>}
                   {m.is_cr && <span style={{ color: "#111111" }}>CR</span>}
-                  <span style={{ fontWeight: 600, color: "#a3a3a3" }}>{timeLabel(m.created_at)}</span>
+                  <span style={{ fontWeight: 500, color: "#a3a3a3" }}>{timeLabel(m.created_at)}</span>
                   {(mine || isTeacher) && (
                     <button onClick={() => remove(m.id)} title="Delete" style={{
                       background: "none", border: "none", color: "#111111", cursor: "pointer", fontSize: 12, padding: 0,
@@ -139,7 +139,7 @@ export default function Discussion({ userName, isTeacher = false }: { userName: 
           <div ref={bottomRef} />
         </div>
 
-        {error && <div style={{ color: "#111111", fontWeight: 700, fontSize: 13, marginTop: 8 }}>{error}</div>}
+        {error && <div style={{ color: "#111111", fontWeight: 600, fontSize: 13, marginTop: 8 }}>{error}</div>}
         {channel && (
           <form onSubmit={send} style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <input className="input-field" maxLength={1000} placeholder="Write a message…" value={text}

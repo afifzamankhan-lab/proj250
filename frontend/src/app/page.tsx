@@ -13,6 +13,7 @@ import {
   updateProfileRequest,
   fetchStudentsDirectory,
   logoutRequest,
+  restoreSession,
   AuthUser,
   LiveCurrentClass,
   LiveAttendanceProfile,
@@ -31,7 +32,34 @@ import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
-type View = "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
+type View = "loading" | "landing" | "login" | "signup" | "semester-select" | "dashboard" | "teacher";
+
+// Afif: what page this tab is on, so a refresh opens the same page again.
+// sessionStorage is per tab and is cleared when the tab is closed.
+const NAV_KEY = "sust-nav";
+const TAB_KEY = "sust-tab";
+function saveNav(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage blocked: refresh just goes to the start page */
+  }
+}
+function readNav<T>(key: string): T | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+export function clearNav() {
+  try {
+    [NAV_KEY, TAB_KEY, "sust-teacher-tab", "sust-teacher-course"].forEach(k => sessionStorage.removeItem(k));
+  } catch {
+    /* nothing saved */
+  }
+}
 type DashTab = "schedule" | "courses" | "transcript" | "profile" | "notices" | "classroom" | "settings" | "crpanel" | "election";
 
 interface User {
@@ -505,74 +533,7 @@ function formatDate(date: Date): string {
   });
 }
 
-function gradeColor(g: string): string {
-  if (g.startsWith("A")) return "#111111"; // Emerald
-  if (g.startsWith("B")) return "#111111"; // Blue
-  if (g.startsWith("C")) return "#111111"; // Amber
-  return "#525252";
-}
-
 // ─── SVG ICONS ─────────────────────────────────────────────────────────────────
-
-const IconGrad = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-    <path d="M6 12v5c3 3 9 3 12 0v-5"/>
-  </svg>
-);
-
-const IconCalendar = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-    <line x1="16" y1="2" x2="16" y2="6"/>
-    <line x1="8" y1="2" x2="8" y2="6"/>
-    <line x1="3" y1="10" x2="21" y2="10"/>
-  </svg>
-);
-
-const IconBook = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-  </svg>
-);
-
-const IconChart = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <line x1="18" y1="20" x2="18" y2="10"/>
-    <line x1="12" y1="20" x2="12" y2="4"/>
-    <line x1="6" y1="20" x2="6" y2="14"/>
-  </svg>
-);
-
-const IconUser = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-    <circle cx="12" cy="7" r="4"/>
-  </svg>
-);
-
-const IconClock = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <polyline points="12 6 12 12 16 14"/>
-  </svg>
-);
-
-const IconPin = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-    <circle cx="12" cy="10" r="3"/>
-  </svg>
-);
-
-const IconLogout = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-    <polyline points="16 17 21 12 16 7"/>
-    <line x1="21" y1="12" x2="9" y2="12"/>
-  </svg>
-);
 
 const IconLeft = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -583,12 +544,6 @@ const IconLeft = () => (
 const IconRight = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <polyline points="9 18 15 12 9 6"/>
-  </svg>
-);
-
-const IconCheck = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-    <polyline points="20 6 9 17 4 12"/>
   </svg>
 );
 
@@ -652,10 +607,8 @@ function LandingPage({
               borderRadius: 4,
               padding: "4px 12px",
               fontSize: 11,
-              fontWeight: 600,
+              fontWeight: 500,
               color: "#ffffff",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
               marginBottom: 10,
             }}
           >
@@ -665,9 +618,8 @@ function LandingPage({
           <h1
             style={{
               fontSize: "clamp(22px, 3.4vw, 30px)",
-              fontWeight: 700,
+              fontWeight: 600,
               color: "#ffffff",
-              letterSpacing: "-0.02em",
               marginBottom: 8,
               lineHeight: 1.25,
             }}
@@ -699,7 +651,7 @@ function LandingPage({
                 borderRadius: 4,
                 padding: "12px 34px",
                 fontSize: 15,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: "pointer",
                 boxShadow: "none",
                 transition: "all 0.15s ease",
@@ -717,7 +669,7 @@ function LandingPage({
                 borderRadius: 4,
                 padding: "12px 26px",
                 fontSize: 15,
-                fontWeight: 700,
+                fontWeight: 600,
                 cursor: "pointer",
                 transition: "all 0.15s ease",
               }}
@@ -738,11 +690,11 @@ function LandingPage({
             padding: "7px 22px",
           }}
         >
-          <span style={{ fontSize: 12, color: "#d4d4d4", fontWeight: 600 }}>
+          <span style={{ fontSize: 12, color: "#d4d4d4", fontWeight: 500 }}>
             Academic Project Developed by{" "}
-            <span style={{ color: "#ffffff", fontWeight: 700 }}>Afif Zaman Khan (2023331020)</span>
+            <span style={{ color: "#ffffff", fontWeight: 600 }}>Afif Zaman Khan (2023331020)</span>
             {" "}&amp;{" "}
-            <span style={{ color: "#ffffff", fontWeight: 700 }}>Usama (2023331088)</span>
+            <span style={{ color: "#ffffff", fontWeight: 600 }}>Usama (2023331088)</span>
           </span>
         </div>
       </main>
@@ -928,7 +880,7 @@ function AuthPage({
         }
       }}
       style={{
-        flex: 1, padding: "10px 14px", borderRadius: 4, fontWeight: 700, fontSize: 14,
+        flex: 1, padding: "10px 14px", borderRadius: 4, fontWeight: 600, fontSize: 14,
         border: "none", cursor: "pointer",
         background: mode === id ? "#ffffff" : "transparent",
         color: mode === id ? "#111111" : "#737373",
@@ -946,7 +898,7 @@ function AuthPage({
   return (
     <div style={{ minHeight: "100vh", background: "#fafafa", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "18px 24px" }}>
-        <button id="auth-back-btn" onClick={onBack} className="btn btn-ghost" style={{ fontSize: 14, gap: 6, fontWeight: 700 }}>
+        <button id="auth-back-btn" onClick={onBack} className="btn btn-ghost" style={{ fontSize: 14, gap: 6, fontWeight: 600 }}>
           <IconLeft /> Back to Home
         </button>
       </div>
@@ -958,14 +910,7 @@ function AuthPage({
           boxShadow: "none",
         }}>
           <div style={{ textAlign: "center", marginBottom: 20 }}>
-            <div style={{
-              width: 52, height: 52, borderRadius: 4, background: "#111111",
-              display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff",
-              margin: "0 auto 12px",
-            }}>
-              <IconGrad />
-            </div>
-            <h2 style={{ fontWeight: 700, fontSize: 22, color: "#111111", marginBottom: 2 }}>SUST CSE Portal</h2>
+            <h2 style={{ fontWeight: 600, fontSize: 22, color: "#111111", marginBottom: 2 }}>SUST CSE Portal</h2>
             <p style={{ color: "#737373", fontSize: 13 }}>
               {forgotOpen ? "Forgot your password?" : mode === "login" ? "Sign in to your account" : who === "teacher" ? "Create your teacher account" : "Create your student account"}
             </p>
@@ -990,12 +935,12 @@ function AuthPage({
               </div>
 
               {notice && (
-                <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 14, lineHeight: 1.5 }}>
+                <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 14, lineHeight: 1.5 }}>
                   {notice}
                 </div>
               )}
               {error && (
-                <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 14, lineHeight: 1.5 }}>
+                <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 14, lineHeight: 1.5 }}>
                   {error.charAt(0).toUpperCase() + error.slice(1)}
                 </div>
               )}
@@ -1010,7 +955,7 @@ function AuthPage({
                         type="button"
                         onClick={() => { setWho(w); setError(""); setNotice(""); setEmailToken(""); setOtp(""); }}
                         style={{
-                          flex: 1, padding: "8px 10px", borderRadius: 4, fontWeight: 700, fontSize: 13, cursor: "pointer",
+                          flex: 1, padding: "8px 10px", borderRadius: 4, fontWeight: 600, fontSize: 13, cursor: "pointer",
                           background: who === w ? "#f2f2f2" : "#ffffff", color: who === w ? "#111111" : "#737373",
                           border: `1px solid ${who === w ? "#111111" : "#d4d4d4"}`,
                         }}
@@ -1047,7 +992,7 @@ function AuthPage({
                     <label className="input-label">Email</label>
                     <div id="f-student-email" style={{
                       padding: "11px 14px", borderRadius: 4, border: "1px solid #e5e5e5", background: "#fafafa",
-                      fontSize: 14, fontWeight: 700, color: email ? "#111111" : "#a3a3a3", wordBreak: "break-all",
+                      fontSize: 14, fontWeight: 600, color: email ? "#111111" : "#a3a3a3", wordBreak: "break-all",
                     }}>
                       {email || "<registration number>@student.sust.edu"}
                     </div>
@@ -1091,7 +1036,7 @@ function AuthPage({
                       style={{
                         position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)",
                         background: "none", border: "none", cursor: "pointer", color: "#525252",
-                        fontSize: 12, fontWeight: 700,
+                        fontSize: 12, fontWeight: 600,
                       }}
                     >
                       {showPass ? "HIDE" : "SHOW"}
@@ -1122,12 +1067,12 @@ function AuthPage({
                       placeholder="6-digit code"
                       value={otp}
                       onChange={e => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }}
-                      style={{ letterSpacing: "0.3em", fontWeight: 700 }}
+                      style={{ fontWeight: 600 }}
                     />
                     <button
                       type="button"
                       onClick={() => { setEmailToken(""); setOtp(""); setNotice(""); }}
-                      style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#111111", fontSize: 13, fontWeight: 700 }}
+                      style={{ background: "none", border: "none", padding: 0, marginTop: 6, cursor: "pointer", color: "#111111", fontSize: 13, fontWeight: 600 }}
                     >
                       Didn&apos;t get it? Send a new code
                     </button>
@@ -1143,7 +1088,7 @@ function AuthPage({
                     id="forgot-password-link"
                     type="button"
                     onClick={() => { setError(""); setNotice(""); setForgotOpen(true); }}
-                    style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "#111111", fontSize: 14, fontWeight: 700 }}
+                    style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "#111111", fontSize: 14, fontWeight: 600 }}
                   >
                     Forgot password?
                   </button>
@@ -1170,196 +1115,64 @@ function SemesterSelectPage({
   onOpenProfile: () => void;
   onLogout: () => void;
 }) {
+  const th: React.CSSProperties = { textAlign: "left", padding: "10px 12px", fontSize: 13, color: "#737373", fontWeight: 500 };
+  const td: React.CSSProperties = { padding: "12px", fontSize: 14, color: "#111111", borderTop: "1px solid #e5e5e5" };
   return (
-    <div style={{ minHeight: "100vh", background: "#fafafa", display: "flex", flexDirection: "column" }}>
-      {/* Top Navbar */}
+    <div style={{ minHeight: "100vh", background: "#fafafa" }}>
       <header style={{
-        position: "sticky", top: 0, zIndex: 50, background: "rgba(255, 255, 255,0.98)",
-        backdropFilter: "blur(12px)", borderBottom: "1px solid #d4d4d4",
-        padding: "0 24px", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64
+        background: "#ffffff", borderBottom: "1px solid #d4d4d4", padding: "0 24px", height: 56,
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 36, height: 36, borderRadius: 4, background: "#111111", display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff" }}>
-            <IconGrad />
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: "#111111" }}>SUST CSE Academic Portal</div>
-            <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>{user.batchLabel} · Session {user.session} · Sylhet</div>
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontWeight: 700, fontSize: 14, color: "#111111", whiteSpace: "nowrap" }}>{user.name}</div>
-            <div style={{ fontSize: 12, color: "#525252" }}>Reg: {user.registration} · Sec {user.section}</div>
-          </div>
-          <button
-            id="sem-profile-btn"
-            onClick={onOpenProfile}
-            className="btn btn-secondary"
-            style={{ padding: "8px 12px", gap: 6, fontSize: 13, fontWeight: 700 }}
-          >
-            <IconUser /> My Profile
+        <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>SUST CSE Portal</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <button id="sem-profile-btn" onClick={onOpenProfile} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
+            Profile
           </button>
-          <button id="sem-logout-btn" onClick={onLogout} className="btn btn-ghost" style={{ padding: "8px 12px", gap: 6, fontSize: 13, fontWeight: 700 }}>
-            <IconLogout /> Logout
+          <button id="sem-logout-btn" onClick={onLogout} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
+            Log Out
           </button>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main style={{ flex: 1, maxWidth: 1060, margin: "0 auto", width: "100%", padding: "36px 20px" }}>
-        
-        {/* Welcome Banner */}
-        <div style={{
-          background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
-          padding: "24px 28px", marginBottom: 32, boxShadow: "none",
-          display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16
-        }}>
-          <div>
-            <div style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              background: "#f2f2f2", color: "#111111", padding: "4px 12px", borderRadius: 4,
-              fontSize: 12, fontWeight: 700, marginBottom: 8
-            }}>
-              <span>STUDENT VERIFIED</span>
-              <span>·</span>
-              <span>{user.batchLabel} ({user.session})</span>
-              <span>·</span>
-              <span>SECTION {user.section}</span>
-            </div>
-            <h1 style={{ fontSize: 26, fontWeight: 700, color: "#111111", letterSpacing: "-0.02em", marginBottom: 6 }}>
-              Welcome back, {user.name}!
-            </h1>
-            <p style={{ fontSize: 15, color: "#525252", fontWeight: 500, maxWidth: 680 }}>
-              Your active level is <strong>{user.currentSemester}</strong> ({user.authProvider === "google" ? "Signed in via Google" : "JWT Authenticated"}).
-              Select a semester below to explore courses, timetable, or view your profile.
-            </p>
-          </div>
-          <div style={{
-            background: "#f2f2f2", borderRadius: 4, padding: "12px 20px",
-            textAlign: "center", border: "1px solid #d4d4d4"
-          }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#525252", textTransform: "uppercase" }}>Cumulative CGPA</div>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "#111111" }}>{user.cgpa ?? "—"}</div>
-            <div style={{ fontSize: 11, color: "#737373", fontWeight: 600 }}>{user.currentSemester}</div>
-          </div>
+      <main style={{ maxWidth: 760, margin: "0 auto", padding: "32px 20px" }}>
+        <h1 style={{ fontSize: 22, fontWeight: 500, color: "#111111", marginBottom: 4 }}>{user.name}</h1>
+        <p style={{ fontSize: 14, color: "#525252", marginBottom: 28 }}>
+          {user.registration} · {user.batchLabel} ({user.session}) · Section {user.section} · CGPA {user.cgpa ?? "—"}
+        </p>
+
+        <h2 style={{ fontSize: 16, fontWeight: 500, color: "#111111", marginBottom: 10 }}>Semesters</h2>
+        <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr><th style={th}>Semester</th><th style={th}>Courses</th><th style={th}>Credits</th><th style={th}>GPA</th><th style={th}></th></tr>
+            </thead>
+            <tbody>
+              {ALL_SEMESTERS.map(sem => {
+                const isCurrent = sem.status === "current";
+                return (
+                  <tr key={sem.number} id={`semester-card-${sem.number}`}>
+                    <td style={td}>
+                      {sem.term}
+                      {isCurrent && <span style={{ color: "#737373" }}> · running</span>}
+                    </td>
+                    <td style={td}>{sem.courseCount}</td>
+                    <td style={td}>{sem.credits}</td>
+                    <td style={td}>{isCurrent ? "—" : sem.gpa.toFixed(2)}</td>
+                    <td style={{ ...td, textAlign: "right" }}>
+                      <button
+                        className={`btn ${isCurrent ? "btn-primary" : "btn-secondary"}`}
+                        style={{ padding: "6px 14px", fontSize: 13 }}
+                        onClick={() => onSelectSemester(sem.number)}
+                      >
+                        Open
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-
-        {/* Section Heading */}
-        <div style={{ marginBottom: 20 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 700, color: "#111111" }}>
-            Select Semester to View Data
-          </h2>
-          <p style={{ fontSize: 14, color: "#525252" }}>
-            Click on any semester card to explore its courses and academic details.
-          </p>
-        </div>
-
-        {/* 4 Semesters Grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 20 }}>
-          {ALL_SEMESTERS.map(sem => {
-            const isCurrent = sem.status === "current";
-            return (
-              <div
-                key={sem.number}
-                id={`semester-card-${sem.number}`}
-                onClick={() => onSelectSemester(sem.number)}
-                className={`semester-card ${isCurrent ? "active-sem" : ""}`}
-                style={{
-                  borderWidth: isCurrent ? 2.5 : 2,
-                  borderColor: isCurrent ? "#111111" : "#d4d4d4",
-                  background: isCurrent ? "#f2f2f2" : "#ffffff",
-                }}
-              >
-                <div>
-                  {/* Status Badge */}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#737373" }}>
-                      SESSION {sem.session}
-                    </span>
-                    {isCurrent ? (
-                      <span style={{
-                        display: "inline-flex", alignItems: "center", gap: 5,
-                        background: "#f2f2f2", color: "#111111", border: "1px solid #d4d4d4",
-                        padding: "3px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700
-                      }}>
-                        <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#111111" }} />
-                        CURRENT ACTIVE
-                      </span>
-                    ) : (
-                      <span style={{
-                        display: "inline-flex", alignItems: "center", gap: 4,
-                        background: "#f2f2f2", color: "#525252", border: "1px solid #d4d4d4",
-                        padding: "3px 9px", borderRadius: 4, fontSize: 11, fontWeight: 700
-                      }}>
-                        <IconCheck /> COMPLETED
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Title */}
-                  <h3 style={{ fontSize: 20, fontWeight: 700, color: "#111111", marginBottom: 4 }}>
-                    {sem.number === 1 && "1st Semester"}
-                    {sem.number === 2 && "2nd Semester"}
-                    {sem.number === 3 && "3rd Semester"}
-                    {sem.number === 4 && "4th Semester"}
-                  </h3>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#111111", marginBottom: 14 }}>
-                    {sem.term}
-                  </div>
-
-                  {/* Details */}
-                  <div style={{
-                    background: isCurrent ? "#ffffff" : "#fafafa",
-                    border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 14px", marginBottom: 16
-                  }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                      <span style={{ color: "#525252", fontWeight: 600 }}>Total Courses:</span>
-                      <strong style={{ color: "#111111" }}>{sem.courseCount} Courses</strong>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                      <span style={{ color: "#525252", fontWeight: 600 }}>Total Credits:</span>
-                      <strong style={{ color: "#111111" }}>{sem.credits} Cr</strong>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13 }}>
-                      <span style={{ color: "#525252", fontWeight: 600 }}>{isCurrent ? "Status:" : "Term GPA:"}</span>
-                      <strong style={{ color: "#111111" }}>
-                        {isCurrent ? "In Progress" : sem.gpa.toFixed(2)}
-                      </strong>
-                    </div>
-                  </div>
-
-                  {/* Highlights */}
-                  <div style={{ fontSize: 12, color: "#525252", fontWeight: 500, lineHeight: 1.5, marginBottom: 18 }}>
-                    {isCurrent ? (
-                      <span style={{ color: "#111111", fontWeight: 700 }}>
-                        Includes live class timetable, active courses &amp; routines!
-                      </span>
-                    ) : (
-                      <span>
-                        Key: {sem.courses.slice(0, 3).map(c => c.code).join(", ")}, etc.
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Button */}
-                <button
-                  className={`btn ${isCurrent ? "btn-primary" : "btn-secondary"}`}
-                  style={{ width: "100%", padding: "11px 16px", fontSize: 14, fontWeight: 700 }}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSelectSemester(sem.number);
-                  }}
-                >
-                  {isCurrent ? "Open 4th Semester (Live) →" : `View ${sem.number}${sem.number === 1 ? "st" : sem.number === 2 ? "nd" : "rd"} Semester →`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-
       </main>
     </div>
   );
@@ -1383,7 +1196,11 @@ function Dashboard({
   onLogout: () => void;
 }) {
   const is4thSem = selectedSemester === 4;
-  const [tab, setTab] = useState<DashTab>(initialTab || (is4thSem ? "schedule" : "courses"));
+  const [tab, setTab] = useState<DashTab>(() => {
+    const saved = readNav<DashTab>(TAB_KEY);
+    return initialTab || (saved && (saved !== "schedule" || is4thSem) ? saved : is4thSem ? "schedule" : "courses");
+  });
+  useEffect(() => saveNav(TAB_KEY, tab), [tab]);
 
   // Student Profile Editing & Batch 21-25 Directory State
   const [editingProfile, setEditingProfile] = useState(false);
@@ -1447,7 +1264,6 @@ function Dashboard({
   const [section, setSection] = useState<"A" | "B">(autoSection);
 
   // Day 2: Live Go Backend API States
-  const [backendConnected, setBackendConnected] = useState<boolean | null>(null);
   const [liveCurrent, setLiveCurrent] = useState<LiveCurrentClass | null>(null);
   const [liveAttendance, setLiveAttendance] = useState<LiveAttendanceProfile | null>(null);
   const [checkRoomName, setCheckRoomName] = useState<string>("Room 303");
@@ -1483,7 +1299,6 @@ function Dashboard({
     let isMounted = true;
     async function loadLiveData() {
       const isHealthy = await checkBackendHealth();
-      if (isMounted) setBackendConnected(isHealthy);
       if (isHealthy) {
         const cur = await fetchLiveCurrentClass(section);
         if (isMounted && cur) setLiveCurrent(cur);
@@ -1542,15 +1357,15 @@ function Dashboard({
   };
 
   const navItems: { id: DashTab; label: string }[] = [
-    ...(is4thSem ? [{ id: "schedule" as DashTab, label: "Daily Schedule" }] : []),
-    { id: "courses", label: is4thSem ? "2/2 Courses (10)" : `Sem ${selectedSemester} Courses` },
-    { id: "transcript", label: "Academic Records" },
-    { id: "classroom", label: "My Class & Attendance" },
-    { id: "notices", label: "Notice Board" },
-    { id: "crpanel", label: "CR Panel · Labs & Chat" },
+    ...(is4thSem ? [{ id: "schedule" as DashTab, label: "Schedule" }] : []),
+    { id: "courses", label: "Courses" },
+    { id: "transcript", label: "Results" },
+    { id: "classroom", label: "My Class" },
+    { id: "notices", label: "Notices" },
+    { id: "crpanel", label: "Labs & Chat" },
     { id: "election", label: "CR Election" },
-    { id: "profile", label: "Student Profile" },
-    { id: "settings", label: "Account & Security" },
+    { id: "profile", label: "Profile" },
+    { id: "settings", label: "Password" },
   ];
 
   const activeWeeklyGrid = section === "B" ? WEEKLY_GRID_B : WEEKLY_GRID_A;
@@ -1559,64 +1374,20 @@ function Dashboard({
 
   return (
     <div style={{ minHeight: "100vh", background: "#fafafa", display: "flex", flexDirection: "column" }}>
-      {/* Top Header */}
       <header className="dash-header" style={{
-        position: "sticky", top: 0, zIndex: 50, background: "rgba(255, 255, 255,0.98)",
-        backdropFilter: "blur(12px)", borderBottom: "1px solid #d4d4d4", padding: "0 28px",
-        display: "flex", alignItems: "center", justifyContent: "space-between", height: 64,
-        boxShadow: "none"
+        background: "#ffffff", borderBottom: "1px solid #d4d4d4", padding: "0 24px",
+        display: "flex", alignItems: "center", justifyContent: "space-between", height: 56, gap: 12,
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{
-            width: 38, height: 38, borderRadius: 4, background: "#111111",
-            display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff",
-            boxShadow: "none"
-          }}>
-            <IconGrad />
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#111111", letterSpacing: "-0.01em" }}>
-              SUST CSE Student Portal
-            </div>
-            <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>
-              {user.batchLabel} ({user.session}) · {user.currentSemester}
-            </div>
-          </div>
+        <div>
+          <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>SUST CSE Portal</div>
+          <div style={{ fontSize: 12, color: "#737373" }}>{user.batchLabel} · {currentSemInfo.term}</div>
         </div>
-
-        {/* Center: Semester & Section Badges */}
-        <div className="dash-badges" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {/* Day 2: live Go backend status */}
-          <span style={{ fontSize: 12, color: "#737373", fontWeight: 600, whiteSpace: "nowrap" }}>
-            {backendConnected ? "API connected" : "Offline mode"}
-          </span>
-          <button
-            onClick={onChangeSemester}
-            style={{
-              background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
-              padding: "5px 12px", fontSize: 13, fontWeight: 600, color: "#404040",
-              cursor: "pointer", whiteSpace: "nowrap"
-            }}
-          >
-            Switch Semester
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span className="hide-mobile" style={{ fontSize: 13, color: "#525252", marginRight: 4 }}>{user.name} ({user.registration})</span>
+          <button onClick={onChangeSemester} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
+            Semesters
           </button>
-        </div>
-
-        {/* Right User Bar */}
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontWeight: 700, fontSize: 14, color: "#111111", whiteSpace: "nowrap" }}>{user.name}</div>
-            <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>Roll: {user.registration}</div>
-          </div>
-          <button
-            id="dash-logout-btn"
-            onClick={onLogout}
-            style={{
-              background: "#ffffff", border: "1px solid #d4d4d4", color: "#111111",
-              borderRadius: 4, padding: "6px 14px", fontSize: 13, fontWeight: 600,
-              cursor: "pointer", whiteSpace: "nowrap"
-            }}
-          >
+          <button id="dash-logout-btn" onClick={onLogout} className="btn btn-secondary" style={{ padding: "6px 12px", fontSize: 13 }}>
             Log Out
           </button>
         </div>
@@ -1629,16 +1400,13 @@ function Dashboard({
           width: 240, background: "#ffffff", borderRight: "1px solid #d4d4d4",
           padding: "20px 14px", display: "flex", flexDirection: "column", gap: 6
         }}>
-          <div className="hide-mobile" style={{ fontSize: 11, fontWeight: 700, color: "#737373", padding: "0 10px 8px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-            Menu
-          </div>
           {navItems.map(item => (
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
               style={{
                 display: "flex", alignItems: "center", gap: 10, padding: "10px 14px",
-                borderRadius: 4, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 700,
+                borderRadius: 4, border: "none", cursor: "pointer", fontSize: 14, fontWeight: 600,
                 textAlign: "left", width: "100%", transition: "all 0.15s ease",
                 background: tab === item.id ? "#111111" : "transparent",
                 color: tab === item.id ? "#ffffff" : "#525252",
@@ -1649,21 +1417,6 @@ function Dashboard({
             </button>
           ))}
 
-          {/* Section Information Box in Sidebar */}
-          <div className="dash-aside-extra" style={{
-            marginTop: "auto", background: "#fafafa", border: "1px solid #e5e5e5",
-            borderRadius: 4, padding: "12px 14px"
-          }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#737373", textTransform: "uppercase", marginBottom: 4 }}>
-              Section Assignment
-            </div>
-            <div style={{ fontWeight: 700, fontSize: 14, color: "#111111", marginBottom: 2 }}>
-              Section {section} ({section === "B" ? "Even Roll" : "Odd Roll"})
-            </div>
-            <div style={{ fontSize: 11, color: "#737373", lineHeight: 1.4 }}>
-              Roll #{user.registration} ends in {parseInt(user.registration.slice(-2)) % 2 === 0 ? "even" : "odd"} digit &rarr; assigned Section {autoSection}.
-            </div>
-          </div>
         </aside>
 
         {/* Content Area */}
@@ -1688,10 +1441,7 @@ function Dashboard({
                       boxShadow: "none"
                     }} />
                     <div>
-                      <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#111111" }}>
-                        Real-Time Schedule Tracker (Section {liveCurrent.section})
-                      </div>
-                      <div style={{ fontSize: 15, fontWeight: 700, marginTop: 1 }}>
+                                            <div style={{ fontSize: 15, fontWeight: 600, marginTop: 1 }}>
                         {liveCurrent.status === "in_class" && liveCurrent.currentClass ? (
                           `Now in session: ${liveCurrent.currentClass.courseCode} — ${liveCurrent.currentClass.course}`
                         ) : liveCurrent.status === "between_classes" && liveCurrent.nextClass ? (
@@ -1708,10 +1458,10 @@ function Dashboard({
                   </div>
                   {liveCurrent.currentClass && (
                     <div style={{ display: "flex", gap: 8 }}>
-                      <span style={{ background: "rgba(255, 255, 255,0.18)", padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700 }}>
+                      <span style={{ background: "rgba(255, 255, 255,0.18)", padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
                         {liveCurrent.currentClass.room}
                       </span>
-                      <span style={{ background: "rgba(255, 255, 255,0.18)", padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700 }}>
+                      <span style={{ background: "rgba(255, 255, 255,0.18)", padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 600 }}>
                         {liveCurrent.currentClass.teacher}
                       </span>
                     </div>
@@ -1726,40 +1476,37 @@ function Dashboard({
               }}>
                 {/* Section Toggle */}
                 <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#525252" }}>
-                    Routine Section:
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#525252" }}>
+                    Section
                   </span>
                   <div style={{ display: "inline-flex", background: "#f2f2f2", padding: 3, borderRadius: 4, border: "1px solid #d4d4d4" }}>
                     <button
                       id="sec-b-btn"
                       onClick={() => setSection("B")}
                       style={{
-                        padding: "7px 18px", borderRadius: 4, fontSize: 13, fontWeight: 700,
+                        padding: "7px 18px", borderRadius: 4, fontSize: 13, fontWeight: 600,
                         border: "none", cursor: "pointer", transition: "all 0.15s ease",
                         background: section === "B" ? "#111111" : "transparent",
                         color: section === "B" ? "#ffffff" : "#525252",
                         boxShadow: "none"
                       }}
                     >
-                      Section B (Even Roll {autoSection === "B" ? "Yours" : ""})
+                      B (even roll){autoSection === "B" ? " · yours" : ""}
                     </button>
                     <button
                       id="sec-a-btn"
                       onClick={() => setSection("A")}
                       style={{
-                        padding: "7px 18px", borderRadius: 4, fontSize: 13, fontWeight: 700,
+                        padding: "7px 18px", borderRadius: 4, fontSize: 13, fontWeight: 600,
                         border: "none", cursor: "pointer", transition: "all 0.15s ease",
                         background: section === "A" ? "#111111" : "transparent",
                         color: section === "A" ? "#ffffff" : "#525252",
                         boxShadow: "none"
                       }}
                     >
-                      Section A (Odd Roll {autoSection === "A" ? "Yours" : ""})
+                      A (odd roll){autoSection === "A" ? " · yours" : ""}
                     </button>
                   </div>
-                  <span style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>
-                    {section === "B" ? "Showing routine for Even Roll Numbers (e.g. Afif 20, Usama 88)" : "Showing routine for Odd Roll Numbers (e.g. 01, 03, 19)"}
-                  </span>
                 </div>
 
                 {/* Mode Switcher: Daily Timeline vs Full Weekly Routine */}
@@ -1767,24 +1514,24 @@ function Dashboard({
                   <button
                     onClick={() => setScheduleMode("daily")}
                     style={{
-                      padding: "7px 16px", borderRadius: 4, fontSize: 13, fontWeight: 700,
+                      padding: "7px 16px", borderRadius: 4, fontSize: 13, fontWeight: 600,
                       border: "none", cursor: "pointer", transition: "all 0.15s ease",
                       background: scheduleMode === "daily" ? "#404040" : "transparent",
                       color: scheduleMode === "daily" ? "#ffffff" : "#525252",
                     }}
                   >
-                    Daily Timeline
+                    Day
                   </button>
                   <button
                     onClick={() => setScheduleMode("weekly")}
                     style={{
-                      padding: "7px 16px", borderRadius: 4, fontSize: 13, fontWeight: 700,
+                      padding: "7px 16px", borderRadius: 4, fontSize: 13, fontWeight: 600,
                       border: "none", cursor: "pointer", transition: "all 0.15s ease",
                       background: scheduleMode === "weekly" ? "#404040" : "transparent",
                       color: scheduleMode === "weekly" ? "#ffffff" : "#525252",
                     }}
                   >
-                    Official Weekly Routine Grid
+                    Week
                   </button>
                 </div>
               </div>
@@ -1802,12 +1549,11 @@ function Dashboard({
                     }}>
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                          <span style={{ color: "#111111" }}><IconCalendar /></span>
-                          <h2 style={{ fontWeight: 700, fontSize: 18, color: "#111111" }}>
-                            Daily Class Timetable — Section {section}
+                                                    <h2 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>
+                            Classes — Section {section}
                           </h2>
                         </div>
-                        <p style={{ color: "#404040", fontSize: 13, fontWeight: 600 }}>{formatDate(selectedDate)}</p>
+                        <p style={{ color: "#404040", fontSize: 13, fontWeight: 500 }}>{formatDate(selectedDate)}</p>
                       </div>
 
                       <div style={{ display: "flex", gap: 6 }}>
@@ -1852,8 +1598,7 @@ function Dashboard({
                         background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                         padding: "48px 24px", textAlign: "center", color: "#737373"
                       }}>
-                        <div style={{ fontSize: 36, marginBottom: 8 }}></div>
-                        <div style={{ fontWeight: 700, fontSize: 18, color: "#404040", marginBottom: 4 }}>
+                        <div style={{ fontWeight: 600, fontSize: 18, color: "#404040", marginBottom: 4 }}>
                           Weekend Recess (Friday &amp; Saturday)
                         </div>
                         <div style={{ fontSize: 14 }}>No academic classes scheduled on this day.</div>
@@ -1864,8 +1609,8 @@ function Dashboard({
                         padding: "48px 24px", textAlign: "center", color: "#737373"
                       }}>
                         <div style={{ fontSize: 36, marginBottom: 8 }}></div>
-                        <div style={{ fontWeight: 700, fontSize: 18, color: "#404040", marginBottom: 4 }}>
-                          No Classes Scheduled
+                        <div style={{ fontWeight: 600, fontSize: 18, color: "#404040", marginBottom: 4 }}>
+                          No classes
                         </div>
                         <div style={{ fontSize: 14 }}>
                           There are no classes scheduled for Section {section} on {BD_DAY_NAMES[selectedDate.getDay()]}.
@@ -1874,75 +1619,15 @@ function Dashboard({
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                         {schedule.map((s, i) => (
-                          <div
-                            key={i}
-                            style={{
-                              background: "#ffffff",
-                              border: "1px solid #d4d4d4",
-                              borderLeft: `6px solid ${"#111111"}`,
-                              borderRadius: 4,
-                              padding: "16px 20px",
-                              boxShadow: "none",
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "flex-start",
-                              gap: 12
-                            }}
-                          >
-                            <div style={{ flex: 1 }}>
-                              {/* Course Title */}
-                              <div style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 6 }}>
-                                {s.course}
-                              </div>
-
-                              {/* Course Code & Teacher */}
-                              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-                                <span style={{
-                                  background: s.type === "lab" ? "#fafafa" : "#f2f2f2",
-                                  border: `1px solid ${s.type === "lab" ? "#d4d4d4" : "#111111"}`,
-                                  color: "#111111",
-                                  fontSize: 13, fontWeight: 700, padding: "2px 8px", borderRadius: 4
-                                }}>
-                                  {s.courseCode}
-                                </span>
-                                <span style={{ fontSize: 13, color: "#525252", fontWeight: 700 }}>
-                                  Teacher: <span style={{ color: "#111111", fontWeight: 700 }}>{s.teacher}</span>
-                                </span>
-                              </div>
-
-                              {/* Badges: Time, Period, Room, Type */}
-                              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                                <span style={{
-                                  display: "inline-flex", alignItems: "center", gap: 5,
-                                  background: "#fafafa", border: "1px solid #d4d4d4",
-                                  padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700, color: "#404040"
-                                }}>
-                                  <IconClock /> {s.time} – {s.endTime}
-                                </span>
-
-                                <span style={{
-                                  background: "#f2f2f2", border: "1px solid #d4d4d4",
-                                  padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700, color: "#525252"
-                                }}>
-                                  {s.periods || "Scheduled Period"}
-                                </span>
-
-                                <span style={{
-                                  display: "inline-flex", alignItems: "center", gap: 5,
-                                  background: "#f2f2f2", border: "1px solid #e5e5e5",
-                                  padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700, color: "#111111"
-                                }}>
-                                  <IconPin /> {s.room}
-                                </span>
-
-                                <span style={{
-                                  background: s.type === "lab" ? "#f2f2f2" : "#e5e5e5",
-                                  border: `1px solid ${"#d4d4d4"}`,
-                                  color: "#111111",
-                                  padding: "4px 10px", borderRadius: 4, fontSize: 12, fontWeight: 700
-                                }}>
-                                  {s.type === "lab" ? "Sessional / Lab" : "Theory Lecture"}
-                                </span>
+                          <div key={i} style={{
+                            background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
+                            padding: "12px 16px", display: "flex", gap: 16, alignItems: "baseline", flexWrap: "wrap",
+                          }}>
+                            <div style={{ width: 150, fontSize: 13, color: "#525252" }}>{s.time} – {s.endTime}</div>
+                            <div style={{ flex: 1, minWidth: 220 }}>
+                              <div style={{ fontWeight: 500, fontSize: 15, color: "#111111" }}>{s.course}</div>
+                              <div style={{ fontSize: 13, color: "#737373", marginTop: 2 }}>
+                                {s.courseCode} · {s.type === "lab" ? "Lab" : "Theory"} · {s.room} · {s.teacher}
                               </div>
                             </div>
                           </div>
@@ -1959,7 +1644,7 @@ function Dashboard({
                     }}>
                       {/* Month navigation */}
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                        <span style={{ fontWeight: 700, fontSize: 14, color: "#111111" }}>
+                        <span style={{ fontWeight: 600, fontSize: 14, color: "#111111" }}>
                           {calBase.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
                         </span>
                         <div style={{ display: "flex", gap: 4 }}>
@@ -1983,7 +1668,7 @@ function Dashboard({
                       {/* Weekday headers */}
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 2, marginBottom: 4, textAlign: "center" }}>
                         {BD_DAY_NAMES_SHORT.map((day, i) => (
-                          <div key={i} style={{ fontSize: 11, fontWeight: 700, color: i === 5 || i === 6 ? "#111111" : "#737373", padding: "4px 0" }}>
+                          <div key={i} style={{ fontSize: 11, fontWeight: 600, color: i === 5 || i === 6 ? "#111111" : "#737373", padding: "4px 0" }}>
                             {day}
                           </div>
                         ))}
@@ -2031,7 +1716,7 @@ function Dashboard({
                       </div>
 
                       {/* Legend */}
-                      <div style={{ borderTop: "1px solid #e5e5e5", marginTop: 12, paddingTop: 10, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#737373", fontWeight: 700 }}>
+                      <div style={{ borderTop: "1px solid #e5e5e5", marginTop: 12, paddingTop: 10, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#737373", fontWeight: 600 }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#111111" }} />
                           Class Day
@@ -2045,19 +1730,17 @@ function Dashboard({
                       background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
                       padding: "16px 18px", marginBottom: 14, boxShadow: "none"
                     }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#737373", marginBottom: 6 }}>
-                        Classroom Vacancy Checker
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 6 }}>
+                        Is a room free now?
                       </div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#111111", marginBottom: 10 }}>
-                        Check if a lab or room is free right now:
-                      </div>
+                      
                       <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
                         <select
                           value={checkRoomName}
                           onChange={(e) => setCheckRoomName(e.target.value)}
                           style={{
                             flex: 1, padding: "7px 10px", borderRadius: 4, border: "1px solid #d4d4d4",
-                            fontSize: 13, fontWeight: 700, background: "#fafafa", color: "#111111"
+                            fontSize: 13, fontWeight: 600, background: "#fafafa", color: "#111111"
                           }}
                         >
                           <option value="Room 303">Room 303 (OOP Lab)</option>
@@ -2072,7 +1755,7 @@ function Dashboard({
                           disabled={isCheckingRoom}
                           style={{
                             background: "#111111", color: "#ffffff", border: "none",
-                            borderRadius: 4, padding: "7px 14px", fontSize: 13, fontWeight: 700,
+                            borderRadius: 4, padding: "7px 14px", fontSize: 13, fontWeight: 600,
                             cursor: "pointer", transition: "all 0.15s ease"
                           }}
                         >
@@ -2082,12 +1765,12 @@ function Dashboard({
 
                       {roomResult && (
                         <div style={{
-                          padding: "10px 12px", borderRadius: 4, fontSize: 12, fontWeight: 600,
+                          padding: "10px 12px", borderRadius: 4, fontSize: 12, fontWeight: 500,
                           background: roomResult.hasConflict ? "#f2f2f2" : "#fafafa",
                           border: `1px solid ${roomResult.hasConflict ? "#111111" : "#d4d4d4"}`,
                           color: "#111111"
                         }}>
-                          <div style={{ fontWeight: 700, marginBottom: 2 }}>
+                          <div style={{ fontWeight: 600, marginBottom: 2 }}>
                             {roomResult.hasConflict ? "Occupied Right Now" : "Vacant & Free to Use"}
                           </div>
                           <div>{roomResult.message}</div>
@@ -2102,16 +1785,16 @@ function Dashboard({
                         border: "1px solid #d4d4d4", borderRadius: 4,
                         padding: "16px 18px", boxShadow: "none"
                       }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", color: "#737373", marginBottom: 6 }}>
-                          Attendance & Safe-Bunks
+                        <div style={{ fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 6 }}>
+                          Attendance
                         </div>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
-                          <span style={{ fontSize: 22, fontWeight: 700, color: "#111111" }}>
+                          <span style={{ fontSize: 22, fontWeight: 600, color: "#111111" }}>
                             {liveAttendance.overallPercentage}%
                           </span>
                           <span style={{
                             background: "#f2f2f2", color: "#111111", border: "1px solid #d4d4d4",
-                            padding: "3px 8px", borderRadius: 4, fontSize: 11, fontWeight: 700
+                            padding: "3px 8px", borderRadius: 4, fontSize: 11, fontWeight: 600
                           }}>
                             {liveAttendance.overallStatus}
                           </span>
@@ -2131,21 +1814,21 @@ function Dashboard({
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                     <div>
-                      <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111" }}>
+                      <h3 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>
                         Official Routine Grid — 2/2 (Session 2023–24) · Section {section}
                       </h3>
-                      <p style={{ fontSize: 13, color: "#737373", fontWeight: 600 }}>
+                      <p style={{ fontSize: 13, color: "#737373", fontWeight: 500 }}>
                         Shahjalal University of Science &amp; Technology · Dept. of Computer Science &amp; Engineering
                       </p>
                     </div>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "#111111" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "#111111" }}>
                         <span style={{ width: 12, height: 12, borderRadius: 4, background: "#f2f2f2", border: "1px solid #d4d4d4" }} /> Lab Sessional
                       </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "#111111" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "#111111" }}>
                         <span style={{ width: 12, height: 12, borderRadius: 4, background: "#f2f2f2", border: "1px solid #111111" }} /> Theory Lecture
                       </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700, color: "#525252" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, color: "#525252" }}>
                         <span style={{ width: 12, height: 12, borderRadius: 4, background: "#f2f2f2", border: "1px solid #d4d4d4" }} /> Recess / Lunch
                       </span>
                     </div>
@@ -2155,34 +1838,34 @@ function Dashboard({
                   <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "center", fontSize: 12 }}>
                     <thead>
                       <tr style={{ background: "#fafafa", borderBottom: "1px solid #d4d4d4" }}>
-                        <th style={{ padding: "10px 8px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111", width: 90 }}>
+                        <th style={{ padding: "10px 8px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111", width: 90 }}>
                           Day
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           9:00 - 9:45 AM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           9:45 - 10:30 AM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           10:30 - 11:15 AM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           11:15 - 12:00 PM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           12:00 - 12:45 PM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, background: "#e5e5e5", color: "#525252", width: 85 }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, background: "#e5e5e5", color: "#525252", width: 85 }}>
                           12:45 - 1:45 PM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           1:45 - 2:30 PM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           2:30 - 3:15 PM
                         </th>
-                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 700, color: "#111111" }}>
+                        <th style={{ padding: "10px 4px", border: "1px solid #d4d4d4", fontWeight: 600, color: "#111111" }}>
                           3:15 - 4:00 PM
                         </th>
                       </tr>
@@ -2195,11 +1878,11 @@ function Dashboard({
                         return (
                           <tr key={dayName} style={{ background: isCurrentDay ? "#fafafa" : "#ffffff" }}>
                             <td style={{
-                              padding: "14px 8px", border: "1px solid #d4d4d4", fontWeight: 700,
+                              padding: "14px 8px", border: "1px solid #d4d4d4", fontWeight: 600,
                               color: "#111111", background: isCurrentDay ? "#f2f2f2" : "#fafafa"
                             }}>
                               {dayName}
-                              {isCurrentDay && <div style={{ fontSize: 10, color: "#111111", fontWeight: 700 }}>Today</div>}
+                              {isCurrentDay && <div style={{ fontSize: 10, color: "#111111", fontWeight: 600 }}>Today</div>}
                             </td>
 
                             {cells.map((cell, cIdx) => {
@@ -2210,7 +1893,7 @@ function Dashboard({
                                     colSpan={cell.colSpan}
                                     style={{
                                       padding: "10px 4px", border: "1px solid #d4d4d4",
-                                      background: "#f2f2f2", color: "#737373", fontWeight: 700, fontSize: 11
+                                      background: "#f2f2f2", color: "#737373", fontWeight: 600, fontSize: 11
                                     }}
                                   >
                                     Recess / Lunch
@@ -2225,7 +1908,7 @@ function Dashboard({
                                     colSpan={cell.colSpan}
                                     style={{
                                       padding: "10px 4px", border: "1px solid #d4d4d4",
-                                      background: "#ffffff", color: "#d4d4d4", fontWeight: 600
+                                      background: "#ffffff", color: "#d4d4d4", fontWeight: 500
                                     }}
                                   >
                                     —
@@ -2246,13 +1929,13 @@ function Dashboard({
                                     color: "#111111",
                                   }}
                                 >
-                                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 2 }}>
+                                  <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 2 }}>
                                     {cell.title}
                                   </div>
-                                  <div style={{ fontSize: 11, fontWeight: 700, color: "#111111" }}>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: "#111111" }}>
                                     {cell.room}
                                   </div>
-                                  <div style={{ fontSize: 11, fontWeight: 700, color: "#525252" }}>
+                                  <div style={{ fontSize: 11, fontWeight: 600, color: "#525252" }}>
                                     {cell.teacher}
                                   </div>
                                 </td>
@@ -2271,101 +1954,36 @@ function Dashboard({
           {/* TAB 2: COURSES */}
           {tab === "courses" && (
             <div>
-              <div style={{
-                background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
-                padding: "18px 22px", marginBottom: 16, boxShadow: "none",
-                display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10
-              }}>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                    <span style={{ color: "#111111" }}><IconBook /></span>
-                    <h2 style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>
-                      {currentSemInfo.term} Courses
-                    </h2>
-                  </div>
-                  <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>
-                    {is4thSem
-                      ? `Enrolled in 10 Courses · 22.0 Credit Hours · Assigned Section ${section} (${section === "B" ? "Even Roll Numbers" : "Odd Roll Numbers"})`
-                      : `Archived Course Records · ${currentSemInfo.credits} Credits · Completed`}
-                  </p>
-                </div>
-                {is4thSem && (
-                  <span style={{
-                    background: "#fafafa", border: "1px solid #d4d4d4", color: "#111111",
-                    padding: "6px 14px", borderRadius: 4, fontSize: 13, fontWeight: 700
-                  }}>
-                    Active Academic Session 2023–2024
-                  </span>
-                )}
-              </div>
-
-              {/* Course Cards Grid */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 16 }}>
-                {currentSemInfo.courses.map((course, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      background: "#ffffff", border: "1px solid #d4d4d4",
-                      borderLeft: `5px solid ${"#111111"}`,
-                      borderRadius: 4, padding: "18px 20px", boxShadow: "none",
-                      display: "flex", flexDirection: "column", justifyContent: "space-between"
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-                        <span style={{
-                          background: course.type === "lab" ? "#fafafa" : "#f2f2f2",
-                          border: `1px solid ${"#d4d4d4"}`,
-                          color: "#111111",
-                          fontWeight: 700, fontSize: 13, padding: "2px 8px", borderRadius: 4
-                        }}>
-                          {course.code}
-                        </span>
-                        <span style={{
-                          background: "#f2f2f2", color: "#525252",
-                          fontWeight: 700, fontSize: 12, padding: "2px 8px", borderRadius: 4
-                        }}>
-                          {course.credits} Credits
-                        </span>
-                      </div>
-
-                      <h3 style={{ fontWeight: 700, fontSize: 16, color: "#111111", marginBottom: 6, lineHeight: 1.3 }}>
-                        {course.name}
-                      </h3>
-
-                      <p style={{ color: "#525252", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-                        Faculty: <span style={{ color: "#111111", fontWeight: 700 }}>{course.teacher}</span>
-                      </p>
-                    </div>
-
-                    <div style={{ borderTop: "1px solid #f2f2f2", paddingTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700,
-                        color: "#111111"
-                      }}>
-                        {course.type === "lab" ? "Lab Sessional" : "Theory Lecture"}
-                      </span>
-                      <span style={{
-                        fontSize: 12, fontWeight: 700,
-                        color: is4thSem ? "#111111" : gradeColor(course.grade || "")
-                      }}>
-                        {is4thSem ? "Enrolled & In Progress" : `Grade: ${course.grade}`}
-                      </span>
-                    </div>
-                    {is4thSem && (
-                      <button
-                        onClick={() => handleOpenCourseModal(course.code)}
-                        style={{
-                          width: "100%", padding: "7px 12px", borderRadius: 4, fontSize: 12, fontWeight: 700,
-                          background: "#f2f2f2", color: "#404040", border: "1px solid #d4d4d4", cursor: "pointer",
-                          display: "flex", alignItems: "center", justifyContent: "center", gap: 6, transition: "all 0.15s ease"
-                        }}
-                      >
-                        <span>View Syllabus &amp; Lab Assignments</span> &rarr;
-                      </button>
-                    )}
-                  </div>
-                ))}
+              <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>{currentSemInfo.term} courses</h2>
+              <p style={{ color: "#737373", fontSize: 13, marginBottom: 14 }}>
+                {currentSemInfo.courses.length} courses · {currentSemInfo.credits} credits{is4thSem ? " · click a course for its syllabus" : ""}
+              </p>
+              <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", color: "#737373", fontSize: 13 }}>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Code</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Course</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Teacher</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Type</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Credits</th>
+                      {!is4thSem && <th style={{ padding: "10px 12px", fontWeight: 500 }}>Grade</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentSemInfo.courses.map((course, i) => (
+                      <tr key={i} onClick={is4thSem ? () => handleOpenCourseModal(course.code) : undefined}
+                        style={{ borderTop: "1px solid #e5e5e5", cursor: is4thSem ? "pointer" : "default" }}>
+                        <td style={{ padding: "10px 12px", whiteSpace: "nowrap", color: "#525252" }}>{course.code}</td>
+                        <td style={{ padding: "10px 12px", color: "#111111" }}>{course.name}</td>
+                        <td style={{ padding: "10px 12px", color: "#525252" }}>{course.teacher}</td>
+                        <td style={{ padding: "10px 12px", color: "#525252" }}>{course.type === "lab" ? "Lab" : "Theory"}</td>
+                        <td style={{ padding: "10px 12px", color: "#525252" }}>{course.credits}</td>
+                        {!is4thSem && <td style={{ padding: "10px 12px", color: "#111111" }}>{course.grade}</td>}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
               {inspectCourseCode && (
                 <CourseDetailModal
@@ -2384,42 +2002,27 @@ function Dashboard({
           {/* TAB 3: TRANSCRIPT */}
           {tab === "transcript" && (
             <div>
-              <div style={{
-                background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
-                padding: "18px 22px", marginBottom: 16, boxShadow: "none",
-                display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10
-              }}>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                    <span style={{ color: "#111111" }}><IconChart /></span>
-                    <h2 style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>Academic Transcript &amp; CGPA</h2>
-                  </div>
-                  <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>
-                    Official Semester-by-Semester Academic Records
-                  </p>
-                </div>
-                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                  <div style={{ background: "#f2f2f2", border: "1px solid #111111", borderRadius: 4, padding: "8px 16px", textAlign: "center" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#111111", textTransform: "uppercase" }}>Cumulative CGPA</div>
-                    <div style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>{user.cgpa ?? "—"}</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Semester Summary Cards */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14, marginBottom: 20 }}>
-                {ALL_SEMESTERS.slice(0, 3).map(sem => (
-                  <div key={sem.number} style={{
-                    background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4,
-                    padding: "16px 18px", boxShadow: "none"
-                  }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                      <span style={{ fontWeight: 700, fontSize: 14, color: "#111111" }}>Semester {sem.number}</span>
-                      <span style={{ fontWeight: 700, fontSize: 15, color: "#111111" }}>GPA: {sem.gpa}</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>{sem.credits} Credits Completed</div>
-                  </div>
-                ))}
+              <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>Results</h2>
+              <p style={{ color: "#737373", fontSize: 13, marginBottom: 14 }}>CGPA {user.cgpa ?? "—"}</p>
+              <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto", maxWidth: 560 }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+                  <thead>
+                    <tr style={{ textAlign: "left", color: "#737373", fontSize: 13 }}>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Semester</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Credits</th>
+                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>GPA</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ALL_SEMESTERS.slice(0, 3).map(sem => (
+                      <tr key={sem.number} style={{ borderTop: "1px solid #e5e5e5" }}>
+                        <td style={{ padding: "10px 12px", color: "#111111" }}>{sem.term}</td>
+                        <td style={{ padding: "10px 12px", color: "#525252" }}>{sem.credits}</td>
+                        <td style={{ padding: "10px 12px", color: "#111111" }}>{sem.gpa.toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -2434,8 +2037,7 @@ function Dashboard({
               }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
-                    <span style={{ color: "#111111" }}><IconUser /></span>
-                    <h2 style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>My Student Profile</h2>
+                                        <h2 style={{ fontWeight: 600, fontSize: 20, color: "#111111" }}>Profile</h2>
                   </div>
                   <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>
                     Authenticated via {user.authProvider === "google" ? "Google OAuth 2.0 + JWT" : "Bcrypt + Dual JWT"} · Batch {user.batch}
@@ -2457,7 +2059,7 @@ function Dashboard({
               {profileMsg && (
                 <div style={{
                   background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4,
-                  padding: "10px 14px", fontSize: 13, color: "#111111", fontWeight: 700,
+                  padding: "10px 14px", fontSize: 13, color: "#111111", fontWeight: 600,
                 }}>
                   {profileMsg}
                 </div>
@@ -2512,22 +2114,22 @@ function Dashboard({
                 <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 24, paddingBottom: 20, borderBottom: "1px solid #e5e5e5", flexWrap: "wrap" }}>
                   <div style={{
                     width: 72, height: 72, borderRadius: 4, background: "#f2f2f2",
-                    color: "#111111", fontWeight: 700, fontSize: 32, display: "flex",
+                    color: "#111111", fontWeight: 600, fontSize: 32, display: "flex",
                     alignItems: "center", justifyContent: "center", flexShrink: 0
                   }}>
                     {user.name.charAt(0)}
                   </div>
                   <div>
-                    <h3 style={{ fontWeight: 700, fontSize: 22, color: "#111111", marginBottom: 4 }}>{user.name}</h3>
-                    <p style={{ color: "#525252", fontSize: 14, fontWeight: 600 }}>{user.email}</p>
+                    <h3 style={{ fontWeight: 600, fontSize: 22, color: "#111111", marginBottom: 4 }}>{user.name}</h3>
+                    <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>{user.email}</p>
                     <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 4, background: "#f2f2f2", color: "#111111" }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 4, background: "#f2f2f2", color: "#111111" }}>
                         {user.batchLabel} ({user.session})
                       </span>
-                      <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 4, background: "#fafafa", color: "#111111" }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 4, background: "#fafafa", color: "#111111" }}>
                         Section {autoSection} ({autoSection === "B" ? "Even Roll" : "Odd Roll"})
                       </span>
-                      <span style={{ fontSize: 12, fontWeight: 700, padding: "4px 10px", borderRadius: 4, background: "#f2f2f2", color: "#404040" }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 4, background: "#f2f2f2", color: "#404040" }}>
                         {user.authProvider === "google" ? "Google Account" : "Password + JWT"}
                       </span>
                     </div>
@@ -2546,8 +2148,8 @@ function Dashboard({
                     { label: "Cumulative CGPA", val: user.cgpa?.toString() ?? "In Progress" },
                   ].map((item, i) => (
                     <div key={i} style={{ background: "#fafafa", padding: "12px 16px", borderRadius: 4, border: "1px solid #e5e5e5" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#737373", marginBottom: 4, textTransform: "uppercase" }}>{item.label}</div>
-                      <div style={{ fontWeight: 700, fontSize: 15, color: "#111111" }}>{item.val}</div>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 4 }}>{item.label}</div>
+                      <div style={{ fontWeight: 600, fontSize: 15, color: "#111111" }}>{item.val}</div>
                     </div>
                   ))}
                 </div>
@@ -2557,7 +2159,7 @@ function Dashboard({
               <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 22, boxShadow: "none" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
                   <div>
-                    <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111" }}>
+                    <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111" }}>
                       SUST CSE Active Batches Directory (21–25)
                     </h3>
                     <p style={{ fontSize: 12, color: "#737373" }}>
@@ -2578,7 +2180,7 @@ function Dashboard({
                         type="button"
                         onClick={() => setBatchFilter(b.val)}
                         style={{
-                          padding: "5px 11px", borderRadius: 4, fontSize: 12, fontWeight: 700, cursor: "pointer",
+                          padding: "5px 11px", borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: "pointer",
                           border: "1px solid #d4d4d4",
                           background: batchFilter === b.val ? "#111111" : "#fafafa",
                           color: batchFilter === b.val ? "#ffffff" : "#525252",
@@ -2598,10 +2200,10 @@ function Dashboard({
                       borderRadius: 4, padding: "10px 14px",
                     }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                        <span style={{ fontWeight: 700, fontSize: 13, color: "#111111" }}>{st.student?.full_name}</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: "#111111" }}>{st.student?.batch_label}</span>
+                        <span style={{ fontWeight: 600, fontSize: 13, color: "#111111" }}>{st.student?.full_name}</span>
+                        <span style={{ fontSize: 11, fontWeight: 600, color: "#111111" }}>{st.student?.batch_label}</span>
                       </div>
-                      <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>
+                      <div style={{ fontSize: 12, color: "#525252", fontWeight: 500 }}>
                         Roll: {st.student?.reg_no} · Sec {st.student?.section}
                       </div>
                       <div style={{ fontSize: 11, color: "#737373" }}>{st.email}</div>
@@ -2640,7 +2242,7 @@ function Dashboard({
 // ─── ROOT APP COMPONENT ────────────────────────────────────────────────────────
 
 export default function App() {
-  const [view, setView] = useState<View>("landing");
+  const [view, setView] = useState<View>("loading");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [presetReg, setPresetReg] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
@@ -2660,13 +2262,46 @@ export default function App() {
     // address must still contain the link on the second run.
     const id = requestAnimationFrame(() => {
       window.history.replaceState(null, "", url.pathname);
-      if (!login || !/^\d{6}$/.test(code)) return;
+      if (!login || !/^\d{6}$/.test(code)) {
+        setView("landing");
+        return;
+      }
       setResetLink({ login, code });
       setAuthMode("login");
       setView("login");
     });
     return () => cancelAnimationFrame(id);
   }, []);
+
+  // Afif: on page load, log this tab back in (if it was) and reopen its page.
+  useEffect(() => {
+    let active = true;
+    if (new URL(window.location.href).searchParams.get("reset") === "1") return; // handled above
+    const saved = readNav<{ view: View; semester: number }>(NAV_KEY);
+    restoreSession().then(u => {
+      if (!active) return;
+      if (!u) {
+        setView(saved?.view === "login" || saved?.view === "signup" ? saved.view : "landing");
+        if (saved?.view === "signup") setAuthMode("signup");
+        return;
+      }
+      const ui = toUiUser(u);
+      setUser(ui);
+      if (ui.role === "teacher" || ui.role === "admin") {
+        setView("teacher");
+      } else {
+        setSelectedSemester(saved?.semester || 4);
+        setView(saved?.view === "dashboard" ? "dashboard" : "semester-select");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== "loading") saveNav(NAV_KEY, { view, semester: selectedSemester });
+  }, [view, selectedSemester]);
 
   const handleAuthSuccess = useCallback((u: User) => {
     setUser(u);
@@ -2676,6 +2311,7 @@ export default function App() {
   }, []);
 
   const handleSelectSemester = useCallback((semNumber: number) => {
+    saveNav(TAB_KEY, null); // a new semester opens on its first tab
     setSelectedSemester(semNumber);
     setInitialTab(undefined);
     setView("dashboard");
@@ -2689,10 +2325,15 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     void logoutRequest(); // revokes the refresh token on the server
+    clearNav();
     setUser(null);
     setInitialTab(undefined);
     setView("landing");
   }, []);
+
+  if (view === "loading") {
+    return <div style={{ minHeight: "100vh" }} />;
+  }
 
   if (view === "landing") {
     return (

@@ -240,7 +240,7 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 | `/routines`, `/courses` | everyone | weekly grid, current class, room check, course details |
 | `/attendance` | student | per-course attendance, safe-bunk analysis |
 | `/notices` | all logged in; CR/teacher/admin post | feed, permissions, post, delete |
-| `/classroom` | student `/me`; teacher/admin `/teacher/*` | roster, take attendance, report, push updates |
+| `/classroom` | student `/me`; teacher/admin `/teacher/*` | roster, take attendance, report, push updates, remove a student who did not register (`POST /teacher/offerings/{id}/students/{reg}/remove` or `/restore`) |
 | `/labs` | all view; CR/teacher book | day schedule, book (409 on clash), cancel |
 | `/discussion` | channel members | channels, messages, post, delete |
 | `/auth/signup/send-code` | public | email a 6-digit code before signup |

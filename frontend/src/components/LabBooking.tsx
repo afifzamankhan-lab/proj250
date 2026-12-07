@@ -25,7 +25,7 @@ const card: React.CSSProperties = {
   background: "#ffffff", border: "1px solid #e5e5e5", borderRadius: 4, padding: 18,
   boxShadow: "none",
 };
-const label: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: "#525252", margin: "10px 0 5px", display: "block" };
+const label: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "#525252", margin: "10px 0 5px", display: "block" };
 
 const BATCH_COLORS: Record<string, string> = {
   "2021": "#111111", "2022": "#111111", "2023": "#111111", "2024": "#111111", "2025": "#111111",
@@ -115,7 +115,7 @@ export default function LabBooking({ userName }: { userName: string }) {
 
       {/* Timeline: one row per lab, coloured blocks = bookings */}
       <div style={card}>
-        <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#737373", fontWeight: 700 }}>
+        <div style={{ display: "flex", marginLeft: 90, position: "relative", height: 18, fontSize: 11, color: "#737373", fontWeight: 600 }}>
           {hours.map(h => (
             <span key={h} className={h % 2 ? "lab-hour-odd" : undefined} style={{ position: "absolute", left: `${((h * 60 - OPEN_MIN) / span) * 100}%`, transform: "translateX(-50%)" }}>
               {h}:00
@@ -124,17 +124,17 @@ export default function LabBooking({ userName }: { userName: string }) {
         </div>
         {(day?.labs ?? []).map(lab => (
           <div key={lab.id} style={{ display: "flex", alignItems: "center", marginTop: 8 }}>
-            <div style={{ width: 90, fontWeight: 700, fontSize: 13, color: "#111111" }}>{lab.name}</div>
+            <div style={{ width: 90, fontWeight: 600, fontSize: 13, color: "#111111" }}>{lab.name}</div>
             <div style={{ flex: 1, position: "relative", height: 46, background: "#f2f2f2", borderRadius: 4 }}>
               {day?.bookings.filter(b => b.lab_id === lab.id).map(b => (
                 <div key={b.id} title={`${b.start}–${b.end} · ${b.purpose} · ${b.booked_by_name}`} style={{
                   position: "absolute", top: 3, bottom: 3, borderRadius: 4, padding: "3px 6px", overflow: "hidden",
                   left: `${((toMin(b.start) - OPEN_MIN) / span) * 100}%`,
                   width: `${((toMin(b.end) - toMin(b.start)) / span) * 100}%`,
-                  background: BATCH_COLORS[b.batch] ?? "#525252", color: "#ffffff", fontSize: 11, fontWeight: 700, lineHeight: 1.3,
+                  background: BATCH_COLORS[b.batch] ?? "#525252", color: "#ffffff", fontSize: 11, fontWeight: 600, lineHeight: 1.3,
                 }}>
                   CSE {b.batch.slice(2)} · {b.start}–{b.end}
-                  <div style={{ fontWeight: 600, opacity: 0.9, whiteSpace: "nowrap" }}>{b.course_code || b.purpose}</div>
+                  <div style={{ fontWeight: 500, opacity: 0.9, whiteSpace: "nowrap" }}>{b.course_code || b.purpose}</div>
                 </div>
               ))}
             </div>
@@ -189,8 +189,8 @@ export default function LabBooking({ userName }: { userName: string }) {
             <span style={label}>Purpose</span>
             <input className="input-field" maxLength={100} placeholder="e.g. DSA Sessional makeup lab" value={form.purpose}
               onChange={e => setForm({ ...form, purpose: e.target.value })} />
-            {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{error}</div>}
-            {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10, fontSize: 13 }}>{flash}</div>}
+            {error && <div style={{ color: "#111111", fontWeight: 600, marginTop: 10, fontSize: 13 }}>{error}</div>}
+            {flash && <div style={{ color: "#111111", fontWeight: 600, marginTop: 10, fontSize: 13 }}>{flash}</div>}
             <button className="btn btn-primary" type="submit" disabled={busy} style={{ marginTop: 14, width: "100%" }}>
               {busy ? "Booking…" : `Book for ${date}`}
             </button>
@@ -198,7 +198,7 @@ export default function LabBooking({ userName }: { userName: string }) {
         ) : (
           <div style={{ ...card, fontSize: 14, color: "#525252" }}>
             You can see the lab schedule. Only your batch&apos;s <b>CR</b> or a <b>teacher</b> can book a lab.
-            {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{error}</div>}
+            {error && <div style={{ color: "#111111", fontWeight: 600, marginTop: 10 }}>{error}</div>}
           </div>
         )}
 
@@ -209,14 +209,14 @@ export default function LabBooking({ userName }: { userName: string }) {
             <div key={b.id} style={{ borderTop: "1px solid #e5e5e5", padding: "9px 0", display: "flex", justifyContent: "space-between", gap: 8 }}>
               <div>
                 <b style={{ fontSize: 13 }}>{b.lab_id.replace("lab-", "Lab ")} · {b.start}–{b.end}</b>
-                <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 700, color: BATCH_COLORS[b.batch] }}>CSE {b.batch.slice(2)}</span>
+                <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, color: BATCH_COLORS[b.batch] }}>CSE {b.batch.slice(2)}</span>
                 <div style={{ fontSize: 12, color: "#737373" }}>
                   {b.course_code && `${b.course_code} · `}{b.purpose} · by {b.booked_by_name}
                   {b.booked_by_role === "teacher" ? " (Teacher)" : " (CR)"}
                 </div>
               </div>
               {perms?.can_book && (b.booked_by_name === userName || !perms.is_cr) && (
-                <button onClick={() => cancel(b.id)} style={{ background: "none", border: "none", color: "#111111", fontWeight: 700, cursor: "pointer" }}>
+                <button onClick={() => cancel(b.id)} style={{ background: "none", border: "none", color: "#111111", fontWeight: 600, cursor: "pointer" }}>
                   Cancel
                 </button>
               )}

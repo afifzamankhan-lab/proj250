@@ -22,8 +22,8 @@ const ROLE_STYLE: Record<string, { bg: string; color: string }> = {
 function Stat({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div style={{ ...card, flex: 1, minWidth: 150 }}>
-      <div style={{ fontSize: 12, fontWeight: 700, color: "#737373" }}>{label}</div>
-      <div style={{ fontSize: 30, fontWeight: 700, color }}>{value}</div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "#737373" }}>{label}</div>
+      <div style={{ fontSize: 30, fontWeight: 600, color }}>{value}</div>
     </div>
   );
 }
@@ -38,7 +38,7 @@ export function AdminOverviewTab() {
       .catch(err => setError(err instanceof Error ? err.message : "Could not load the overview"));
   }, []);
 
-  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{error}</div>;
+  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 600 }}>{error}</div>;
   if (!data) return <div style={card}>Loading…</div>;
 
   const batches = Object.keys(data.students_by_batch).sort();
@@ -52,14 +52,14 @@ export function AdminOverviewTab() {
         <Stat label="Locked accounts" value={data.locked_accounts} color={"#111111"} />
       </div>
       <div style={card}>
-        <div style={{ fontWeight: 700, color: "#111111", marginBottom: 12 }}>Students per batch</div>
+        <div style={{ fontWeight: 600, color: "#111111", marginBottom: 12 }}>Students per batch</div>
         {batches.map(b => (
           <div key={b} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <span style={{ width: 70, fontSize: 13, fontWeight: 700, color: "#525252" }}>CSE {b.slice(2)}</span>
+            <span style={{ width: 70, fontSize: 13, fontWeight: 600, color: "#525252" }}>CSE {b.slice(2)}</span>
             <div style={{ flex: 1, background: "#f2f2f2", borderRadius: 4, height: 14 }}>
               <div style={{ width: `${(data.students_by_batch[b] / max) * 100}%`, background: "#111111", height: 14, borderRadius: 4 }} />
             </div>
-            <span style={{ width: 30, fontSize: 13, fontWeight: 700, color: "#111111", textAlign: "right" }}>
+            <span style={{ width: 30, fontSize: 13, fontWeight: 600, color: "#111111", textAlign: "right" }}>
               {data.students_by_batch[b]}
             </span>
           </div>
@@ -117,8 +117,8 @@ export function AdminUsersTab() {
           {["2021", "2022", "2023", "2024", "2025"].map(b => <option key={b} value={b}>CSE {b.slice(2)}</option>)}
         </select>
       </div>
-      {flash && <div style={{ ...card, marginBottom: 12, color: "#111111", fontWeight: 700 }}>{flash}</div>}
-      {error && <div style={{ ...card, marginBottom: 12, color: "#111111", fontWeight: 700 }}>{error}</div>}
+      {flash && <div style={{ ...card, marginBottom: 12, color: "#111111", fontWeight: 600 }}>{flash}</div>}
+      {error && <div style={{ ...card, marginBottom: 12, color: "#111111", fontWeight: 600 }}>{error}</div>}
       {!users && !error && <div style={card}>Loading…</div>}
       {users && (
         <div style={{ ...card, padding: 0, overflowX: "auto" }}>
@@ -126,7 +126,7 @@ export function AdminUsersTab() {
             <thead>
               <tr style={{ background: "#fafafa", textAlign: "left", color: "#525252" }}>
                 {["Name", "Reg no / Email", "Role", "Batch", "Status", ""].map(h => (
-                  <th key={h} style={{ padding: "10px 14px", fontWeight: 700 }}>{h}</th>
+                  <th key={h} style={{ padding: "10px 14px", fontWeight: 600 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -135,22 +135,22 @@ export function AdminUsersTab() {
                 const rs = ROLE_STYLE[u.role] ?? { bg: "#f2f2f2", color: "#525252" };
                 return (
                   <tr key={u.id} style={{ borderTop: "1px solid #e5e5e5" }}>
-                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "#111111" }}>{u.name || "—"}</td>
+                    <td style={{ padding: "10px 14px", fontWeight: 600, color: "#111111" }}>{u.name || "—"}</td>
                     <td style={{ padding: "10px 14px", color: "#525252" }}>{u.reg_no || u.email}</td>
                     <td style={{ padding: "10px 14px" }}>
-                      <span style={{ background: rs.bg, color: rs.color, padding: "3px 10px", borderRadius: 4, fontWeight: 700, fontSize: 12 }}>
+                      <span style={{ background: rs.bg, color: rs.color, padding: "3px 10px", borderRadius: 4, fontWeight: 600, fontSize: 12 }}>
                         {u.role}
                       </span>
                     </td>
                     <td style={{ padding: "10px 14px", color: "#525252" }}>{u.batch ? `CSE ${u.batch.slice(2)}` : "—"}</td>
-                    <td style={{ padding: "10px 14px", fontWeight: 700, color: "#111111" }}>
+                    <td style={{ padding: "10px 14px", fontWeight: 600, color: "#111111" }}>
                       {u.locked ? "Locked" : u.failed_attempts > 0 ? `${u.failed_attempts} wrong tries` : "Active"}
                     </td>
                     <td style={{ padding: "10px 14px" }}>
                       {(u.locked || u.failed_attempts > 0) && (
                         <button onClick={() => unlock(u)} style={{
                           background: "#111111", color: "#ffffff", border: "none", borderRadius: 4,
-                          padding: "6px 12px", fontWeight: 700, fontSize: 12, cursor: "pointer",
+                          padding: "6px 12px", fontWeight: 600, fontSize: 12, cursor: "pointer",
                         }}>Unlock</button>
                       )}
                     </td>

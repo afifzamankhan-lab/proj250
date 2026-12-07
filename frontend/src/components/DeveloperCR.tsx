@@ -13,8 +13,8 @@ import {
 const BATCHES = ["2021", "2022", "2023", "2024", "2025"];
 
 const card: React.CSSProperties = { background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 };
-const okBox: React.CSSProperties = { background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 };
-const errBox: React.CSSProperties = { background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 };
+const okBox: React.CSSProperties = { background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 };
+const errBox: React.CSSProperties = { background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 };
 
 // Approved students of one batch (for the CR and candidate pickers), cached per batch.
 function useBatchStudents() {
@@ -76,7 +76,7 @@ export function CRManagerTab() {
 
   return (
     <div style={card}>
-      <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 4 }}>Batch CRs</h3>
+      <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 4 }}>Batch CRs</h3>
       <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
         One CR per batch. The CR approves new students of their own batch and books labs. Change it every year here, or run a CR Election.
       </p>
@@ -93,9 +93,9 @@ export function CRManagerTab() {
               display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
               border: "1px solid #e5e5e5", borderRadius: 4, padding: "12px 14px",
             }}>
-              <div style={{ width: 70, fontWeight: 700, color: "#111111" }}>{batchName(batch)}</div>
+              <div style={{ width: 70, fontWeight: 600, color: "#111111" }}>{batchName(batch)}</div>
               <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: "#111111", fontSize: 14 }}>
+                <div style={{ fontWeight: 600, color: "#111111", fontSize: 14 }}>
                   {current?.reg_no ? current.name || current.reg_no : <span style={{ color: "#a3a3a3" }}>No CR yet</span>}
                 </div>
                 {current?.reg_no && <div style={{ fontSize: 12, color: "#737373" }}>{current.reg_no}</div>}
@@ -188,7 +188,7 @@ export function ElectionsTab() {
       {error && <div style={{ ...errBox, marginBottom: 0 }}>{error}</div>}
 
       <div style={card}>
-        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 4 }}>Open a CR Election</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 4 }}>Open a CR Election</h3>
         <p style={{ fontSize: 13, color: "#737373", marginBottom: 14 }}>
           Pick a batch and at least 2 candidates. Only students of that batch can vote, one vote each. Close it when voting is over, then appoint the winner as CR.
         </p>
@@ -216,12 +216,12 @@ export function ElectionsTab() {
           <button className="btn btn-primary" disabled={picked.length < 2 || hasOpen || busy === "open"} onClick={() => void open()}>
             {busy === "open" ? "Opening…" : `Open voting (${picked.length} candidates)`}
           </button>
-          {hasOpen && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>{batchName(batch)} already has an open election.</span>}
+          {hasOpen && <span style={{ fontSize: 13, color: "#111111", fontWeight: 500 }}>{batchName(batch)} already has an open election.</span>}
         </div>
       </div>
 
       <div style={card}>
-        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111", marginBottom: 12 }}>Elections</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111", marginBottom: 12 }}>Elections</h3>
         {elections.length === 0 && <p style={{ fontSize: 14, color: "#737373" }}>No elections yet.</p>}
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {elections.map(e => {
@@ -231,13 +231,13 @@ export function ElectionsTab() {
               <div key={e.id} style={{ border: "1px solid #e5e5e5", borderRadius: 4, padding: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
                   <div>
-                    <div style={{ fontWeight: 700, color: "#111111" }}>{e.title}</div>
+                    <div style={{ fontWeight: 600, color: "#111111" }}>{e.title}</div>
                     <div style={{ fontSize: 12, color: "#737373" }}>
                       {batchName(e.batch)} · {e.total_votes} vote{e.total_votes === 1 ? "" : "s"} · opened {new Date(e.created_at).toLocaleDateString()}
                     </div>
                   </div>
                   <span style={{
-                    alignSelf: "flex-start", fontSize: 12, fontWeight: 700, padding: "3px 10px", borderRadius: 4,
+                    alignSelf: "flex-start", fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 4,
                     background: "#f2f2f2", color: e.status === "open" ? "#111111" : "#525252",
                   }}>{e.status === "open" ? "Voting open" : "Closed"}</span>
                 </div>
@@ -247,7 +247,7 @@ export function ElectionsTab() {
                     <div key={c.reg_no} style={{ marginBottom: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#525252" }}>
                         <span>{""}<b>{c.name}</b> · {c.reg_no}</span>
-                        <span style={{ fontWeight: 700 }}>{c.votes} ({pct}%)</span>
+                        <span style={{ fontWeight: 600 }}>{c.votes} ({pct}%)</span>
                       </div>
                       <div style={{ height: 6, background: "#f2f2f2", borderRadius: 4, overflow: "hidden" }}>
                         <div style={{ width: `${pct}%`, height: "100%", background: "#111111" }} />
@@ -273,8 +273,8 @@ export function ElectionsTab() {
                       Appoint {winner.name} as CR
                     </button>
                   )}
-                  {appointed && <span style={{ fontSize: 13, color: "#111111", fontWeight: 700 }}>{winner?.name} is the CR of {batchName(e.batch)}</span>}
-                  {e.status === "closed" && !winner && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>No single winner (tie or no votes). Open a new election.</span>}
+                  {appointed && <span style={{ fontSize: 13, color: "#111111", fontWeight: 600 }}>{winner?.name} is the CR of {batchName(e.batch)}</span>}
+                  {e.status === "closed" && !winner && <span style={{ fontSize: 13, color: "#111111", fontWeight: 500 }}>No single winner (tie or no votes). Open a new election.</span>}
                 </div>
               </div>
             );

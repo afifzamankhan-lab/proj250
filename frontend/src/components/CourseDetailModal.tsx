@@ -42,17 +42,17 @@ export default function CourseDetailModal({ code, data, loading, submittingId, s
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#111111" }}>{code}</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: "#111111" }}>{data?.course.name ?? "Course details"}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: "#111111" }}>{code}</div>
+            <div style={{ fontSize: 20, fontWeight: 600, color: "#111111" }}>{data?.course.name ?? "Course details"}</div>
           </div>
           <button onClick={onClose} aria-label="Close" style={{
             background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "6px 12px",
-            fontWeight: 700, cursor: "pointer", color: "#525252",
+            fontWeight: 600, cursor: "pointer", color: "#525252",
           }}>×</button>
         </div>
 
         {loading && <div style={box}>Loading syllabus…</div>}
-        {!loading && !data && <div style={{ ...box, color: "#111111", fontWeight: 700 }}>Could not load this course. Please try again.</div>}
+        {!loading && !data && <div style={{ ...box, color: "#111111", fontWeight: 600 }}>Could not load this course. Please try again.</div>}
 
         {!loading && data && (
           <>
@@ -65,35 +65,35 @@ export default function CourseDetailModal({ code, data, loading, submittingId, s
                 ["Marks", `Attendance ${data.course.evaluation.attendance} · CT ${data.course.evaluation.classTests} · Final ${data.course.evaluation.semesterFinal}`],
               ].map(([k, v]) => (
                 <div key={k} style={{ ...box, marginBottom: 0, flex: "1 1 200px" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#737373" }}>{k}</div>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#111111" }}>{v}</div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: "#737373" }}>{k}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: "#111111" }}>{v}</div>
                 </div>
               ))}
             </div>
 
-            <div style={{ fontWeight: 700, color: "#111111", margin: "4px 0 8px" }}>Weekly syllabus</div>
+            <div style={{ fontWeight: 600, color: "#111111", margin: "4px 0 8px" }}>Weekly syllabus</div>
             {data.syllabus.map(t => (
               <div key={t.week} style={{ ...box, display: "flex", gap: 12 }}>
                 <div style={{
                   minWidth: 54, height: 30, borderRadius: 4, background: "#f2f2f2", color: "#111111",
-                  fontWeight: 700, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center",
+                  fontWeight: 600, fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center",
                 }}>Week {t.week}</div>
                 <div>
-                  <div style={{ fontWeight: 700, color: "#111111", fontSize: 14 }}>{t.title}</div>
+                  <div style={{ fontWeight: 600, color: "#111111", fontSize: 14 }}>{t.title}</div>
                   <div style={{ fontSize: 13, color: "#525252" }}>{t.description}</div>
                   <div style={{ fontSize: 12, color: "#737373", marginTop: 2 }}>{t.reference}</div>
                 </div>
               </div>
             ))}
 
-            <div style={{ fontWeight: 700, color: "#111111", margin: "16px 0 8px" }}>Lab assignments</div>
+            <div style={{ fontWeight: 600, color: "#111111", margin: "16px 0 8px" }}>Lab assignments</div>
             {data.assignments.length === 0 && <div style={box}>No lab assignments for this course.</div>}
             {data.assignments.map(a => {
               const done = a.submitted || submittedId === a.id;
               return (
                 <div key={a.id} style={{ ...box, display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                   <div style={{ flex: "1 1 300px" }}>
-                    <div style={{ fontWeight: 700, color: "#111111", fontSize: 14 }}>{a.title}</div>
+                    <div style={{ fontWeight: 600, color: "#111111", fontSize: 14 }}>{a.title}</div>
                     <div style={{ fontSize: 13, color: "#525252" }}>{a.description}</div>
                     <div style={{ fontSize: 12, color: "#737373", marginTop: 2 }}>
                       Due {a.dueDate} · {a.maxMarks} marks · {a.labRoom}
@@ -103,7 +103,7 @@ export default function CourseDetailModal({ code, data, loading, submittingId, s
                     disabled={done || submittingId === a.id}
                     onClick={() => onSubmit(a.id)}
                     style={{
-                      alignSelf: "center", border: "none", borderRadius: 4, padding: "9px 16px", fontWeight: 700, fontSize: 13,
+                      alignSelf: "center", border: "none", borderRadius: 4, padding: "9px 16px", fontWeight: 600, fontSize: 13,
                       cursor: done ? "default" : "pointer",
                       background: done ? "#f2f2f2" : "#111111", color: done ? "#111111" : "#ffffff",
                     }}

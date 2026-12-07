@@ -46,7 +46,7 @@ export default function CRPanel({ userName }: { userName: string }) {
 
   const tabBtn = (id: View, text: string) => (
     <button onClick={() => setView(id)} style={{
-      padding: "8px 16px", borderRadius: 4, fontWeight: 700, fontSize: 13, cursor: "pointer",
+      padding: "8px 16px", borderRadius: 4, fontWeight: 600, fontSize: 13, cursor: "pointer",
       background: view === id ? "#111111" : "#ffffff", color: view === id ? "#ffffff" : "#525252",
       border: `1px solid ${view === id ? "#111111" : "#d4d4d4"}`,
     }}>{text}</button>

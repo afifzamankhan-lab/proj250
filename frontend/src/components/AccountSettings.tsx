@@ -56,21 +56,21 @@ export default function AccountSettings({ email, regNo, authProvider, onLoggedOu
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div style={card}>
-        <h2 style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>Account &amp; Security</h2>
+        <h2 style={{ fontWeight: 600, fontSize: 20, color: "#111111" }}>Account &amp; Security</h2>
         <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>
           {regNo} · {email} · signed in with {authProvider === "google" ? "Google" : "password"}
         </p>
       </div>
 
       <div style={card}>
-        <h3 style={{ fontWeight: 700, fontSize: 16, color: "#111111", marginBottom: 10 }}>Change password</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 16, color: "#111111", marginBottom: 10 }}>Change password</h3>
         {authProvider === "google" && (
           <p style={{ fontSize: 13, color: "#525252", marginBottom: 10 }}>
             You signed up with Google, so you have no password yet. Use <b>Forgot password</b> on the login page to set one by email code.
           </p>
         )}
         {done ? (
-          <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 14px", color: "#111111", fontWeight: 700 }}>
+          <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 14px", color: "#111111", fontWeight: 600 }}>
             Password changed. For safety you are being logged out of every device; please log in again.
           </div>
         ) : (
@@ -82,7 +82,7 @@ export default function AccountSettings({ email, regNo, authProvider, onLoggedOu
             <div>
               <label className="input-label">New password</label>
               <input id="cp-new" className="input-field" type="password" value={pw} onChange={e => { setError(""); setPw(e.target.value); }} />
-              <span style={{ fontSize: 12, color: pw && problems.length === 0 ? "#111111" : "#737373", fontWeight: 600 }}>
+              <span style={{ fontSize: 12, color: pw && problems.length === 0 ? "#111111" : "#737373", fontWeight: 500 }}>
                 {pw && problems.length === 0 ? "Strong enough" : "At least 8 characters, with a letter and a digit."}
               </span>
             </div>
@@ -90,7 +90,7 @@ export default function AccountSettings({ email, regNo, authProvider, onLoggedOu
               <label className="input-label">Confirm new password</label>
               <input id="cp-new2" className="input-field" type="password" value={pw2} onChange={e => { setError(""); setPw2(e.target.value); }} />
             </div>
-            {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 700 }}>{error}</div>}
+            {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 600 }}>{error}</div>}
             <button type="submit" className="btn btn-primary" disabled={saving || authProvider === "google"}>
               {saving ? "Updating…" : "Update password"}
             </button>
@@ -99,13 +99,13 @@ export default function AccountSettings({ email, regNo, authProvider, onLoggedOu
       </div>
 
       <div style={card}>
-        <h3 style={{ fontWeight: 700, fontSize: 16, color: "#111111", marginBottom: 10 }}>How your account is protected</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 16, color: "#111111", marginBottom: 10 }}>How your account is protected</h3>
         <ul style={{ display: "flex", flexDirection: "column", gap: 10, listStyle: "none", padding: 0 }}>
           {SECURITY_FEATURES.map(f => (
             <li key={f.title} style={{ display: "flex", gap: 10 }}>
-              <span style={{ color: "#111111", fontWeight: 700 }}>-</span>
+              <span style={{ color: "#111111", fontWeight: 600 }}>-</span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14, color: "#111111" }}>{f.title}</div>
+                <div style={{ fontWeight: 600, fontSize: 14, color: "#111111" }}>{f.title}</div>
                 <div style={{ fontSize: 13, color: "#525252" }}>{f.detail}</div>
               </div>
             </li>

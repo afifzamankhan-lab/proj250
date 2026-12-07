@@ -42,7 +42,7 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
     return [...upcoming, ...rest];
   }, [data]);
 
-  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{error}</div>;
+  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 600 }}>{error}</div>;
   if (!data) return <div style={card}>Loading your class…</div>;
 
   const overall = STATUS_STYLE[data.overall_status] ?? STATUS_STYLE.NO_CLASSES_YET;
@@ -57,8 +57,8 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
           </div>
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: overall.text }}>{data.overall_percentage}%</div>
-          <span style={{ padding: "3px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700,
+          <div style={{ fontSize: 28, fontWeight: 600, color: overall.text }}>{data.overall_percentage}%</div>
+          <span style={{ padding: "3px 10px", borderRadius: 4, fontSize: 11, fontWeight: 600,
             background: overall.bg, border: `1px solid ${overall.border}`, color: overall.text }}>{overall.label}</span>
         </div>
       </div>
@@ -68,8 +68,8 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
           const st = STATUS_STYLE[c.status] ?? STATUS_STYLE.NO_CLASSES_YET;
           return (
             <div key={c.offering.id} style={{ ...card, borderLeft: `5px solid ${st.text}` }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#737373" }}>{c.offering.course_code}</div>
-              <div style={{ fontWeight: 700, fontSize: 14, color: "#111111", minHeight: 38 }}>{c.offering.course_title}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#737373" }}>{c.offering.course_code}</div>
+              <div style={{ fontWeight: 600, fontSize: 14, color: "#111111", minHeight: 38 }}>{c.offering.course_title}</div>
               <div style={{ fontSize: 12, color: "#737373", marginBottom: 10 }}>{c.offering.teacher_name}</div>
 
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -78,7 +78,7 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
                 </div>
                 <b style={{ fontSize: 14 }}>{c.held ? `${c.percentage}%` : "—"}</b>
               </div>
-              <div style={{ fontSize: 12, color: "#525252", marginTop: 6, fontWeight: 600 }}>
+              <div style={{ fontSize: 12, color: "#525252", marginTop: 6, fontWeight: 500 }}>
                 {c.held === 0
                   ? "Your teacher has not taken attendance yet."
                   : `${c.attended} of ${c.held} classes · ${
@@ -92,7 +92,7 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
                 <div style={{ display: "flex", gap: 5, marginTop: 10, flexWrap: "wrap" }}>
                   {c.recent.map(d => (
                     <span key={d.date} title={`${prettyDate(d.date)}: ${d.present ? "Present" : "Absent"}`} style={{
-                      fontSize: 11, fontWeight: 700, padding: "3px 7px", borderRadius: 4,
+                      fontSize: 11, fontWeight: 600, padding: "3px 7px", borderRadius: 4,
                       background: d.present ? "#ffffff" : "#111111", color: d.present ? "#111111" : "#ffffff",
                       border: "1px solid #111111",
                     }}>
@@ -118,12 +118,12 @@ export default function StudentClassroom({ batchLabel }: { batchLabel: string })
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                   <b style={{ fontSize: 14, color: "#111111" }}>{p.title}</b>
                   {left !== null && (
-                    <span style={{ fontSize: 12, fontWeight: 700, color: left < 0 ? "#737373" : left <= 2 ? "#111111" : "#111111" }}>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: left < 0 ? "#737373" : left <= 2 ? "#111111" : "#111111" }}>
                       {prettyDate(p.due_date)} · {left < 0 ? "done" : left === 0 ? "today" : `in ${left} day${left > 1 ? "s" : ""}`}
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>
+                <div style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>
                   {p.kind} · {p.course_code} · {p.author_name}
                 </div>
                 <div style={{ fontSize: 13, color: "#525252", whiteSpace: "pre-wrap", marginTop: 4 }}>{p.details}</div>

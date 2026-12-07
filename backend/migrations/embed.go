@@ -34,3 +34,8 @@ var TeachersSQL string
 //
 //go:embed 000008_cr_election.up.sql
 var CRElectionSQL string
+
+// CourseRemovalsSQL (Afif): students a teacher removed from a course. Idempotent.
+//
+//go:embed 000009_course_removals.up.sql
+var CourseRemovalsSQL string

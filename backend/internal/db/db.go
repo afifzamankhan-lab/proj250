@@ -102,6 +102,10 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.CRElectionSQL); err != nil {
 		return fmt.Errorf("applying CR election schema: %w", err)
 	}
+	// Afif: students removed from a course by its teacher.
+	if _, err := db.Pool.Exec(ctx, migrations.CourseRemovalsSQL); err != nil {
+		return fmt.Errorf("applying course removals schema: %w", err)
+	}
 	return nil
 }
 

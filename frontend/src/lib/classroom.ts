@@ -41,6 +41,7 @@ export interface RosterView {
   date: string;
   already_marked: boolean;
   students: RosterEntry[];
+  removed: RosterEntry[]; // Afif: removed by the teacher (did not register for the course)
 }
 
 export interface MarkResult {
@@ -114,6 +115,13 @@ export async function saveAttendance(offeringId: string, date: string, present: 
     body: JSON.stringify({ date, present }),
   });
   return readJson(res, "Could not save attendance");
+}
+
+// Afif: remove a student who did not register for this course, or add them back.
+export async function setStudentRemoved(offeringId: string, regNo: string, removed: boolean): Promise<void> {
+  const action = removed ? "remove" : "restore";
+  const res = await authFetch(`${T}/offerings/${id(offeringId)}/students/${id(regNo)}/${action}`, { method: "POST" });
+  await readJson(res, "Could not change the class list");
 }
 
 export async function fetchReport(offeringId: string): Promise<AttendanceReport> {

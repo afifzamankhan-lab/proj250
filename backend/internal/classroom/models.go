@@ -92,6 +92,7 @@ type RosterView struct {
 	Date          string        `json:"date"`
 	AlreadyMarked bool          `json:"already_marked"`
 	Students      []RosterEntry `json:"students"`
+	Removed       []RosterEntry `json:"removed"` // removed by the teacher (did not register)
 }
 
 type MarkResult struct {

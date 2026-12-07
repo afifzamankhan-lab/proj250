@@ -60,7 +60,7 @@ export default function ForgotPassword({ initialLogin = "", initialCode = "", on
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div>
-        <h3 style={{ fontWeight: 700, fontSize: 18, color: "#111111" }}>Reset your password</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>Reset your password</h3>
         <p style={{ fontSize: 13, color: "#525252" }}>
           {step === "request"
             ? "We will email a reset link and a 6-digit code to the address on your account. Check Inbox and Spam."
@@ -77,7 +77,7 @@ export default function ForgotPassword({ initialLogin = "", initialCode = "", on
             <input id="fp-login" className="input-field" placeholder="e.g. 2023331088" value={login}
               onChange={e => { setError(""); setLogin(e.target.value); }} />
           </div>
-          {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 700 }}>{error}</div>}
+          {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 600 }}>{error}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width: "100%" }}>
             {loading ? "Sending…" : "Send reset link"}
           </button>
@@ -85,12 +85,12 @@ export default function ForgotPassword({ initialLogin = "", initialCode = "", on
       ) : (
         <form onSubmit={resetPassword} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           {info && (
-            <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600 }}>
+            <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500 }}>
               {info}
             </div>
           )}
           {devOtp && (
-            <div style={{ background: "#fafafa", border: "1px dashed #111111", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 700 }}>
+            <div style={{ background: "#fafafa", border: "1px dashed #111111", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600 }}>
               Development mode (no email server configured): your code is <code>{devOtp}</code>. It is also printed in the Go server terminal.
             </div>
           )}
@@ -98,7 +98,7 @@ export default function ForgotPassword({ initialLogin = "", initialCode = "", on
             <label className="input-label">6-digit code</label>
             <input id="fp-otp" className="input-field" inputMode="numeric" maxLength={6} placeholder="••••••" value={otp}
               onChange={e => { setError(""); setOtp(e.target.value.replace(/\D/g, "")); }}
-              style={{ letterSpacing: "0.4em", fontWeight: 700, fontSize: 18 }} />
+              style={{ fontWeight: 600, fontSize: 18 }} />
           </div>
           <div>
             <label className="input-label">New password</label>
@@ -109,7 +109,7 @@ export default function ForgotPassword({ initialLogin = "", initialCode = "", on
             <label className="input-label">Confirm new password</label>
             <input id="fp-pass2" className="input-field" type="password" value={pw2} onChange={e => { setError(""); setPw2(e.target.value); }} />
           </div>
-          {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 700 }}>{error}</div>}
+          {error && <div style={{ color: "#111111", fontSize: 13, fontWeight: 600 }}>{error}</div>}
           <button type="submit" className="btn btn-primary btn-lg" disabled={loading} style={{ width: "100%" }}>
             {loading ? "Resetting…" : "Reset password"}
           </button>

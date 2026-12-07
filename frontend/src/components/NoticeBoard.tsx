@@ -134,17 +134,17 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
         alignItems: "center", flexWrap: "wrap", gap: 12,
       }}>
         <div>
-          <h2 style={{ fontWeight: 700, fontSize: 20, color: "#111111" }}>Notice Board</h2>
+          <h2 style={{ fontWeight: 600, fontSize: 20, color: "#111111" }}>Notice Board</h2>
           <p style={{ color: "#525252", fontSize: 14, fontWeight: 500 }}>
             {isStaff ? "All batches (teacher view)" : `${batchLabel} + department-wide notices`}
-            {urgentCount > 0 && <span style={{ color: "#111111", fontWeight: 700 }}> · {urgentCount} urgent</span>}
+            {urgentCount > 0 && <span style={{ color: "#111111", fontWeight: 600 }}> · {urgentCount} urgent</span>}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {perms?.is_cr && (
             <span style={{
               background: "#fafafa", border: "1px solid #e5e5e5", color: "#111111",
-              padding: "5px 12px", borderRadius: 4, fontSize: 12, fontWeight: 700,
+              padding: "5px 12px", borderRadius: 4, fontSize: 12, fontWeight: 600,
             }}>
               Class Representative
             </span>
@@ -161,7 +161,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
       {flash && (
         <div onClick={() => setFlash("")} style={{
           background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "10px 14px",
-          fontSize: 13, color: "#111111", fontWeight: 700, cursor: "pointer",
+          fontSize: 13, color: "#111111", fontWeight: 600, cursor: "pointer",
         }}>
           {flash}
         </div>
@@ -201,7 +201,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
               </select>
             </div>
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "#111111" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: "#111111" }}>
             <input type="checkbox" checked={form.is_urgent} onChange={e => setForm({ ...form, is_urgent: e.target.checked })} />
             Mark as URGENT (pinned to the top)
           </label>
@@ -210,7 +210,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
               As CR you can post only to your own batch. This rule is enforced by the Go server (RBAC), not just this form.
             </span>
           )}
-          {formError && <div style={{ color: "#111111", fontSize: 13, fontWeight: 700 }}>{formError}</div>}
+          {formError && <div style={{ color: "#111111", fontSize: 13, fontWeight: 600 }}>{formError}</div>}
           <button type="submit" className="btn btn-primary" disabled={posting}>
             {posting ? "Publishing…" : "Publish Notice"}
           </button>
@@ -221,7 +221,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {["All", "Urgent", ...NOTICE_CATEGORIES].map(f => (
           <button key={f} type="button" onClick={() => setFilter(f)} style={{
-            padding: "6px 14px", borderRadius: 4, fontSize: 13, fontWeight: 700, cursor: "pointer",
+            padding: "6px 14px", borderRadius: 4, fontSize: 13, fontWeight: 600, cursor: "pointer",
             border: `1px solid ${filter === f ? "#111111" : "#d4d4d4"}`,
             background: filter === f ? "#111111" : "#ffffff",
             color: filter === f ? "#ffffff" : "#525252",
@@ -233,13 +233,13 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
 
       {/* Feed */}
       {loading ? (
-        <div style={{ color: "#525252", fontWeight: 600 }}>Loading notices from the Go API…</div>
+        <div style={{ color: "#525252", fontWeight: 500 }}>Loading notices from the Go API…</div>
       ) : loadError ? (
-        <div style={{ background: "#f2f2f2", border: "1px solid #111111", borderRadius: 4, padding: 14, color: "#111111", fontWeight: 700 }}>
+        <div style={{ background: "#f2f2f2", border: "1px solid #111111", borderRadius: 4, padding: 14, color: "#111111", fontWeight: 600 }}>
           {loadError} <button type="button" className="btn btn-secondary" onClick={load} style={{ marginLeft: 8 }}>Retry</button>
         </div>
       ) : visible.length === 0 ? (
-        <div style={{ color: "#737373", fontWeight: 600, padding: 20, textAlign: "center" }}>No notices here yet.</div>
+        <div style={{ color: "#737373", fontWeight: 500, padding: 20, textAlign: "center" }}>No notices here yet.</div>
       ) : (
         visible.map(n => {
           const c = CATEGORY_COLORS[n.category] || CATEGORY_COLORS.General;
@@ -253,23 +253,23 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
             }}>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 6 }}>
                 {n.is_urgent && (
-                  <span style={{ background: "#111111", color: "#ffffff", padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+                  <span style={{ background: "#111111", color: "#ffffff", padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 600 }}>
                     URGENT
                   </span>
                 )}
-                <span style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text, padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+                <span style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text, padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 600 }}>
                   {n.category}
                 </span>
-                <span style={{ background: "#f2f2f2", color: "#525252", padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 700 }}>
+                <span style={{ background: "#f2f2f2", color: "#525252", padding: "2px 10px", borderRadius: 4, fontSize: 11, fontWeight: 600 }}>
                   {targetLabel(n.target_batch)}
                 </span>
-                <span style={{ marginLeft: "auto", fontSize: 12, color: "#737373", fontWeight: 600 }}>{timeAgo(n.created_at)}</span>
+                <span style={{ marginLeft: "auto", fontSize: 12, color: "#737373", fontWeight: 500 }}>{timeAgo(n.created_at)}</span>
               </div>
-              <h3 style={{ fontWeight: 700, fontSize: 16, color: "#111111", marginBottom: 4 }}>{n.title}</h3>
+              <h3 style={{ fontWeight: 600, fontSize: 16, color: "#111111", marginBottom: 4 }}>{n.title}</h3>
               {/* React escapes this text, so any HTML in a notice is shown as text, never executed (XSS-safe). */}
               <p style={{ fontSize: 14, color: "#525252", whiteSpace: "pre-wrap", lineHeight: 1.55 }}>{n.content}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
-                <span style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>
+                <span style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>
                   — {n.author_name || "SUST CSE Office"}
                   {n.author_reg_no ? ` (${n.author_reg_no}, CR)` : ""}
                 </span>

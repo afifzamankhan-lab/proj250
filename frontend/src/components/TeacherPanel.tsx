@@ -27,10 +27,11 @@ import {
   prettyDate,
   pushClassPost,
   saveAttendance,
+  setStudentRemoved,
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "overview" | "users" | "approvals" | "crs" | "elections" | "courses" | "attendance" | "report" | "push" | "notices" | "labs" | "chat";
+type TeacherTab = "overview" | "users" | "approvals" | "crs" | "elections" | "courses" | "attendance" | "classlist" | "report" | "push" | "notices" | "labs" | "chat";
 
 interface Props {
   name: string;
@@ -44,11 +45,27 @@ const card: React.CSSProperties = {
   background: "#ffffff", border: "1px solid #e5e5e5", borderRadius: 4, padding: 20,
   boxShadow: "none",
 };
-const label: React.CSSProperties = { fontSize: 12, fontWeight: 700, color: "#525252", marginBottom: 6, display: "block" };
+const label: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: "#525252", marginBottom: 6, display: "block" };
 const btn = (bg: string, color = "#ffffff"): React.CSSProperties => ({
   background: bg, color, border: "none", borderRadius: 4, padding: "9px 16px",
-  fontWeight: 700, fontSize: 13, cursor: "pointer",
+  fontWeight: 600, fontSize: 13, cursor: "pointer",
 });
+
+function readSaved<T>(key: string): T | null {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+function save(key: string, value: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage blocked */
+  }
+}
 
 function daysAgoISO(n: number): string {
   const d = new Date(todayISO() + "T00:00:00");
@@ -62,7 +79,13 @@ function batchLabel(batch: string) {
 
 export default function TeacherPanel({ name, email, designation, role = "teacher", onLogout }: Props) {
   const isAdmin = role === "admin";
-  const [tab, setTab] = useState<TeacherTab>(isAdmin ? "overview" : "attendance");
+  // Afif: remember the open tab and course, so a page refresh stays here.
+  const [tab, setTab] = useState<TeacherTab>(() => {
+    const saved = readSaved<TeacherTab>("sust-teacher-tab");
+    const adminOnly: TeacherTab[] = ["overview", "users", "approvals", "crs", "elections", "courses"];
+    return saved && (isAdmin || !adminOnly.includes(saved)) ? saved : isAdmin ? "overview" : "attendance";
+  });
+  useEffect(() => save("sust-teacher-tab", tab), [tab]);
   const [home, setHome] = useState<TeacherHome | null>(null);
   const [homeError, setHomeError] = useState("");
   const [offeringId, setOfferingId] = useState("");
@@ -73,7 +96,9 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
       .then(h => {
         if (!active) return;
         setHome(h);
-        if (h.offerings.length > 0) setOfferingId(id => id || h.offerings[0].id);
+        const saved = readSaved<string>("sust-teacher-course");
+        const first = h.offerings.find(o => o.id === saved)?.id ?? h.offerings[0]?.id ?? "";
+        setOfferingId(id => id || first);
       })
       .catch(err => active && setHomeError(err instanceof Error ? err.message : "Could not load your courses"));
     return () => {
@@ -82,6 +107,9 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
   }, []);
 
   const offering = home?.offerings.find(o => o.id === offeringId) ?? null;
+  useEffect(() => {
+    if (offeringId) save("sust-teacher-course", offeringId);
+  }, [offeringId]);
 
   const navItems: { id: TeacherTab; label: string }[] = [
     ...(isAdmin
@@ -95,6 +123,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         ]
       : []),
     { id: "attendance", label: "Take Attendance" },
+    { id: "classlist", label: "Class List" }, // Afif: remove students who did not register
     { id: "report", label: "Attendance Report" },
     { id: "push", label: "Push to Class" },
     { id: "notices", label: "Notice Board" },
@@ -110,14 +139,14 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 16, color: "#111111" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
-            <div style={{ fontSize: 12, color: "#525252", fontWeight: 600 }}>
+            <div style={{ fontWeight: 600, fontSize: 16, color: "#111111" }}>SUST CSE · {isAdmin ? "Developer Panel" : "Teacher Panel"}</div>
+            <div style={{ fontSize: 12, color: "#525252", fontWeight: 500 }}>
               {isAdmin ? "Department Admin" : name} · {isAdmin ? "Administrator" : designation || "Teacher"}
             </div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="hide-mobile" style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>{email}</span>
+          <span className="hide-mobile" style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>{email}</span>
           <button onClick={onLogout} style={btn("#f2f2f2", "#111111")}>Logout</button>
         </div>
       </header>
@@ -127,7 +156,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {navItems.map(n => (
             <button key={n.id} onClick={() => setTab(n.id)} style={{
               display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left",
-              padding: "10px 12px", marginBottom: 6, borderRadius: 4, cursor: "pointer", fontSize: 14, fontWeight: 700,
+              padding: "10px 12px", marginBottom: 6, borderRadius: 4, cursor: "pointer", fontSize: 14, fontWeight: 600,
               background: tab === n.id ? "#f2f2f2" : "transparent",
               color: tab === n.id ? "#111111" : "#525252",
               border: `1px solid ${tab === n.id ? "#111111" : "transparent"}`,
@@ -146,9 +175,9 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
         </aside>
 
         <main className="tp-main" style={{ flex: 1, padding: 28, minWidth: 0 }}>
-          {homeError && <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{homeError}</div>}
+          {homeError && <div style={{ ...card, color: "#111111", fontWeight: 600 }}>{homeError}</div>}
 
-          {(tab === "attendance" || tab === "report" || tab === "push") && home && (
+          {(tab === "attendance" || tab === "classlist" || tab === "report" || tab === "push") && home && (
             <div style={{ ...card, marginBottom: 18, display: "flex", gap: 14, alignItems: "flex-end", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 260 }}>
                 <span style={label}>Course &amp; batch</span>
@@ -162,7 +191,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
               </div>
               {offering && (
                 <span style={{
-                  padding: "6px 12px", borderRadius: 4, fontSize: 12, fontWeight: 700,
+                  padding: "6px 12px", borderRadius: 4, fontSize: 12, fontWeight: 600,
                   background: offering.kind === "lab" ? "#fafafa" : "#f2f2f2",
                   color: "#111111",
                 }}>
@@ -179,6 +208,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "attendance" && offering && home && (
             <TakeAttendance key={offering.id} offering={offering} editWindow={home.edit_window} />
           )}
+          {tab === "classlist" && offering && <ClassList key={offering.id} offering={offering} />}
           {tab === "report" && offering && <ReportView key={offering.id} offering={offering} />}
           {tab === "push" && offering && home && (
             <PushToClass key={offering.id} offering={offering} kinds={home.post_kinds} />
@@ -272,7 +302,7 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
 
       {roster?.already_marked && roster.date === date && (
         <div style={{ background: "#fafafa", border: "1px solid #e5e5e5", color: "#111111", padding: "8px 12px",
-          borderRadius: 4, fontSize: 13, fontWeight: 700, marginBottom: 12 }}>
+          borderRadius: 4, fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
           Attendance for {prettyDate(date)} is already saved. Saving again will correct it.
         </div>
       )}
@@ -282,7 +312,7 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
         <button onClick={() => setAll(false)} style={btn("#f2f2f2", "#111111")}>All absent</button>
         <input className="input-field" style={{ maxWidth: 240 }} placeholder="Search name or reg no"
           value={search} onChange={e => setSearch(e.target.value)} />
-        <span style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14, color: "#111111" }}>
+        <span style={{ marginLeft: "auto", fontWeight: 600, fontSize: 14, color: "#111111" }}>
           {presentCount} present · {total - presentCount} absent · {total} students
         </span>
       </div>
@@ -295,24 +325,109 @@ function TakeAttendance({ offering, editWindow }: { offering: Offering; editWind
               textAlign: "left", padding: "10px 12px", borderRadius: 4, cursor: "pointer",
               background: on ? "#ffffff" : "#111111", border: "1px solid #111111",
             }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: 13, color: on ? "#111111" : "#ffffff" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, fontSize: 13, color: on ? "#111111" : "#ffffff" }}>
                 <span>{s.name}</span>
                 <span>{on ? "P" : "A"}</span>
               </div>
-              <div style={{ fontSize: 12, color: on ? "#737373" : "#d4d4d4", fontWeight: 600 }}>{s.reg_no}</div>
+              <div style={{ fontSize: 12, color: on ? "#737373" : "#d4d4d4", fontWeight: 500 }}>{s.reg_no}</div>
             </button>
           );
         })}
       </div>
       {roster && total === 0 && <div style={{ color: "#737373", fontSize: 14 }}>No students of this batch have registered yet.</div>}
 
-      {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 12 }}>{error}</div>}
-      {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 12 }}>{flash}</div>}
+      {error && <div style={{ color: "#111111", fontWeight: 600, marginTop: 12 }}>{error}</div>}
+      {flash && <div style={{ color: "#111111", fontWeight: 600, marginTop: 12 }}>{flash}</div>}
       <div style={{ marginTop: 16 }}>
         <button onClick={save} disabled={saving || total === 0} style={{ ...btn("#111111"), opacity: saving ? 0.6 : 1 }}>
           {saving ? "Saving…" : `Save attendance for ${prettyDate(date)}`}
         </button>
       </div>
+    </div>
+  );
+}
+
+// ─── Class list: remove students who did not register for the course ────────
+// The list starts as the whole batch. A student who did not register (or takes
+// the course with another teacher) is removed here: they leave the attendance
+// sheet and the report, and the course leaves their "My Class" page.
+
+function ClassList({ offering }: { offering: Offering }) {
+  const [roster, setRoster] = useState<RosterView | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [search, setSearch] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      setRoster(await fetchRoster(offering.id, todayISO()));
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the class list");
+    }
+  }, [offering.id]);
+
+  useEffect(() => {
+    const t = setTimeout(() => void load(), 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const change = async (regNo: string, name: string, remove: boolean) => {
+    if (remove && !window.confirm(`Remove ${name} (${regNo}) from ${offering.course_code}?`)) return;
+    setBusy(regNo);
+    try {
+      await setStudentRemoved(offering.id, regNo, remove);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not change the class list");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const q = search.trim().toLowerCase();
+  const match = (s: { reg_no: string; name: string }) => !q || s.reg_no.includes(q) || s.name.toLowerCase().includes(q);
+  const row: React.CSSProperties = {
+    display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10,
+    padding: "8px 0", borderTop: "1px solid #e5e5e5", fontSize: 14,
+  };
+
+  return (
+    <div style={card}>
+      <h2 style={{ margin: 0, fontSize: 18, color: "#111111" }}>Class list</h2>
+      <div style={{ fontSize: 13, color: "#737373", margin: "4px 0 14px" }}>
+        Everyone in {batchLabel(offering.batch)} is listed at first. Remove students who did not register for this course.
+      </div>
+      {error && <div style={{ color: "#111111", fontWeight: 600, marginBottom: 10 }}>{error}</div>}
+      {!roster && !error && <div style={{ color: "#737373", fontSize: 14 }}>Loading…</div>}
+      {roster && (
+        <>
+          <input className="input-field" style={{ maxWidth: 260, marginBottom: 12 }} placeholder="Search name or reg no"
+            value={search} onChange={e => setSearch(e.target.value)} />
+          <div style={{ fontSize: 13, color: "#525252", marginBottom: 4 }}>In this course ({roster.students.length})</div>
+          {roster.students.filter(match).map(s => (
+            <div key={s.reg_no} style={row}>
+              <span>{s.name} <span style={{ color: "#737373" }}>· {s.reg_no}</span></span>
+              <button disabled={busy === s.reg_no} onClick={() => void change(s.reg_no, s.name, true)}
+                style={btn("#f2f2f2", "#111111")}>Remove</button>
+            </div>
+          ))}
+          {roster.students.length === 0 && <div style={{ color: "#737373", fontSize: 14 }}>No students in this course.</div>}
+
+          {roster.removed.length > 0 && (
+            <>
+              <div style={{ fontSize: 13, color: "#525252", margin: "20px 0 4px" }}>Removed ({roster.removed.length})</div>
+              {roster.removed.filter(match).map(s => (
+                <div key={s.reg_no} style={{ ...row, color: "#737373" }}>
+                  <span>{s.name} · {s.reg_no}</span>
+                  <button disabled={busy === s.reg_no} onClick={() => void change(s.reg_no, s.name, false)}
+                    style={btn("#ffffff", "#111111")}>Add back</button>
+                </div>
+              ))}
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }
@@ -333,7 +448,7 @@ function ReportView({ offering }: { offering: Offering }) {
     };
   }, [offering.id]);
 
-  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 700 }}>{error}</div>;
+  if (error) return <div style={{ ...card, color: "#111111", fontWeight: 600 }}>{error}</div>;
   if (!report) return <div style={card}>Loading report…</div>;
 
   return (
@@ -346,8 +461,8 @@ function ReportView({ offering }: { offering: Offering }) {
           { k: "Below 75%", v: report.at_risk, c: report.at_risk > 0 ? "#111111" : "#111111" },
         ].map(x => (
           <div key={x.k} style={{ padding: "10px 16px", borderRadius: 4, background: "#fafafa", border: "1px solid #e5e5e5" }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: x.c }}>{x.v}</div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#737373" }}>{x.k}</div>
+            <div style={{ fontSize: 22, fontWeight: 600, color: x.c }}>{x.v}</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: "#737373" }}>{x.k}</div>
           </div>
         ))}
       </div>
@@ -365,7 +480,7 @@ function ReportView({ offering }: { offering: Offering }) {
               const st = STATUS_STYLE[s.status] ?? STATUS_STYLE.NO_CLASSES_YET;
               return (
                 <tr key={s.reg_no} style={{ borderTop: "1px solid #e5e5e5" }}>
-                  <td style={{ padding: 8, fontWeight: 700 }}>{s.reg_no}</td>
+                  <td style={{ padding: 8, fontWeight: 600 }}>{s.reg_no}</td>
                   <td style={{ padding: 8 }}>{s.name}</td>
                   <td style={{ padding: 8 }}>{s.attended} / {s.held}</td>
                   <td style={{ padding: 8 }}>
@@ -377,7 +492,7 @@ function ReportView({ offering }: { offering: Offering }) {
                     </div>
                   </td>
                   <td style={{ padding: 8 }}>
-                    <span style={{ padding: "3px 9px", borderRadius: 4, fontSize: 11, fontWeight: 700,
+                    <span style={{ padding: "3px 9px", borderRadius: 4, fontSize: 11, fontWeight: 600,
                       background: st.bg, border: `1px solid ${st.border}`, color: st.text }}>{st.label}</span>
                   </td>
                 </tr>
@@ -467,8 +582,8 @@ function PushToClass({ offering, kinds }: { offering: Offering; kinds: string[] 
         <span style={{ ...label, marginTop: 12 }}>Date / deadline (optional)</span>
         <input className="input-field" type="date" min={todayISO()} value={form.due_date}
           onChange={e => setForm({ ...form, due_date: e.target.value })} />
-        {error && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{error}</div>}
-        {flash && <div style={{ color: "#111111", fontWeight: 700, marginTop: 10 }}>{flash}</div>}
+        {error && <div style={{ color: "#111111", fontWeight: 600, marginTop: 10 }}>{error}</div>}
+        {flash && <div style={{ color: "#111111", fontWeight: 600, marginTop: 10 }}>{flash}</div>}
         <button type="submit" disabled={sending} style={{ ...btn("#111111"), marginTop: 14, opacity: sending ? 0.6 : 1 }}>
           {sending ? "Pushing…" : "Push to whole class"}
         </button>
@@ -483,7 +598,7 @@ function PushToClass({ offering, kinds }: { offering: Offering; kinds: string[] 
               <b style={{ fontSize: 14 }}>{KIND_ICON[p.kind] ?? "•"} {p.title}</b>
               <button onClick={() => remove(p.id)} style={{ ...btn("transparent", "#111111"), padding: 0 }}>Delete</button>
             </div>
-            <div style={{ fontSize: 12, color: "#737373", fontWeight: 600 }}>
+            <div style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>
               {p.kind}{p.due_date ? ` · ${prettyDate(p.due_date)}` : ""}
             </div>
             <div style={{ fontSize: 13, color: "#525252", whiteSpace: "pre-wrap", marginTop: 4 }}>{p.details}</div>

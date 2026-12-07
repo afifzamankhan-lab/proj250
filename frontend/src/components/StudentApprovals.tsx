@@ -50,7 +50,7 @@ export default function StudentApprovals({ onCount }: { onCount?: (n: number) =>
   return (
     <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}>
-        <h3 style={{ fontWeight: 700, fontSize: 17, color: "#111111" }}>New Account Requests</h3>
+        <h3 style={{ fontWeight: 600, fontSize: 17, color: "#111111" }}>New Account Requests</h3>
         <button className="btn btn-secondary" onClick={() => { setLoading(true); void load(); }} style={{ fontSize: 13, padding: "6px 12px" }}>
           Refresh
         </button>
@@ -59,8 +59,8 @@ export default function StudentApprovals({ onCount }: { onCount?: (n: number) =>
         New accounts waiting for you. Check the name and registration number (or teacher email), then approve.
       </p>
 
-      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{msg}</div>}
-      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 600, marginBottom: 12 }}>{error}</div>}
+      {msg && <div style={{ background: "#fafafa", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 }}>{msg}</div>}
+      {error && <div style={{ background: "#f2f2f2", border: "1px solid #d4d4d4", borderRadius: 4, padding: "8px 12px", fontSize: 13, color: "#111111", fontWeight: 500, marginBottom: 12 }}>{error}</div>}
 
       {loading ? (
         <p style={{ fontSize: 14, color: "#737373" }}>Loading…</p>
@@ -74,10 +74,10 @@ export default function StudentApprovals({ onCount }: { onCount?: (n: number) =>
               border: "1px solid #e5e5e5", borderRadius: 4, padding: "12px 14px",
             }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: "#111111", fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{ fontWeight: 600, color: "#111111", fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
                   {s.student?.full_name || s.teacher?.full_name}
                   <span style={{
-                    fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 4,
+                    fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 4,
                     background: "#f2f2f2", color: "#111111",
                   }}>{s.role === "teacher" ? "Teacher" : "Student"}</span>
                 </div>

@@ -49,6 +49,7 @@ type Service struct {
 	roster    RosterFunc
 	now       func() time.Time // replaced in tests
 	alloc     *allocState      // Afif: course allocation by the developer (optional)
+	removals  RemovalStore     // Afif: students removed from a course (optional)
 }
 
 func NewService(store Store, offerings []Offering, roster RosterFunc) *Service {
@@ -121,7 +122,7 @@ func (s *Service) Roster(ctx context.Context, c Caller, offeringID, date string)
 	if _, err := time.Parse("2006-01-02", date); err != nil {
 		return nil, ErrBadDate
 	}
-	students, err := s.roster(ctx, o.Batch)
+	students, removed, err := s.courseStudents(ctx, o)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +130,10 @@ func (s *Service) Roster(ctx context.Context, c Caller, offeringID, date string)
 	if err != nil {
 		return nil, err
 	}
-	view := &RosterView{Offering: o, Date: date, Students: []RosterEntry{}}
+	view := &RosterView{Offering: o, Date: date, Students: []RosterEntry{}, Removed: []RosterEntry{}}
+	for _, st := range removed {
+		view.Removed = append(view.Removed, RosterEntry{RegNo: st.RegNo, Name: st.Name})
+	}
 	present := map[string]bool{}
 	for _, sess := range sessions {
 		if sess.Date == date {
@@ -157,7 +161,7 @@ func (s *Service) MarkAttendance(ctx context.Context, c Caller, offeringID strin
 	if err := s.checkDate(date); err != nil {
 		return nil, err
 	}
-	students, err := s.roster(ctx, o.Batch)
+	students, _, err := s.courseStudents(ctx, o)
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +228,7 @@ func (s *Service) Report(ctx context.Context, c Caller, offeringID string) (*Rep
 	if err != nil {
 		return nil, err
 	}
-	students, err := s.roster(ctx, o.Batch)
+	students, _, err := s.courseStudents(ctx, o)
 	if err != nil {
 		return nil, err
 	}
@@ -319,10 +323,14 @@ func (s *Service) StudentOverview(ctx context.Context, c Caller) (*StudentOvervi
 	batch := batchOf(c.RegNo)
 	ov := &StudentOverview{RegNo: c.RegNo, Batch: batch, Courses: []CourseSummary{}, Posts: []Post{}}
 
+	gone, err := s.removedFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var ids []string
 	totalHeld, totalAttended := 0, 0
 	for _, o := range s.currentOfferings() {
-		if o.Batch != batch {
+		if o.Batch != batch || gone[o.ID][c.RegNo] { // removed by the teacher: not their course
 			continue
 		}
 		ids = append(ids, o.ID)
