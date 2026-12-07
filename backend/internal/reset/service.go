@@ -1,4 +1,4 @@
-// Package reset - Authored by Usama (2023331088) - Day 6
+// Package reset - Usama (2023331088), Day 6
 package reset
 
 import (
@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	otpLifetime    = 10 * time.Minute // a code works for 10 minutes
-	resendCooldown = 60 * time.Second // at most one new code per minute per account
-	maxAttempts    = 5                // 5 wrong guesses and the code is destroyed
+	otpLifetime    = 10 * time.Minute // code 10 minute chole
+	resendCooldown = 60 * time.Second // ekta account e minute e sorbochcho ekta notun code
+	maxAttempts    = 5                // 5 bar bhul guess korle code batil
 )
 
 var (
@@ -24,8 +24,8 @@ var (
 	ErrEmailNotConfigured = errors.New("password reset email is not configured on this server yet")
 )
 
-// UserStore is the small part of auth.Store this package needs.
-// (Go interfaces are satisfied automatically: auth.MemoryStore and auth.PostgresStore both fit.)
+// UserStore: auth.Store er je choto ongsho ei package er lage.
+// (Go interface nije nije mile jay: auth.MemoryStore ar auth.PostgresStore duitai fit.)
 type UserStore interface {
 	FindByLogin(ctx context.Context, emailOrRegNo string) (*auth.UserRecord, error)
 	UpdatePasswordAndRevokeSessions(ctx context.Context, userID, newHash string) error
@@ -36,20 +36,20 @@ type Service struct {
 	users   UserStore
 	otps    Store
 	mailer  Mailer
-	secret  string // HMAC key for OTP hashes (the server's JWT secret)
-	devMode bool   // true only in development without SMTP: OTP is returned in the response
+	secret  string // OTP hash er HMAC key (server er JWT secret)
+	devMode bool   // shudhu SMTP chara development e true: tahole response e OTP ashe
 	now     func() time.Time
-	// linkBase (Afif): site address used to put a one-click reset link in the email.
+	// linkBase (Afif): email e ek click er reset link er jonno site er address.
 	linkBase string
 }
 
-// SetResetLinkBase makes the email contain a "reset your password" link to the site.
+// SetResetLinkBase: email e site er "reset your password" link thakbe.
 func (s *Service) SetResetLinkBase(siteURL string) {
 	s.linkBase = strings.TrimRight(strings.TrimSpace(siteURL), "/")
 }
 
-// resetLink: the code is after "#", and browsers never send that part to any
-// server, so it does not end up in server or proxy logs.
+// resetLink: code "#" er pore thake, browser oi ongsho kokhono kono server e
+// pathay na, tai server ba proxy er log e jay na.
 func (s *Service) resetLink(email, otp string) string {
 	if s.linkBase == "" {
 		return ""
@@ -61,23 +61,23 @@ func NewService(users UserStore, otps Store, mailer Mailer, secret string, devMo
 	return &Service{users: users, otps: otps, mailer: mailer, secret: secret, devMode: devMode, now: time.Now}
 }
 
-// RequestOTP creates a code and emails it.
-// It returns the same generic answer whether or not the account exists, so this
-// endpoint cannot be used to discover which reg numbers/emails are registered.
-// devOTP is filled only in development mode (no SMTP), for local testing.
+// RequestOTP: code banay ar mail kore.
+// account thakuk ba na thakuk same uttor dey, tai ei endpoint diye bojha jay
+// na kon reg no/email register kora.
+// devOTP shudhu development mode e (SMTP nai) bhora thake, local test er jonno.
 func (s *Service) RequestOTP(ctx context.Context, login string) (devOTP string, err error) {
 	if s.mailer == nil {
 		return "", ErrEmailNotConfigured
 	}
 	user, err := s.users.FindByLogin(ctx, strings.TrimSpace(login))
 	if errors.Is(err, auth.ErrUserNotFound) {
-		return "", nil // same response as success: no account enumeration
+		return "", nil // success er moto same response: kon account ase bojha jay na
 	}
 	if err != nil {
 		return "", err
 	}
 
-	// Cooldown: if a code was sent less than 60s ago, silently do nothing.
+	// cooldown: 60s er moddhe code gele chupchap kichu kori na.
 	if prev, err := s.otps.Find(ctx, user.ID); err == nil && s.now().Sub(prev.CreatedAt) < resendCooldown {
 		return "", nil
 	}
@@ -116,9 +116,9 @@ func (s *Service) RequestOTP(ctx context.Context, login string) (devOTP string, 
 	return "", nil
 }
 
-// ResetPassword checks the OTP and sets the new password.
-// On success: every existing session (refresh token) is revoked, the account lock
-// is cleared, and the OTP is deleted so it can never be used twice.
+// ResetPassword: OTP check kore notun password set kore.
+// thik hole: sob purono session (refresh token) batil, account lock
+// clear, ar OTP muche dey jate duibar use na hoy.
 func (s *Service) ResetPassword(ctx context.Context, login, otp, newPassword, confirmPassword string) error {
 	if newPassword != confirmPassword {
 		return auth.ErrPasswordsDiffer

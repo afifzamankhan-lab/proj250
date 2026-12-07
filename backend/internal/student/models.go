@@ -1,5 +1,5 @@
-// Package student - Authored by Usama (2023331088)
-// Module: Student Identity & Section Auto-Assignment Engine
+// Package student - Usama (2023331088)
+// student er info ar section nije nije boshano
 package student
 
 type StudentProfile struct {

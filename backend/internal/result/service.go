@@ -1,4 +1,4 @@
-// Package result - Authored by Usama (2023331088)
+// Package result - Usama (2023331088)
 package result
 
 import (
@@ -18,7 +18,7 @@ func NewService() *Service {
 }
 
 func (s *Service) initializeTranscripts() {
-	// Standard semester 1, 2, 3 records for SUST CSE 2023-2024 session
+	// SUST CSE 2023-2024 session er semester 1, 2, 3 er record
 	semesters := []SemesterRecord{
 		{
 			Semester: 1, Term: "1st Year, 1st Semester (1/1)", Session: "2023", GPA: 3.75, Credits: 16.5, CoursesCount: 6,
@@ -84,7 +84,7 @@ func (s *Service) initializeTranscripts() {
 func (s *Service) GetTranscriptByRegistration(reg string) (*TranscriptResponse, bool) {
 	t, found := s.transcripts[reg]
 	if !found {
-		// Return Afif's transcript as benchmark fallback
+		// kichu na pele Afif er transcript dekhai
 		t = s.transcripts["2023331020"]
 		t.Registration = reg
 		return &t, true
@@ -113,7 +113,7 @@ func (s *Service) SimulateTargetGPA(reg string, targetCGPA float64, newCredits f
 	currentCredits := transcript.TotalCredits
 
 	if newCredits <= 0 {
-		newCredits = 22.5 // Default to 4th semester credit load
+		newCredits = 22.5 // default 22.5 credit (ek semester)
 	}
 
 	totalCredits := currentCredits + newCredits

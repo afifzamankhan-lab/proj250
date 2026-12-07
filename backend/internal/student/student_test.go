@@ -1,4 +1,4 @@
-// Package student_test - Authored by Usama (2023331088)
+// Package student_test - Usama (2023331088)
 package student_test
 
 import (
@@ -8,19 +8,19 @@ import (
 )
 
 func TestEvenRollNumbersAssignedToSectionB(t *testing.T) {
-	// Afif Zaman Khan (2023331020) ends in 20 (Even) -> Section B
+	// Afif Zaman Khan (2023331020) shesh 20 (jor) -> Section B
 	if sec := student.DetermineSection("2023331020"); sec != "B" {
 		t.Errorf("expected 2023331020 to be Section B, got %s", sec)
 	}
 
-	// Usama (2023331088) ends in 88 (Even) -> Section B
+	// Usama (2023331088) shesh 88 (jor) -> Section B
 	if sec := student.DetermineSection("2023331088"); sec != "B" {
 		t.Errorf("expected 2023331088 to be Section B, got %s", sec)
 	}
 }
 
 func TestOddRollNumbersAssignedToSectionA(t *testing.T) {
-	// Tanvir (2023331019) ends in 19 (Odd) -> Section A
+	// Tanvir (2023331019) shesh 19 (bijor) -> Section A
 	if sec := student.DetermineSection("2023331019"); sec != "A" {
 		t.Errorf("expected 2023331019 to be Section A, got %s", sec)
 	}

@@ -1,4 +1,4 @@
-// Package result_test - Authored by Usama (2023331088)
+// Package result_test - Usama (2023331088)
 package result_test
 
 import (

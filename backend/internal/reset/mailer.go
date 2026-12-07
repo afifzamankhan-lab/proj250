@@ -1,4 +1,4 @@
-// Package reset - Authored by Usama (2023331088) - Day 6
+// Package reset - Usama (2023331088), Day 6
 package reset
 
 import (
@@ -9,9 +9,9 @@ import (
 	"strings"
 )
 
-// Mailer sends the OTP email. Two implementations:
-//   - SMTPMailer: real email (e.g. Gmail SMTP with an App Password)
-//   - LogMailer:  development only, prints the OTP in the Go server terminal
+// Mailer: OTP er email pathay. duita implementation:
+// - SMTPMailer: asol email (jemon App Password diye Gmail SMTP)
+// - LogMailer:  shudhu development, OTP Go server er terminal e print kore
 type Mailer interface {
 	Send(to, subject, body string) error
 }
@@ -21,7 +21,7 @@ type SMTPMailer struct {
 }
 
 func (m SMTPMailer) Send(to, subject, body string) error {
-	// Refuse header injection: an address containing a new line could add extra headers (e.g. Bcc).
+	// header injection atkai: address e new line thakle extra header (jemon Bcc) dhukano jay.
 	if strings.ContainsAny(to+subject, "\r\n") {
 		return fmt.Errorf("invalid email header")
 	}
@@ -36,7 +36,7 @@ func (m SMTPMailer) Send(to, subject, body string) error {
 		"Content-Type: text/plain; charset=UTF-8\r\n\r\n" +
 		body
 	auth := smtp.PlainAuth("", m.User, m.Password, m.Host)
-	// smtp.SendMail upgrades to TLS (STARTTLS) when the server supports it, as Gmail does on port 587.
+	// server parle smtp.SendMail TLS (STARTTLS) e chole jay, Gmail port 587 e jeta kore.
 	return smtp.SendMail(net.JoinHostPort(m.Host, m.Port), auth, from, []string{to}, []byte(msg))
 }
 

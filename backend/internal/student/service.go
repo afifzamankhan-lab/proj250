@@ -1,4 +1,4 @@
-// Package student - Authored by Usama (2023331088)
+// Package student - Usama (2023331088)
 package student
 
 import (
@@ -19,8 +19,8 @@ func NewService() *Service {
 	return s
 }
 
-// DetermineSection: In SUST CSE, even registration last digits belong to Section B,
-// and odd registration last digits belong to Section A.
+// DetermineSection: SUST CSE e reg no er shesh digit jor hole Section B,
+// bijor hole Section A.
 func DetermineSection(reg string) string {
 	re := regexp.MustCompile(`\D`)
 	digits := re.ReplaceAllString(reg, "")
@@ -33,9 +33,9 @@ func DetermineSection(reg string) string {
 		return "B"
 	}
 	if last2%2 == 0 {
-		return "B" // Even -> Section B (e.g. Afif 20, Usama 88)
+		return "B" // jor -> Section B (jemon Afif 20, Usama 88)
 	}
-	return "A" // Odd -> Section A (e.g. 01, 03, 19)
+	return "A" // bijor -> Section A (jemon 01, 03, 19)
 }
 
 func (s *Service) initializeStudents() {

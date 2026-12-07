@@ -1,5 +1,5 @@
-// Package reset - Authored by Usama (2023331088) - Day 6
-// HTTP handlers: POST /auth/forgot-password and POST /auth/reset-password
+// Package reset - Usama (2023331088), Day 6
+// HTTP handler: POST /auth/forgot-password ar POST /auth/reset-password
 package reset
 
 import (
@@ -13,7 +13,7 @@ import (
 )
 
 type ForgotRequest struct {
-	Login string `json:"login"` // reg no or email
+	Login string `json:"login"` // reg no ba email
 }
 
 type ResetRequest struct {
@@ -41,7 +41,7 @@ func decode(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
 	return true
 }
 
-// POST /api/v1/auth/forgot-password (public, auth rate limiter: 5 per minute per IP)
+// POST /api/v1/auth/forgot-password (public, auth rate limit: IP prti minute e 5 ta)
 func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	var req ForgotRequest
 	if !decode(w, r, &req) {
@@ -57,7 +57,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	case err == nil:
 		data := map[string]interface{}{"expires_in_minutes": 10}
 		if devOTP != "" {
-			data["dev_otp"] = devOTP // development only (see Service.devMode)
+			data["dev_otp"] = devOTP // shudhu development e (Service.devMode dekh)
 		}
 		utils.Success(w, http.StatusOK,
 			"If this account exists, a 6-digit code has been sent to its email. It expires in 10 minutes.", data)
@@ -69,7 +69,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// POST /api/v1/auth/reset-password (public, auth rate limiter)
+// POST /api/v1/auth/reset-password (public, auth rate limit)
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	var req ResetRequest
 	if !decode(w, r, &req) {

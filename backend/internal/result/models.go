@@ -1,5 +1,5 @@
-// Package result - Authored by Usama (2023331088)
-// Module: Academic Result & CGPA Engine
+// Package result - Usama (2023331088)
+// result ar CGPA er hisab
 package result
 
 type CourseResult struct {

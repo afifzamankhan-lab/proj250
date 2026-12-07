@@ -1,4 +1,4 @@
-// Package student - Authored by Usama (2023331088)
+// Package student - Usama (2023331088)
 package student
 
 import (

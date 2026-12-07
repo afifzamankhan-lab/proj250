@@ -1,4 +1,4 @@
-// Package reset - Authored by Usama (2023331088) - Day 6
+// Package reset - Usama (2023331088), Day 6
 package reset
 
 import (
@@ -14,7 +14,7 @@ import (
 
 var errNoOTP = errors.New("no active otp")
 
-// OTPRecord is one pending reset code (only its hash is kept).
+// OTPRecord: ekta pending reset code (shudhu hash rakhi).
 type OTPRecord struct {
 	UserID    string
 	OTPHash   string
@@ -23,7 +23,7 @@ type OTPRecord struct {
 	CreatedAt time.Time
 }
 
-// Store keeps at most ONE active OTP per user: requesting a new code replaces the old one.
+// Store: ekjon user er sorbochcho EKTA active OTP: notun code chaile purono ta bodle jay.
 type Store interface {
 	Save(ctx context.Context, rec OTPRecord) error
 	Find(ctx context.Context, userID string) (*OTPRecord, error)
@@ -31,7 +31,7 @@ type Store interface {
 	Delete(ctx context.Context, userID string) error
 }
 
-// ─── MemoryStore (local development) ─────────────────────────────────────────
+// --- MemoryStore (local development) ---
 
 type MemoryStore struct {
 	mu   sync.Mutex
@@ -76,7 +76,7 @@ func (m *MemoryStore) Delete(_ context.Context, userID string) error {
 	return nil
 }
 
-// ─── PostgresStore (production: Supabase) ────────────────────────────────────
+// --- PostgresStore (live: Supabase) ---
 
 type PostgresStore struct {
 	db *db.DB
@@ -86,7 +86,7 @@ func NewPostgresStore(database *db.DB) *PostgresStore {
 	return &PostgresStore{db: database}
 }
 
-// Save inserts or replaces the user's OTP ("upsert"), so only the newest code is valid.
+// Save: user er OTP insert ba replace kore ("upsert"), tai shudhu notun code ta valid.
 func (s *PostgresStore) Save(ctx context.Context, rec OTPRecord) error {
 	_, err := s.db.Pool.Exec(ctx, `
 		INSERT INTO password_reset_otps (user_id, otp_hash, attempts, expires_at, created_at)

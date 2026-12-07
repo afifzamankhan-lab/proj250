@@ -1,4 +1,4 @@
-// Package reset - Authored by Usama (2023331088) - Day 6
+// Package reset - Usama (2023331088), Day 6
 package reset
 
 import (
@@ -13,7 +13,7 @@ import (
 
 const testSecret = "test_secret_that_is_at_least_32_characters"
 
-// captureMailer remembers the last email instead of sending it.
+// captureMailer: mail pathay na, shesh email ta mone rakhe.
 type captureMailer struct{ to, body string }
 
 func (c *captureMailer) Send(to, _ string, body string) error {
@@ -75,7 +75,7 @@ func TestFullResetFlow(t *testing.T) {
 	if !auth.CheckPassword(u.PasswordHash, "NewPass456") {
 		t.Fatal("new password was not saved")
 	}
-	// The same OTP must not work a second time.
+	// same OTP duibar cholbe na.
 	if err := s.ResetPassword(ctx, "2023331088", devOTP, "Another789", "Another789"); !errors.Is(err, ErrInvalidOTP) {
 		t.Fatalf("OTP reuse: want ErrInvalidOTP, got %v", err)
 	}
@@ -114,7 +114,7 @@ func TestFiveWrongGuessesDestroyOTP(t *testing.T) {
 	if !errors.Is(err, ErrTooManyAttempts) {
 		t.Fatalf("5th wrong guess: want ErrTooManyAttempts, got %v", err)
 	}
-	// Even the correct code is now useless.
+	// ekhon thik code o kono kaje ashe na.
 	if err := s.ResetPassword(ctx, "2023331088", otp, "NewPass456", "NewPass456"); !errors.Is(err, ErrInvalidOTP) {
 		t.Fatalf("after lockout: want ErrInvalidOTP, got %v", err)
 	}
@@ -146,7 +146,7 @@ func TestWeakPasswordRejectedBeforeOTPCheck(t *testing.T) {
 	if err := s.ResetPassword(ctx, "2023331088", otp, "short", "short"); !errors.Is(err, auth.ErrWeakPassword) {
 		t.Fatalf("weak password: want ErrWeakPassword, got %v", err)
 	}
-	// The weak attempt did not use up the OTP.
+	// durbol password er chesta OTP shesh kore nai.
 	if err := s.ResetPassword(ctx, "2023331088", otp, "NewPass456", "NewPass456"); err != nil {
 		t.Fatalf("valid reset after weak attempt failed: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestNoMailerMeansNotConfigured(t *testing.T) {
 	}
 }
 
-// Afif: the email carries a one-click link; the code sits after "#".
+// Afif: email e ek click er link thake; code ta "#" er pore.
 func TestResetEmailHasLink(t *testing.T) {
 	s, _, mail, _ := setup(t)
 	s.SetResetLinkBase("https://sust-cse-portal.netlify.app/")
