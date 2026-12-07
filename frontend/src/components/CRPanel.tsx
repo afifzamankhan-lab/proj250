@@ -3,15 +3,17 @@
 // Lab room booking + class discussion in one place. A CR can book labs for
 // their batch and talk in the CR Council; other students can view the lab
 // schedule and chat in their batch channel.
-// Afif: a CR also approves new students of their batch here ("Approvals" tab).
+// Afif: a CR also approves new students of their batch here ("Approvals" tab)
+// and adds every classmate with reg no and name ("Students" tab).
 
 import React, { useCallback, useEffect, useState } from "react";
 import LabBooking from "@/components/LabBooking";
 import Discussion from "@/components/Discussion";
 import StudentApprovals from "@/components/StudentApprovals";
+import BatchStudents from "@/components/BatchStudents";
 import { fetchPendingStudents } from "@/lib/approvals";
 
-type View = "labs" | "chat" | "approvals";
+type View = "labs" | "chat" | "approvals" | "students";
 
 export default function CRPanel({ userName }: { userName: string }) {
   const [view, setView] = useState<View>("labs");
@@ -57,11 +59,13 @@ export default function CRPanel({ userName }: { userName: string }) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {tabBtn("labs", "Lab Booking")}
         {tabBtn("chat", "Class Discussion")}
+        {canApprove && tabBtn("students", "Students")}
         {canApprove && tabBtn("approvals", `Approvals${pendingCount ? ` (${pendingCount})` : ""}`)}
       </div>
       {view === "labs" && <LabBooking userName={userName} />}
       {view === "chat" && <Discussion userName={userName} />}
       {view === "approvals" && canApprove && <StudentApprovals onCount={onCount} />}
+      {view === "students" && canApprove && <BatchStudents />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // Package routine - Authored by Afif Zaman Khan (2023331020)
-// Service implementation for Section A and Section B 2/2 academic routine
+// Service implementation for the Section A and Section B academic routine (data: routine31.go)
 package routine
 
 import (
@@ -7,15 +7,6 @@ import (
 	"strings"
 	"time"
 )
-
-var AllClassrooms = []string{
-	"Room 303",
-	"Room 304",
-	"Room 629",
-	"Room 630",
-	"Gallery 2",
-	"Room EEE",
-}
 
 type Service struct {
 	sectionA map[int][]RoutinePeriod
@@ -35,140 +26,10 @@ func NewService() *Service {
 	return s
 }
 
+// initializeRoutines builds the day lists and weekly grids from routine31.go.
 func (s *Service) initializeRoutines() {
-	// Section A (Odd rolls)
-	s.sectionA[0] = []RoutinePeriod{
-		{Time: "09:00 AM", EndTime: "10:30 AM", Course: "Object Oriented Programming Sessional", CourseCode: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, Periods: "Periods 1–2 (9:00 - 10:30 AM)", StartMin: 540, EndMin: 630},
-		{Time: "10:30 AM", EndTime: "12:45 PM", Course: "Data Structures and Algorithms Sessional", CourseCode: "CSE 0541 2258", Room: "Room 630", Teacher: "MJI", Type: TypeLab, Periods: "Periods 3–5 (10:30 AM - 12:45 PM)", StartMin: 630, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Data Structures and Algorithms", CourseCode: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Differential Equations & Coordinate Geometry", CourseCode: "MAT 0541 1011D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionA[1] = []RoutinePeriod{
-		{Time: "10:30 AM", EndTime: "12:45 PM", Course: "Electrical Technology Sessional", CourseCode: "EEE 0714 2202D", Room: "Room EEE", Teacher: "EEE", Type: TypeLab, Periods: "Periods 3–5 (10:30 AM - 12:45 PM)", StartMin: 630, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Electrical Technology & Circuits", CourseCode: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionA[2] = []RoutinePeriod{
-		{Time: "11:15 AM", EndTime: "12:45 PM", Course: "Object Oriented Programming Sessional", CourseCode: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, Periods: "Periods 4–5 (11:15 AM - 12:45 PM)", StartMin: 675, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Data Structures and Algorithms", CourseCode: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionA[3] = []RoutinePeriod{
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Electrical Technology & Circuits", CourseCode: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionA[4] = []RoutinePeriod{
-		{Time: "09:00 AM", EndTime: "11:15 AM", Course: "Database Management Systems Sessional", CourseCode: "CSE 0613 2234", Room: "Room 304", Teacher: "MHM", Type: TypeLab, Periods: "Periods 1–3 (9:00 - 11:15 AM)", StartMin: 540, EndMin: 675},
-		{Time: "01:45 PM", EndTime: "04:00 PM", Course: "Web Technologies & Software Development Project", CourseCode: "CSE 0688 2292", Room: "Room 630", Teacher: "FIF", Type: TypeLab, Periods: "Periods 7–9 (1:45 - 4:00 PM)", StartMin: 825, EndMin: 960},
-	}
-
-	// Section B (Even rolls: Afif 20, Usama 88)
-	s.sectionB[0] = []RoutinePeriod{
-		{Time: "10:30 AM", EndTime: "12:45 PM", Course: "Electrical Technology Sessional", CourseCode: "EEE 0714 2202D", Room: "Room EEE", Teacher: "EEE", Type: TypeLab, Periods: "Periods 3–5 (10:30 AM - 12:45 PM)", StartMin: 630, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Data Structures and Algorithms", CourseCode: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Differential Equations & Coordinate Geometry", CourseCode: "MAT 0541 1011D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionB[1] = []RoutinePeriod{
-		{Time: "09:00 AM", EndTime: "10:30 AM", Course: "Object Oriented Programming Sessional", CourseCode: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, Periods: "Periods 1–2 (9:00 - 10:30 AM)", StartMin: 540, EndMin: 630},
-		{Time: "10:30 AM", EndTime: "12:45 PM", Course: "Data Structures and Algorithms Sessional", CourseCode: "CSE 0541 2258", Room: "Room 630", Teacher: "MJI", Type: TypeLab, Periods: "Periods 3–5 (10:30 AM - 12:45 PM)", StartMin: 630, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Electrical Technology & Circuits", CourseCode: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionB[2] = []RoutinePeriod{
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Data Structures and Algorithms", CourseCode: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionB[3] = []RoutinePeriod{
-		{Time: "01:45 PM", EndTime: "02:30 PM", Course: "Electrical Technology & Circuits", CourseCode: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, Periods: "Period 7 (1:45 - 2:30 PM)", StartMin: 825, EndMin: 870},
-		{Time: "02:30 PM", EndTime: "03:15 PM", Course: "Numerical Analysis & Statistics", CourseCode: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, Periods: "Period 8 (2:30 - 3:15 PM)", StartMin: 870, EndMin: 915},
-		{Time: "03:15 PM", EndTime: "04:00 PM", Course: "Discrete Mathematics & Computational Structures", CourseCode: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, Periods: "Period 9 (3:15 - 4:00 PM)", StartMin: 915, EndMin: 960},
-	}
-	s.sectionB[4] = []RoutinePeriod{
-		{Time: "09:00 AM", EndTime: "11:15 AM", Course: "Web Technologies & Software Development Project", CourseCode: "CSE 0688 2292", Room: "Room 630", Teacher: "FIF", Type: TypeLab, Periods: "Periods 1–3 (9:00 - 11:15 AM)", StartMin: 540, EndMin: 675},
-		{Time: "11:15 AM", EndTime: "12:45 PM", Course: "Object Oriented Programming Sessional", CourseCode: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, Periods: "Periods 4–5 (11:15 AM - 12:45 PM)", StartMin: 675, EndMin: 765},
-		{Time: "01:45 PM", EndTime: "04:00 PM", Course: "Database Management Systems Sessional", CourseCode: "CSE 0613 2234", Room: "Room 304", Teacher: "MHM", Type: TypeLab, Periods: "Periods 7–9 (1:45 - 4:00 PM)", StartMin: 825, EndMin: 960},
-	}
-
-	// Weekly Grids
-	s.gridA["Sunday"] = []WeeklyGridCell{
-		{Title: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, ColSpan: 2},
-		{Title: "CSE 0541 2258", Room: "Room 630", Teacher: "MJI", Type: TypeLab, ColSpan: 3},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, ColSpan: 1},
-		{Title: "—", Type: TypeEmpty, ColSpan: 1},
-		{Title: "MAT 0541 1011D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridA["Monday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 2},
-		{Title: "EEE 0714 2202D", Room: "Room EEE", Teacher: "EEE", Type: TypeLab, ColSpan: 3},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridA["Tuesday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 3},
-		{Title: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, ColSpan: 2},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridA["Wednesday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 5},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridA["Thursday"] = []WeeklyGridCell{
-		{Title: "CSE 0613 2234", Room: "Room 304", Teacher: "MHM", Type: TypeLab, ColSpan: 3},
-		{Title: "—", Type: TypeEmpty, ColSpan: 2},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0688 2292", Room: "Room 630", Teacher: "FIF", Type: TypeLab, ColSpan: 3},
-	}
-
-	s.gridB["Sunday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 2},
-		{Title: "EEE 0714 2202D", Room: "Room EEE", Teacher: "EEE", Type: TypeLab, ColSpan: 3},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, ColSpan: 1},
-		{Title: "—", Type: TypeEmpty, ColSpan: 1},
-		{Title: "MAT 0541 1011D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridB["Monday"] = []WeeklyGridCell{
-		{Title: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, ColSpan: 2},
-		{Title: "CSE 0541 2258", Room: "Room 630", Teacher: "MJI", Type: TypeLab, ColSpan: 3},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridB["Tuesday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 5},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0541 2257", Room: "Gallery 2", Teacher: "MJI", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridB["Wednesday"] = []WeeklyGridCell{
-		{Title: "—", Type: TypeEmpty, ColSpan: 5},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "EEE 0714 2201D", Room: "Room 629", Teacher: "EEE", Type: TypeTheory, ColSpan: 1},
-		{Title: "MAT 0541 2204D", Room: "Room 629", Teacher: "MAT", Type: TypeTheory, ColSpan: 1},
-		{Title: "CSE 0613 2247", Room: "Gallery 2", Teacher: "MSC", Type: TypeTheory, ColSpan: 1},
-	}
-	s.gridB["Thursday"] = []WeeklyGridCell{
-		{Title: "CSE 0688 2292", Room: "Room 630", Teacher: "FIF", Type: TypeLab, ColSpan: 3},
-		{Title: "CSE 0612 2260", Room: "Room 303", Teacher: "MMH", Type: TypeLab, ColSpan: 2},
-		{Title: "Lunch Break", Type: TypeBreak, ColSpan: 1},
-		{Title: "CSE 0613 2234", Room: "Room 304", Teacher: "MHM", Type: TypeLab, ColSpan: 3},
-	}
+	s.sectionA, s.sectionB = buildDays(routineA), buildDays(routineB)
+	s.gridA, s.gridB = buildGrid(routineA), buildGrid(routineB)
 }
 
 func (s *Service) GetDayRoutine(section string, day int) []RoutinePeriod {

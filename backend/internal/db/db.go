@@ -106,6 +106,14 @@ func (db *DB) EnsureSchema(ctx context.Context) error {
 	if _, err := db.Pool.Exec(ctx, migrations.CourseRemovalsSQL); err != nil {
 		return fmt.Errorf("applying course removals schema: %w", err)
 	}
+	// Afif: real CSE 23 roll numbers no longer open with the demo password.
+	if _, err := db.Pool.Exec(ctx, migrations.RealCSE23SQL); err != nil {
+		return fmt.Errorf("applying real CSE 23 students: %w", err)
+	}
+	// Afif: published result links and students' own result notes.
+	if _, err := db.Pool.Exec(ctx, migrations.PublishedResultsSQL); err != nil {
+		return fmt.Errorf("applying published results schema: %w", err)
+	}
 	return nil
 }
 

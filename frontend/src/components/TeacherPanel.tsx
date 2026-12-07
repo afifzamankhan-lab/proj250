@@ -11,6 +11,8 @@ import { AdminOverviewTab, AdminUsersTab } from "@/components/AdminTabs"; // Day
 import StudentApprovals from "@/components/StudentApprovals"; // Afif: approve new students
 import { CRManagerTab, ElectionsTab } from "@/components/DeveloperCR"; // Afif: CRs + CR election
 import CourseAllocation from "@/components/CourseAllocation"; // Afif: course teachers per year
+import BatchStudents from "@/components/BatchStudents"; // Afif: students of each batch
+import { PublishResults } from "@/components/Results"; // Afif: publish result PDF links
 import LabBooking from "@/components/LabBooking"; // Day 7 (Usama)
 import Discussion from "@/components/Discussion"; // Day 7 (Usama)
 import {
@@ -31,7 +33,7 @@ import {
   todayISO,
 } from "@/lib/classroom";
 
-type TeacherTab = "overview" | "users" | "approvals" | "crs" | "elections" | "courses" | "attendance" | "classlist" | "report" | "push" | "notices" | "labs" | "chat";
+type TeacherTab = "overview" | "users" | "students" | "results" | "approvals" | "crs" | "elections" | "courses" | "attendance" | "classlist" | "report" | "push" | "notices" | "labs" | "chat";
 
 interface Props {
   name: string;
@@ -82,7 +84,7 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
   // Afif: remember the open tab and course, so a page refresh stays here.
   const [tab, setTab] = useState<TeacherTab>(() => {
     const saved = readSaved<TeacherTab>("sust-teacher-tab");
-    const adminOnly: TeacherTab[] = ["overview", "users", "approvals", "crs", "elections", "courses"];
+    const adminOnly: TeacherTab[] = ["overview", "users", "students", "results", "approvals", "crs", "elections", "courses"];
     return saved && (isAdmin || !adminOnly.includes(saved)) ? saved : isAdmin ? "overview" : "attendance";
   });
   useEffect(() => save("sust-teacher-tab", tab), [tab]);
@@ -116,6 +118,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
       ? [
           { id: "overview" as TeacherTab, label: "Overview" },
           { id: "users" as TeacherTab, label: "Users" },
+          { id: "students" as TeacherTab, label: "Students" },
+          { id: "results" as TeacherTab, label: "Results" },
           { id: "approvals" as TeacherTab, label: "Approvals" },
           { id: "crs" as TeacherTab, label: "CR Management" },
           { id: "elections" as TeacherTab, label: "CR Election" },
@@ -217,6 +221,8 @@ export default function TeacherPanel({ name, email, designation, role = "teacher
           {tab === "overview" && isAdmin && <AdminOverviewTab />}
           {tab === "users" && isAdmin && <AdminUsersTab />}
           {tab === "approvals" && isAdmin && <StudentApprovals />}
+          {tab === "students" && isAdmin && <BatchStudents developer />}
+          {tab === "results" && isAdmin && <PublishResults />}
           {tab === "crs" && isAdmin && <CRManagerTab />}
           {tab === "elections" && isAdmin && <ElectionsTab />}
           {tab === "courses" && isAdmin && <CourseAllocation />}

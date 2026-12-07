@@ -11,7 +11,7 @@ func TestTeacherRemovesStudentFromCourse(t *testing.T) {
 	ctx := context.Background()
 	s := newTestService()
 	s.SetRemovals(NewMemoryRemovalStore(""))
-	const dsa = "cse2257-2023"
+	const dsa = "cse3163-2023"
 
 	// Another teacher, a student, or a reg no from another batch is refused.
 	if err := s.SetStudentRemoved(ctx, webTeacher, dsa, "2023331088", true); !errors.Is(err, ErrNotYourCourse) {

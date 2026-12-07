@@ -13,6 +13,20 @@ import {
   fetchNotices,
 } from "@/lib/notices";
 
+// Afif: show https links in a notice (e.g. a result PDF) as clickable links.
+// React escapes the text, and only https:// is turned into a link.
+function withLinks(text: string): React.ReactNode[] {
+  return text.split(/(https:\/\/[^\s]+)/g).map((part, i) =>
+    i % 2 === 1 ? (
+      <a key={i} href={part} target="_blank" rel="noopener noreferrer" style={{ color: "#111111", textDecoration: "underline", wordBreak: "break-all" }}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 interface Props {
   regNo: string;
   role: string;
@@ -267,7 +281,7 @@ export default function NoticeBoard({ regNo, role, batchLabel }: Props) {
               </div>
               <h3 style={{ fontWeight: 600, fontSize: 16, color: "#111111", marginBottom: 4 }}>{n.title}</h3>
               {/* React escapes this text, so any HTML in a notice is shown as text, never executed (XSS-safe). */}
-              <p style={{ fontSize: 14, color: "#525252", whiteSpace: "pre-wrap", lineHeight: 1.55 }}>{n.content}</p>
+              <p style={{ fontSize: 14, color: "#525252", whiteSpace: "pre-wrap", lineHeight: 1.55 }}>{withLinks(n.content)}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10 }}>
                 <span style={{ fontSize: 12, color: "#737373", fontWeight: 500 }}>
                   — {n.author_name || "SUST CSE Office"}

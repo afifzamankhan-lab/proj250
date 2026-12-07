@@ -75,7 +75,10 @@ func (s *Service) SendSignupCode(ctx context.Context, req SignupCodeRequest) (to
 		if err := checkStudentEmail(regNo, &email); err != nil {
 			return "", "", err
 		}
-		if _, err := s.store.FindByLogin(ctx, regNo); err == nil {
+		if u, err := s.store.FindByLogin(ctx, regNo); err == nil {
+			if u.PasswordHash == UnclaimedPassword {
+				return "", "", ErrAddedByCR
+			}
 			return "", "", ErrRegNoExists
 		} else if !errors.Is(err, ErrUserNotFound) {
 			return "", "", err

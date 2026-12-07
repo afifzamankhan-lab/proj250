@@ -42,11 +42,11 @@ func TestTeacherSeesOnlyOwnCourses(t *testing.T) {
 
 func TestOtherTeacherCannotMarkMyCourse(t *testing.T) {
 	s := newTestService()
-	_, err := s.MarkAttendance(context.Background(), webTeacher, "cse2257-2023", MarkRequest{Date: "2026-12-03"})
+	_, err := s.MarkAttendance(context.Background(), webTeacher, "cse3163-2023", MarkRequest{Date: "2026-12-03"})
 	if !errors.Is(err, ErrNotYourCourse) {
 		t.Fatalf("expected ErrNotYourCourse, got %v", err)
 	}
-	if _, err := s.MarkAttendance(context.Background(), afif, "cse2257-2023", MarkRequest{Date: "2026-12-03"}); !errors.Is(err, ErrNotYourCourse) {
+	if _, err := s.MarkAttendance(context.Background(), afif, "cse3163-2023", MarkRequest{Date: "2026-12-03"}); !errors.Is(err, ErrNotYourCourse) {
 		t.Fatalf("a student must not mark attendance, got %v", err)
 	}
 }
@@ -65,7 +65,7 @@ func TestMarkAttendanceValidation(t *testing.T) {
 		{MarkRequest{Date: "2026-12-03", Present: []string{"2023331020", "2023331020"}}, ErrDuplicateReg},
 	}
 	for _, c := range cases {
-		if _, err := s.MarkAttendance(ctx, dsaTeacher, "cse2257-2023", c.req); !errors.Is(err, c.want) {
+		if _, err := s.MarkAttendance(ctx, dsaTeacher, "cse3163-2023", c.req); !errors.Is(err, c.want) {
 			t.Errorf("%+v: expected %v, got %v", c.req, c.want, err)
 		}
 	}
@@ -75,16 +75,16 @@ func TestMarkWholeClassAndStudentView(t *testing.T) {
 	s := newTestService()
 	ctx := context.Background()
 
-	res, err := s.MarkAttendance(ctx, dsaTeacher, "cse2257-2023", MarkRequest{Date: "2026-12-02", Present: []string{"2023331020", "2023331019"}})
+	res, err := s.MarkAttendance(ctx, dsaTeacher, "cse3163-2023", MarkRequest{Date: "2026-12-02", Present: []string{"2023331020", "2023331019"}})
 	if err != nil || res.PresentCount != 2 || res.AbsentCount != 1 || res.Updated {
 		t.Fatalf("first mark wrong: %+v %v", res, err)
 	}
 	// Same day again = correction, not a second class.
-	res, err = s.MarkAttendance(ctx, dsaTeacher, "cse2257-2023", MarkRequest{Date: "2026-12-02", Present: []string{"2023331020"}})
+	res, err = s.MarkAttendance(ctx, dsaTeacher, "cse3163-2023", MarkRequest{Date: "2026-12-02", Present: []string{"2023331020"}})
 	if err != nil || !res.Updated || res.AbsentCount != 2 {
 		t.Fatalf("correction wrong: %+v %v", res, err)
 	}
-	if _, err := s.MarkAttendance(ctx, dsaTeacher, "cse2257-2023", MarkRequest{Date: "2026-12-03", Present: []string{"2023331020", "2023331088"}}); err != nil {
+	if _, err := s.MarkAttendance(ctx, dsaTeacher, "cse3163-2023", MarkRequest{Date: "2026-12-03", Present: []string{"2023331020", "2023331088"}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -94,7 +94,7 @@ func TestMarkWholeClassAndStudentView(t *testing.T) {
 	}
 	var dsa CourseSummary
 	for _, c := range ov.Courses {
-		if c.Offering.ID == "cse2257-2023" {
+		if c.Offering.ID == "cse3163-2023" {
 			dsa = c
 		}
 	}
@@ -105,7 +105,7 @@ func TestMarkWholeClassAndStudentView(t *testing.T) {
 		t.Fatalf("recent days should be newest first: %+v", dsa.Recent)
 	}
 
-	rep, err := s.Report(ctx, dsaTeacher, "cse2257-2023")
+	rep, err := s.Report(ctx, dsaTeacher, "cse3163-2023")
 	if err != nil || rep.ClassesHeld != 2 || rep.AtRisk != 2 || rep.Students[0].Percentage > rep.Students[2].Percentage {
 		t.Fatalf("report wrong: %+v %v", rep, err)
 	}
@@ -123,13 +123,13 @@ func TestPostsReachOnlyThatBatch(t *testing.T) {
 	ctx := context.Background()
 	req := PostRequest{Kind: "Viva", Title: "DSA Lab Viva", Details: "Viva on stacks and queues in Lab 630.", DueDate: "2026-12-10"}
 
-	if _, err := s.CreatePost(ctx, dsaTeacher, "cse2257-2023", PostRequest{Kind: "Party", Title: req.Title, Details: req.Details}); !errors.Is(err, ErrInvalidKind) {
+	if _, err := s.CreatePost(ctx, dsaTeacher, "cse3163-2023", PostRequest{Kind: "Party", Title: req.Title, Details: req.Details}); !errors.Is(err, ErrInvalidKind) {
 		t.Fatalf("expected ErrInvalidKind, got %v", err)
 	}
-	if _, err := s.CreatePost(ctx, dsaTeacher, "cse2257-2023", PostRequest{Kind: "Viva", Title: req.Title, Details: req.Details, DueDate: "2026-11-01"}); !errors.Is(err, ErrInvalidDueDate) {
+	if _, err := s.CreatePost(ctx, dsaTeacher, "cse3163-2023", PostRequest{Kind: "Viva", Title: req.Title, Details: req.Details, DueDate: "2026-11-01"}); !errors.Is(err, ErrInvalidDueDate) {
 		t.Fatalf("expected ErrInvalidDueDate, got %v", err)
 	}
-	p, err := s.CreatePost(ctx, dsaTeacher, "cse2257-2023", req)
+	p, err := s.CreatePost(ctx, dsaTeacher, "cse3163-2023", req)
 	if err != nil {
 		t.Fatal(err)
 	}

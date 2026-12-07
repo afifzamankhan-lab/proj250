@@ -39,3 +39,13 @@ var CRElectionSQL string
 //
 //go:embed 000009_course_removals.up.sql
 var CourseRemovalsSQL string
+
+// RealCSE23SQL (Afif): switch off the demo password on real CSE 23 roll numbers. Idempotent.
+//
+//go:embed 000010_real_cse23_students.up.sql
+var RealCSE23SQL string
+
+// PublishedResultsSQL (Afif): result PDF links + students' own result notes. Idempotent.
+//
+//go:embed 000011_published_results.up.sql
+var PublishedResultsSQL string

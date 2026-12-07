@@ -52,6 +52,9 @@ func (s *Service) Signup(ctx context.Context, req SignupRequest) (*LoginResponse
 	if err := ValidateRegNo(req.RegNo); err != nil {
 		return nil, err
 	}
+	if s.addedByCR(ctx, req.RegNo) {
+		return nil, ErrAddedByCR
+	}
 	if err := checkStudentEmail(req.RegNo, &req.Email); err != nil {
 		return nil, err
 	}
@@ -376,13 +379,8 @@ func SeedDemoStudents(ctx context.Context, store Store) {
 		{"2022331033", "Rafiqul Islam", "2022331033@student.sust.edu"},
 		{"2023331020", "Afif Zaman Khan", "2023331020@student.sust.edu"},
 		{"2023331088", "Usama", "2023331088@student.sust.edu"},
-		{"2023331019", "Tanvir Ahmed", "2023331019@student.sust.edu"},
-		// Day 7: a few more CSE 23 classmates so the teacher's attendance sheet looks real
-		{"2023331004", "Maliha Chowdhury", "2023331004@student.sust.edu"},
-		{"2023331012", "Rakib Hasan", "2023331012@student.sust.edu"},
-		{"2023331027", "Sumaiya Akter", "2023331027@student.sust.edu"},
-		{"2023331041", "Arif Mahmud", "2023331041@student.sust.edu"},
-		{"2023331056", "Nafisa Islam", "2023331056@student.sust.edu"},
+		// The other CSE 23 students are real: the CR adds them in the CR Panel
+		// (students.go) and each one sets their own password.
 		{"2024331020", "Farhan Sadik", "2024331020@student.sust.edu"},
 		{"2024331045", "Mehedi Hasan", "2024331045@student.sust.edu"},
 		{"2025331020", "Zarin Tasnim", "2025331020@student.sust.edu"},

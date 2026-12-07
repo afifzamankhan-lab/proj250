@@ -4,10 +4,7 @@ import React, { useState, useCallback, useEffect } from "react";
 import {
   checkBackendHealth,
   fetchLiveCurrentClass,
-  fetchLiveAttendance,
   fetchRoomConflict,
-  fetchCourseDetails,
-  submitLabAssignment,
   loginRequest,
   signupRequest,
   updateProfileRequest,
@@ -16,19 +13,20 @@ import {
   restoreSession,
   AuthUser,
   LiveCurrentClass,
-  LiveAttendanceProfile,
   LiveRoomConflict,
-  CourseDetailResponse,
 } from "@/lib/api";
 import NoticeBoard from "@/components/NoticeBoard"; // Day 6 (Afif)
 import TeacherPanel from "@/components/TeacherPanel"; // Day 7 (Afif)
 import CRElection from "@/components/CRElection"; // Afif: students vote for their CR
-import CourseDetailModal from "@/components/CourseDetailModal"; // Day 3 (Afif)
 import StudentClassroom from "@/components/StudentClassroom"; // Day 7 (Afif)
 import AccountSettings from "@/components/AccountSettings"; // Day 6 (Usama)
 import ForgotPassword from "@/components/ForgotPassword"; // Day 6 (Usama)
 import { sendSignupCodeRequest, signupOtpEnabled, teacherSignupRequest } from "@/lib/security"; // signup email OTP (Afif)
 import CRPanel from "@/components/CRPanel"; // Day 7 (Usama)
+import { StudentResults } from "@/components/Results"; // Afif: result PDFs + my notes
+import { COURSES_5TH, ROOMS_31, SEMESTER_31, classesOn, gridRow } from "@/lib/routine31"; // Afif: 3/1 routine
+import { fetchMyNotes } from "@/lib/results";
+import { fetchMyClass } from "@/lib/classroom";
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 
@@ -117,25 +115,14 @@ interface SemesterInfo {
   term: string;
   session: string;
   status: "completed" | "current";
-  gpa: number;
   credits: number;
-  courseCount: number;
-  courses: { code: string; name: string; credits: number; grade: string; points: number; teacher: string; type: "theory" | "lab" }[];
+  courses: { code: string; name: string; credits: number; teacher: string; type: "theory" | "lab" }[];
 }
 
 // ─── AUTH → UI USER ────────────────────────────────────────────────────────────
 // SECURITY: there are NO passwords in this file any more. Earlier, a STUDENTS list
 // with plain-text passwords was shipped inside the JS bundle (visible in DevTools →
 // Sources). Now the Go backend checks the password (bcrypt) and returns a JWT.
-
-// Display-only CGPA for seeded accounts (never sensitive data).
-const DEMO_CGPA: Record<string, number> = {
-  "2021331020": 3.81,
-  "2022331020": 3.76,
-  "2023331020": 3.72,
-  "2023331088": 3.65,
-  "2024331020": 3.74,
-};
 
 const REG_PATTERN = /^(2021|2022|2023|2024|2025)331\d{3}$/; // same rule as Go backend (auth/validation.go)
 
@@ -144,11 +131,11 @@ function getBatchMeta(reg: string) {
   const map: Record<string, { batchLabel: string; session: string; semester: number; currentSemester: string }> = {
     "2021": { batchLabel: "CSE 21", session: "2021–2022", semester: 8, currentSemester: "8th Semester (4/2)" },
     "2022": { batchLabel: "CSE 22", session: "2022–2023", semester: 6, currentSemester: "6th Semester (3/2)" },
-    "2023": { batchLabel: "CSE 23", session: "2023–2024", semester: 4, currentSemester: "4th Semester (2/2)" },
+    "2023": { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" },
     "2024": { batchLabel: "CSE 24", session: "2024–2025", semester: 2, currentSemester: "2nd Semester (1/2)" },
     "2025": { batchLabel: "CSE 25", session: "2025–2026", semester: 1, currentSemester: "1st Semester (1/1)" },
   };
-  return map[year] ?? { batchLabel: "CSE 23", session: "2023–2024", semester: 4, currentSemester: "4th Semester (2/2)" };
+  return map[year] ?? { batchLabel: "CSE 23", session: "2023–2024", semester: 5, currentSemester: "5th Semester (3/1)" };
 }
 
 function toUiUser(u: AuthUser): User {
@@ -163,7 +150,7 @@ function toUiUser(u: AuthUser): User {
     email: u.email,
     semester: st?.semester_number ?? fallback.semester,
     currentSemester: st?.current_semester || fallback.currentSemester,
-    cgpa: DEMO_CGPA[reg] ?? null,
+    cgpa: null, // the student's own note (Results -> My notes), loaded in the dashboard
     batch: st?.batch ?? (reg.slice(0, 4) || "2023"),
     batchLabel: st?.batch_label ?? fallback.batchLabel,
     session: st?.session ?? fallback.session,
@@ -176,8 +163,7 @@ function toUiUser(u: AuthUser): User {
   };
 }
 
-// 4th Semester (Current 2nd Year, 2nd Semester) Active 10 Courses with Timetable
-// 4th Semester (Current 2nd Year, 2nd Semester - 2/2 Session 2023–24) Official Enrolled Courses
+// 2/2 (session 2023–24) courses, kept for the completed semester.
 const COURSES_4TH: Course[] = [
   {
     code: "CSE 0541 2257",
@@ -251,82 +237,24 @@ const COURSES_4TH: Course[] = [
   },
 ];
 
-const ALL_SEMESTERS: SemesterInfo[] = [
-  {
-    number: 1,
-    term: "1st Year, 1st Semester (1/1)",
-    session: "2023",
-    status: "completed",
-    gpa: 3.75,
-    credits: 16.5,
-    courseCount: 6,
-    courses: [
-      { code: "CSE-1101", name: "Introduction to Computing", credits: 3.0, grade: "A", points: 4.0, teacher: "Dr. M. Rezaul Karim", type: "theory" },
-      { code: "CSE-1102", name: "Programming Fundamentals", credits: 3.0, grade: "A-", points: 3.7, teacher: "Md. Saiful Islam", type: "theory" },
-      { code: "CSE-1103", name: "Programming Fundamentals Lab", credits: 1.5, grade: "A", points: 4.0, teacher: "Md. Saiful Islam", type: "lab" },
-      { code: "MATH-1101", name: "Calculus & Differential Equations", credits: 3.0, grade: "B+", points: 3.3, teacher: "Dr. Farzana Ahmed", type: "theory" },
-      { code: "PHY-1101", name: "Physics (Electricity & Magnetism)", credits: 3.0, grade: "A-", points: 3.7, teacher: "Dr. Mohammad Ali", type: "theory" },
-      { code: "EEE-1101", name: "Basic Electrical Engineering", credits: 3.0, grade: "B+", points: 3.3, teacher: "Dr. Kazi Tanvir", type: "theory" },
-    ],
-  },
-  {
-    number: 2,
-    term: "1st Year, 2nd Semester (1/2)",
-    session: "2023–2024",
-    status: "completed",
-    gpa: 3.68,
-    credits: 18.0,
-    courseCount: 7,
-    courses: [
-      { code: "CSE-1201", name: "Object Oriented Programming (Java)", credits: 3.0, grade: "A", points: 4.0, teacher: "Dr. Forhad Rabbi", type: "theory" },
-      { code: "CSE-1202", name: "Object Oriented Programming Lab", credits: 1.5, grade: "A", points: 4.0, teacher: "Dr. Forhad Rabbi", type: "lab" },
-      { code: "CSE-1203", name: "Discrete Mathematics", credits: 3.0, grade: "A-", points: 3.7, teacher: "Dr. Sadia Sultana", type: "theory" },
-      { code: "MATH-1201", name: "Linear Algebra & Matrices", credits: 3.0, grade: "B+", points: 3.3, teacher: "Dr. Farzana Ahmed", type: "theory" },
-      { code: "STAT-1201", name: "Probability & Statistics", credits: 3.0, grade: "A-", points: 3.7, teacher: "Dr. Rashedul Islam", type: "theory" },
-      { code: "HUM-1201", name: "English Language & Communication", credits: 2.0, grade: "A", points: 4.0, teacher: "Ms. Nasrin Akter", type: "theory" },
-      { code: "CSE-1204", name: "Digital Logic Design", credits: 2.5, grade: "B+", points: 3.3, teacher: "Dr. Enamul Hossain", type: "theory" },
-    ],
-  },
-  {
-    number: 3,
-    term: "2nd Year, 1st Semester (2/1)",
-    session: "2024",
-    status: "completed",
-    gpa: 3.72,
-    credits: 19.5,
-    courseCount: 8,
-    courses: [
-      { code: "CSE-2101", name: "Computer Networks & Protocols", credits: 3.0, grade: "A", points: 4.0, teacher: "Dr. Amitabha Chakrabarty", type: "theory" },
-      { code: "CSE-2102", name: "Computer Networks Lab", credits: 1.5, grade: "A-", points: 3.7, teacher: "Dr. Amitabha Chakrabarty", type: "lab" },
-      { code: "CSE-2103", name: "Database Systems", credits: 3.0, grade: "A", points: 4.0, teacher: "Dr. Md. Ahsan Ullah", type: "theory" },
-      { code: "CSE-2104", name: "Database Systems Lab", credits: 1.5, grade: "A", points: 4.0, teacher: "Dr. Md. Ahsan Ullah", type: "lab" },
-      { code: "CSE-2105", name: "Operating Systems Principles", credits: 3.0, grade: "A-", points: 3.7, teacher: "Dr. Enamul Hossain", type: "theory" },
-      { code: "MATH-2101", name: "Complex Variables & Transforms", credits: 3.0, grade: "B+", points: 3.3, teacher: "Dr. Farzana Ahmed", type: "theory" },
-      { code: "CSE-2106", name: "Software Engineering & Architecture", credits: 3.0, grade: "A-", points: 3.7, teacher: "Dr. Forhad Rabbi", type: "theory" },
-      { code: "CSE-2107", name: "Software Engineering Project Lab", credits: 1.5, grade: "A", points: 4.0, teacher: "Dr. Forhad Rabbi", type: "lab" },
-    ],
-  },
-  {
-    number: 4,
-    term: "2nd Year, 2nd Semester (2/2)",
-    session: "2024–2025",
-    status: "current",
-    gpa: 3.72,
-    credits: 20.75,
-    courseCount: 10,
-    courses: COURSES_4TH.map(c => ({
-      code: c.code,
-      name: c.name,
-      credits: c.credits,
-      grade: "Enrolled",
-      points: 0,
-      teacher: c.teacher,
-      type: c.type,
-    })),
-  },
-];
+// The semesters of CSE 23. Only course lists are kept, never marks: results
+// come as the department's PDF (Results page), and each student may write down
+// their own grades in "My notes".
+function semester(number: number, term: string, session: string, status: "completed" | "current",
+  courses: SemesterInfo["courses"]): SemesterInfo {
+  return { number, term, session, status, courses, credits: courses.reduce((n, c) => n + c.credits, 0) };
+}
 
-// ─── OFFICIAL 2/2 (SESSION 2023–24) TIMETABLES ────────────────────────────────
+const ALL_SEMESTERS: SemesterInfo[] = [
+  semester(1, "1st Year, 1st Semester (1/1)", "2023–2024", "completed", []),
+  semester(2, "1st Year, 2nd Semester (1/2)", "2023–2024", "completed", []),
+  semester(3, "2nd Year, 1st Semester (2/1)", "2023–2024", "completed", []),
+  semester(4, "2nd Year, 2nd Semester (2/2)", "2023–2024", "completed", COURSES_4TH),
+  semester(5, "3rd Year, 1st Semester (3/1)", "2023–2024", "current", COURSES_5TH),
+];
+const CURRENT_SEMESTER = 5;
+
+// ─── 3/1 ROUTINE (lib/routine31.ts) ────────────────────────────────────────────
 
 function getSectionByReg(reg: string): "A" | "B" {
   const digits = reg.replace(/\D/g, "");
@@ -336,192 +264,10 @@ function getSectionByReg(reg: string): "A" | "B" {
   return last2 % 2 === 0 ? "B" : "A"; // Even = Section B, Odd = Section A
 }
 
-interface RoutinePeriod {
-  time: string;
-  endTime: string;
-  course: string;
-  courseCode: string;
-  room: string;
-  teacher: string;
-  type: "theory" | "lab";
-  periods: string;
-}
-
-const SECTION_A_ROUTINE: Record<number, RoutinePeriod[]> = {
-  // Sunday (0)
-  0: [
-    { time: "09:00 AM", endTime: "10:30 AM", course: "Object Oriented Programming Sessional", courseCode: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", periods: "Periods 1–2 (9:00 - 10:30 AM)" },
-    { time: "10:30 AM", endTime: "12:45 PM", course: "Data Structures and Algorithms Sessional", courseCode: "CSE 0541 2258", room: "Room 630", teacher: "MJI", type: "lab", periods: "Periods 3–5 (10:30 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Data Structures and Algorithms", courseCode: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Differential Equations & Coordinate Geometry", courseCode: "MAT 0541 1011D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Monday (1)
-  1: [
-    { time: "10:30 AM", endTime: "12:45 PM", course: "Electrical Technology Sessional", courseCode: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", periods: "Periods 3–5 (10:30 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Electrical Technology & Circuits", courseCode: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Tuesday (2)
-  2: [
-    { time: "11:15 AM", endTime: "12:45 PM", course: "Object Oriented Programming Sessional", courseCode: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", periods: "Periods 4–5 (11:15 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Data Structures and Algorithms", courseCode: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Wednesday (3)
-  3: [
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Electrical Technology & Circuits", courseCode: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Thursday (4)
-  4: [
-    { time: "09:00 AM", endTime: "11:15 AM", course: "Database Management Systems Sessional", courseCode: "CSE 0613 2234", room: "Room 304", teacher: "MHM", type: "lab", periods: "Periods 1–3 (9:00 - 11:15 AM)" },
-    { time: "01:45 PM", endTime: "04:00 PM", course: "Web Technologies & Software Development Project", courseCode: "CSE 0688 2292", room: "Room 630", teacher: "FIF", type: "lab", periods: "Periods 7–9 (1:45 - 4:00 PM)" },
-  ],
-};
-
-const SECTION_B_ROUTINE: Record<number, RoutinePeriod[]> = {
-  // Sunday (0)
-  0: [
-    { time: "10:30 AM", endTime: "12:45 PM", course: "Electrical Technology Sessional", courseCode: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", periods: "Periods 3–5 (10:30 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Data Structures and Algorithms", courseCode: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Differential Equations & Coordinate Geometry", courseCode: "MAT 0541 1011D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Monday (1)
-  1: [
-    { time: "09:00 AM", endTime: "10:30 AM", course: "Object Oriented Programming Sessional", courseCode: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", periods: "Periods 1–2 (9:00 - 10:30 AM)" },
-    { time: "10:30 AM", endTime: "12:45 PM", course: "Data Structures and Algorithms Sessional", courseCode: "CSE 0541 2258", room: "Room 630", teacher: "MJI", type: "lab", periods: "Periods 3–5 (10:30 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Electrical Technology & Circuits", courseCode: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Tuesday (2)
-  2: [
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Data Structures and Algorithms", courseCode: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Wednesday (3)
-  3: [
-    { time: "01:45 PM", endTime: "02:30 PM", course: "Electrical Technology & Circuits", courseCode: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", periods: "Period 7 (1:45 - 2:30 PM)" },
-    { time: "02:30 PM", endTime: "03:15 PM", course: "Numerical Analysis & Statistics", courseCode: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", periods: "Period 8 (2:30 - 3:15 PM)" },
-    { time: "03:15 PM", endTime: "04:00 PM", course: "Discrete Mathematics & Computational Structures", courseCode: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", periods: "Period 9 (3:15 - 4:00 PM)" },
-  ],
-  // Thursday (4)
-  4: [
-    { time: "09:00 AM", endTime: "11:15 AM", course: "Web Technologies & Software Development Project", courseCode: "CSE 0688 2292", room: "Room 630", teacher: "FIF", type: "lab", periods: "Periods 1–3 (9:00 - 11:15 AM)" },
-    { time: "11:15 AM", endTime: "12:45 PM", course: "Object Oriented Programming Sessional", courseCode: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", periods: "Periods 4–5 (11:15 AM - 12:45 PM)" },
-    { time: "01:45 PM", endTime: "04:00 PM", course: "Database Management Systems Sessional", courseCode: "CSE 0613 2234", room: "Room 304", teacher: "MHM", type: "lab", periods: "Periods 7–9 (1:45 - 4:00 PM)" },
-  ],
-};
-
-// Full Weekly Timetable Grid Matrix for Section A and Section B
-interface GridCell {
-  title: string;
-  room?: string;
-  teacher?: string;
-  type: "lab" | "theory" | "break" | "empty";
-  colSpan: number;
-}
-
-const WEEKLY_GRID_A: Record<string, GridCell[]> = {
-  "Sunday": [
-    { title: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", colSpan: 2 },
-    { title: "CSE 0541 2258", room: "Room 630", teacher: "MJI", type: "lab", colSpan: 3 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", colSpan: 1 },
-    { title: "—", type: "empty", colSpan: 1 },
-    { title: "MAT 0541 1011D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-  ],
-  "Monday": [
-    { title: "—", type: "empty", colSpan: 2 },
-    { title: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", colSpan: 3 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Tuesday": [
-    { title: "—", type: "empty", colSpan: 3 },
-    { title: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", colSpan: 2 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Wednesday": [
-    { title: "—", type: "empty", colSpan: 5 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Thursday": [
-    { title: "CSE 0613 2234", room: "Room 304", teacher: "MHM", type: "lab", colSpan: 3 },
-    { title: "—", type: "empty", colSpan: 2 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0688 2292", room: "Room 630", teacher: "FIF", type: "lab", colSpan: 3 },
-  ],
-};
-
-const WEEKLY_GRID_B: Record<string, GridCell[]> = {
-  "Sunday": [
-    { title: "—", type: "empty", colSpan: 2 },
-    { title: "EEE 0714 2202D", room: "Room EEE", teacher: "EEE", type: "lab", colSpan: 3 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", colSpan: 1 },
-    { title: "—", type: "empty", colSpan: 1 },
-    { title: "MAT 0541 1011D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-  ],
-  "Monday": [
-    { title: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", colSpan: 2 },
-    { title: "CSE 0541 2258", room: "Room 630", teacher: "MJI", type: "lab", colSpan: 3 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Tuesday": [
-    { title: "—", type: "empty", colSpan: 5 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0541 2257", room: "Gallery 2", teacher: "MJI", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Wednesday": [
-    { title: "—", type: "empty", colSpan: 5 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "EEE 0714 2201D", room: "Room 629", teacher: "EEE", type: "theory", colSpan: 1 },
-    { title: "MAT 0541 2204D", room: "Room 629", teacher: "MAT", type: "theory", colSpan: 1 },
-    { title: "CSE 0613 2247", room: "Gallery 2", teacher: "MSC", type: "theory", colSpan: 1 },
-  ],
-  "Thursday": [
-    { title: "CSE 0688 2292", room: "Room 630", teacher: "FIF", type: "lab", colSpan: 3 },
-    { title: "CSE 0612 2260", room: "Room 303", teacher: "MMH", type: "lab", colSpan: 2 },
-    { title: "Lunch Break", type: "break", colSpan: 1 },
-    { title: "CSE 0613 2234", room: "Room 304", teacher: "MHM", type: "lab", colSpan: 3 },
-  ],
-};
-
 function getScheduleForDate(date: Date, section: "A" | "B" = "B"): ScheduleEntry[] {
-  const day = date.getDay(); // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
-  if (day === 5 || day === 6) return []; // BD weekend
-
-  const routine = section === "B" ? SECTION_B_ROUTINE[day] : SECTION_A_ROUTINE[day];
-  if (!routine) return [];
-
-  return routine.map(p => ({
-    time: p.time,
-    endTime: p.endTime,
-    course: p.course,
-    courseCode: p.courseCode,
-    room: p.room,
-    teacher: p.teacher,
-    type: p.type,
-    periods: p.periods,
-  }));
+  const day = date.getDay(); // 0=Sun ... 4=Thu; Friday and Saturday are the weekend
+  if (day === 5 || day === 6) return [];
+  return classesOn(day, section);
 }
 
 function formatDate(date: Date): string {
@@ -1093,6 +839,11 @@ function AuthPage({
                     Forgot password?
                   </button>
                 )}
+                {mode === "login" && (
+                  <p style={{ fontSize: 13, color: "#737373", margin: 0 }}>
+                    First time here? If your CR already added you, use &quot;Forgot password&quot; to set your password.
+                  </p>
+                )}
               </form>
             </>
           )}
@@ -1137,14 +888,14 @@ function SemesterSelectPage({
       <main style={{ maxWidth: 760, margin: "0 auto", padding: "32px 20px" }}>
         <h1 style={{ fontSize: 22, fontWeight: 500, color: "#111111", marginBottom: 4 }}>{user.name}</h1>
         <p style={{ fontSize: 14, color: "#525252", marginBottom: 28 }}>
-          {user.registration} · {user.batchLabel} ({user.session}) · Section {user.section} · CGPA {user.cgpa ?? "—"}
+          {user.registration} · {user.batchLabel} ({user.session}) · Section {user.section}
         </p>
 
         <h2 style={{ fontSize: 16, fontWeight: 500, color: "#111111", marginBottom: 10 }}>Semesters</h2>
         <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse" }}>
             <thead>
-              <tr><th style={th}>Semester</th><th style={th}>Courses</th><th style={th}>Credits</th><th style={th}>GPA</th><th style={th}></th></tr>
+              <tr><th style={th}>Semester</th><th style={th}>Courses</th><th style={th}>Credits</th><th style={th}></th></tr>
             </thead>
             <tbody>
               {ALL_SEMESTERS.map(sem => {
@@ -1155,9 +906,8 @@ function SemesterSelectPage({
                       {sem.term}
                       {isCurrent && <span style={{ color: "#737373" }}> · running</span>}
                     </td>
-                    <td style={td}>{sem.courseCount}</td>
-                    <td style={td}>{sem.credits}</td>
-                    <td style={td}>{isCurrent ? "—" : sem.gpa.toFixed(2)}</td>
+                    <td style={td}>{sem.courses.length || "—"}</td>
+                    <td style={td}>{sem.credits || "—"}</td>
                     <td style={{ ...td, textAlign: "right" }}>
                       <button
                         className={`btn ${isCurrent ? "btn-primary" : "btn-secondary"}`}
@@ -1195,11 +945,21 @@ function Dashboard({
   onChangeSemester: () => void;
   onLogout: () => void;
 }) {
-  const is4thSem = selectedSemester === 4;
+  const isCurrentSem = selectedSemester === CURRENT_SEMESTER;
   const [tab, setTab] = useState<DashTab>(() => {
     const saved = readNav<DashTab>(TAB_KEY);
-    return initialTab || (saved && (saved !== "schedule" || is4thSem) ? saved : is4thSem ? "schedule" : "courses");
+    return initialTab || (saved && (saved !== "schedule" || isCurrentSem) ? saved : isCurrentSem ? "schedule" : "courses");
   });
+  // CGPA is what the student wrote in Results -> My notes (not an official record).
+  const [myCgpa, setMyCgpa] = useState("");
+  useEffect(() => {
+    if (user.role !== "student") return;
+    let active = true;
+    fetchMyNotes().then(n => active && setMyCgpa(n.cgpa)).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.role]);
   useEffect(() => saveNav(TAB_KEY, tab), [tab]);
 
   // Student Profile Editing & Batch 21-25 Directory State
@@ -1265,35 +1025,10 @@ function Dashboard({
 
   // Day 2: Live Go Backend API States
   const [liveCurrent, setLiveCurrent] = useState<LiveCurrentClass | null>(null);
-  const [liveAttendance, setLiveAttendance] = useState<LiveAttendanceProfile | null>(null);
-  const [checkRoomName, setCheckRoomName] = useState<string>("Room 303");
+  const [myAttendance, setMyAttendance] = useState<{ percent: number; status: string; courses: number } | null>(null);
+  const [checkRoomName, setCheckRoomName] = useState<string>(ROOMS_31[0]);
   const [roomResult, setRoomResult] = useState<LiveRoomConflict | null>(null);
   const [isCheckingRoom, setIsCheckingRoom] = useState<boolean>(false);
-
-  // Day 3: Course Syllabus & Lab Assignment Modal State
-  const [inspectCourseCode, setInspectCourseCode] = useState<string | null>(null);
-  const [courseDetailData, setCourseDetailData] = useState<CourseDetailResponse | null>(null);
-  const [loadingCourseDetail, setLoadingCourseDetail] = useState<boolean>(false);
-  const [assignmentSubmitting, setAssignmentSubmitting] = useState<string | null>(null);
-  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
-
-  const handleOpenCourseModal = async (code: string) => {
-    setInspectCourseCode(code);
-    setLoadingCourseDetail(true);
-    setSubmitSuccess(null);
-    const data = await fetchCourseDetails(code);
-    setCourseDetailData(data);
-    setLoadingCourseDetail(false);
-  };
-
-  const handleSubmitLabAssignment = async (asgId: string) => {
-    setAssignmentSubmitting(asgId);
-    const ok = await submitLabAssignment(asgId, "Lab_Submission_SourceCode.zip");
-    if (ok) {
-      setSubmitSuccess(asgId);
-    }
-    setAssignmentSubmitting(null);
-  };
 
   useEffect(() => {
     let isMounted = true;
@@ -1302,8 +1037,10 @@ function Dashboard({
       if (isHealthy) {
         const cur = await fetchLiveCurrentClass(section);
         if (isMounted && cur) setLiveCurrent(cur);
-        const att = await fetchLiveAttendance();
-        if (isMounted && att) setLiveAttendance(att);
+        // Attendance comes from what the teachers really took (My Class).
+        const mine = await fetchMyClass().catch(() => null);
+        if (isMounted && mine && mine.courses.length > 0)
+          setMyAttendance({ percent: mine.overall_percentage, status: mine.overall_status, courses: mine.courses.length });
       }
     }
     loadLiveData();
@@ -1329,7 +1066,7 @@ function Dashboard({
   const schedule = getScheduleForDate(selectedDate, section);
   const isWeekend = selectedDate.getDay() === 5 || selectedDate.getDay() === 6;
 
-  const currentSemInfo = ALL_SEMESTERS.find(s => s.number === selectedSemester) || ALL_SEMESTERS[3];
+  const currentSemInfo = ALL_SEMESTERS.find(s => s.number === selectedSemester) || ALL_SEMESTERS[CURRENT_SEMESTER - 1];
 
   const firstDay = calBase.getDay();
   const daysInMonth = new Date(calBase.getFullYear(), calBase.getMonth() + 1, 0).getDate();
@@ -1357,7 +1094,7 @@ function Dashboard({
   };
 
   const navItems: { id: DashTab; label: string }[] = [
-    ...(is4thSem ? [{ id: "schedule" as DashTab, label: "Schedule" }] : []),
+    ...(isCurrentSem ? [{ id: "schedule" as DashTab, label: "Schedule" }] : []),
     { id: "courses", label: "Courses" },
     { id: "transcript", label: "Results" },
     { id: "classroom", label: "My Class" },
@@ -1368,7 +1105,6 @@ function Dashboard({
     { id: "settings", label: "Password" },
   ];
 
-  const activeWeeklyGrid = section === "B" ? WEEKLY_GRID_B : WEEKLY_GRID_A;
   const daysOrder = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
   const currentDayName = BD_DAY_NAMES[today.getDay()];
 
@@ -1422,7 +1158,7 @@ function Dashboard({
         {/* Content Area */}
         <main className="dash-main" style={{ flex: 1, padding: "24px 32px", overflowY: "auto", minWidth: 0 }}>
           {/* TAB 1: SCHEDULE (DAILY + WEEKLY) */}
-          {tab === "schedule" && is4thSem && (
+          {tab === "schedule" && isCurrentSem && (
             <div>
               {/* Day 2: Real-Time Live Class Monitor Banner (Go Backend) */}
               {liveCurrent && (
@@ -1743,12 +1479,7 @@ function Dashboard({
                             fontSize: 13, fontWeight: 600, background: "#fafafa", color: "#111111"
                           }}
                         >
-                          <option value="Room 303">Room 303 (OOP Lab)</option>
-                          <option value="Room 304">Room 304 (DBMS Lab)</option>
-                          <option value="Room 629">Room 629 (Theory)</option>
-                          <option value="Room 630">Room 630 (DSA Lab)</option>
-                          <option value="Gallery 2">Gallery 2 (Theory)</option>
-                          <option value="Room EEE">Room EEE (Circuit Lab)</option>
+                          {ROOMS_31.map(r => <option key={r} value={r}>{r}</option>)}
                         </select>
                         <button
                           onClick={handleCheckRoom}
@@ -1778,29 +1509,16 @@ function Dashboard({
                       )}
                     </div>
 
-                    {/* Day 2: Attendance & Safe-Bunks Summary Card (Go API) */}
-                    {liveAttendance && (
-                      <div style={{
-                        background: "#fafafa",
-                        border: "1px solid #d4d4d4", borderRadius: 4,
-                        padding: "16px 18px", boxShadow: "none"
-                      }}>
-                        <div style={{ fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 6 }}>
-                          Attendance
+                    {/* Afif: attendance the teachers took (from My Class) */}
+                    {myAttendance && (
+                      <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, padding: "16px 18px" }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: "#737373", marginBottom: 6 }}>Attendance</div>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                          <span style={{ fontSize: 22, fontWeight: 600, color: "#111111" }}>{myAttendance.percent}%</span>
+                          <span style={{ fontSize: 12, color: "#525252" }}>{myAttendance.status}</span>
                         </div>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
-                          <span style={{ fontSize: 22, fontWeight: 600, color: "#111111" }}>
-                            {liveAttendance.overallPercentage}%
-                          </span>
-                          <span style={{
-                            background: "#f2f2f2", color: "#111111", border: "1px solid #d4d4d4",
-                            padding: "3px 8px", borderRadius: 4, fontSize: 11, fontWeight: 600
-                          }}>
-                            {liveAttendance.overallStatus}
-                          </span>
-                        </div>
-                        <p style={{ fontSize: 12, color: "#525252", lineHeight: 1.4, margin: 0 }}>
-                          According to SUST 75% examination rules, you have good standing across all 10 courses with safe bunk buffers.
+                        <p style={{ fontSize: 12, color: "#525252", margin: "6px 0 0" }}>
+                          Across {myAttendance.courses} courses. 75% is needed to sit the exam.
                         </p>
                       </div>
                     )}
@@ -1815,7 +1533,7 @@ function Dashboard({
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
                     <div>
                       <h3 style={{ fontWeight: 600, fontSize: 18, color: "#111111" }}>
-                        Official Routine Grid — 2/2 (Session 2023–24) · Section {section}
+                        Routine {SEMESTER_31} · Section {section}
                       </h3>
                       <p style={{ fontSize: 13, color: "#737373", fontWeight: 500 }}>
                         Shahjalal University of Science &amp; Technology · Dept. of Computer Science &amp; Engineering
@@ -1871,9 +1589,9 @@ function Dashboard({
                       </tr>
                     </thead>
                     <tbody>
-                      {daysOrder.map((dayName) => {
+                      {daysOrder.map((dayName, dayIndex) => {
                         const isCurrentDay = currentDayName === dayName;
-                        const cells = activeWeeklyGrid[dayName] || [];
+                        const cells = gridRow(dayIndex, section);
 
                         return (
                           <tr key={dayName} style={{ background: isCurrentDay ? "#fafafa" : "#ffffff" }}>
@@ -1956,7 +1674,9 @@ function Dashboard({
             <div>
               <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>{currentSemInfo.term} courses</h2>
               <p style={{ color: "#737373", fontSize: 13, marginBottom: 14 }}>
-                {currentSemInfo.courses.length} courses · {currentSemInfo.credits} credits{is4thSem ? " · click a course for its syllabus" : ""}
+                {currentSemInfo.courses.length
+                  ? `${currentSemInfo.courses.length} courses · ${currentSemInfo.credits} credits`
+                  : "The course list of this semester is not kept here."}
               </p>
               <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
@@ -1967,65 +1687,26 @@ function Dashboard({
                       <th style={{ padding: "10px 12px", fontWeight: 500 }}>Teacher</th>
                       <th style={{ padding: "10px 12px", fontWeight: 500 }}>Type</th>
                       <th style={{ padding: "10px 12px", fontWeight: 500 }}>Credits</th>
-                      {!is4thSem && <th style={{ padding: "10px 12px", fontWeight: 500 }}>Grade</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {currentSemInfo.courses.map((course, i) => (
-                      <tr key={i} onClick={is4thSem ? () => handleOpenCourseModal(course.code) : undefined}
-                        style={{ borderTop: "1px solid #e5e5e5", cursor: is4thSem ? "pointer" : "default" }}>
+                      <tr key={i} style={{ borderTop: "1px solid #e5e5e5" }}>
                         <td style={{ padding: "10px 12px", whiteSpace: "nowrap", color: "#525252" }}>{course.code}</td>
                         <td style={{ padding: "10px 12px", color: "#111111" }}>{course.name}</td>
                         <td style={{ padding: "10px 12px", color: "#525252" }}>{course.teacher}</td>
                         <td style={{ padding: "10px 12px", color: "#525252" }}>{course.type === "lab" ? "Lab" : "Theory"}</td>
                         <td style={{ padding: "10px 12px", color: "#525252" }}>{course.credits}</td>
-                        {!is4thSem && <td style={{ padding: "10px 12px", color: "#111111" }}>{course.grade}</td>}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {inspectCourseCode && (
-                <CourseDetailModal
-                  code={inspectCourseCode}
-                  data={courseDetailData}
-                  loading={loadingCourseDetail}
-                  submittingId={assignmentSubmitting}
-                  submittedId={submitSuccess}
-                  onSubmit={handleSubmitLabAssignment}
-                  onClose={() => { setInspectCourseCode(null); setCourseDetailData(null); }}
-                />
-              )}
             </div>
           )}
 
           {/* TAB 3: TRANSCRIPT */}
-          {tab === "transcript" && (
-            <div>
-              <h2 style={{ fontWeight: 500, fontSize: 18, color: "#111111", marginBottom: 4 }}>Results</h2>
-              <p style={{ color: "#737373", fontSize: 13, marginBottom: 14 }}>CGPA {user.cgpa ?? "—"}</p>
-              <div style={{ background: "#ffffff", border: "1px solid #d4d4d4", borderRadius: 4, overflowX: "auto", maxWidth: 560 }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
-                  <thead>
-                    <tr style={{ textAlign: "left", color: "#737373", fontSize: 13 }}>
-                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Semester</th>
-                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>Credits</th>
-                      <th style={{ padding: "10px 12px", fontWeight: 500 }}>GPA</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ALL_SEMESTERS.slice(0, 3).map(sem => (
-                      <tr key={sem.number} style={{ borderTop: "1px solid #e5e5e5" }}>
-                        <td style={{ padding: "10px 12px", color: "#111111" }}>{sem.term}</td>
-                        <td style={{ padding: "10px 12px", color: "#525252" }}>{sem.credits}</td>
-                        <td style={{ padding: "10px 12px", color: "#111111" }}>{sem.gpa.toFixed(2)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {tab === "transcript" && <StudentResults semesterHint="3/1" onCgpa={setMyCgpa} />}
 
           {/* TAB 4: PROFILE */}
           {tab === "profile" && (
@@ -2145,7 +1826,7 @@ function Dashboard({
                     { label: "Academic Session", val: user.session },
                     { label: "Residential Hall", val: user.hallName || "Shah Paran Hall" },
                     { label: "Contact Phone", val: user.phone || "Not set (click Edit Profile)" },
-                    { label: "Cumulative CGPA", val: user.cgpa?.toString() ?? "In Progress" },
+                    { label: "CGPA (my note)", val: myCgpa || "Not noted (Results, My notes)" },
                   ].map((item, i) => (
                     <div key={i} style={{ background: "#fafafa", padding: "12px 16px", borderRadius: 4, border: "1px solid #e5e5e5" }}>
                       <div style={{ fontSize: 11, fontWeight: 600, color: "#737373", marginBottom: 4 }}>{item.label}</div>
@@ -2246,7 +1927,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [presetReg, setPresetReg] = useState<string>("");
   const [user, setUser] = useState<User | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<number>(4);
+  const [selectedSemester, setSelectedSemester] = useState<number>(CURRENT_SEMESTER);
   const [initialTab, setInitialTab] = useState<DashTab | undefined>(undefined);
   const [resetLink, setResetLink] = useState<{ login: string; code: string } | null>(null);
 

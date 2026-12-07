@@ -64,7 +64,7 @@ func BenchmarkMarkAttendance(b *testing.B) {
 	req := MarkRequest{Date: "2026-12-03", Present: regs[:50]}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		if _, err := s.MarkAttendance(context.Background(), t, "cse2257-2023", req); err != nil {
+		if _, err := s.MarkAttendance(context.Background(), t, "cse3163-2023", req); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -76,7 +76,7 @@ func BenchmarkTeacherReport(b *testing.B) {
 	t := Caller{Role: "teacher", Email: "rahman.dsa@sust.edu"}
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		if _, err := s.Report(context.Background(), t, "cse2257-2023"); err != nil {
+		if _, err := s.Report(context.Background(), t, "cse3163-2023"); err != nil {
 			b.Fatal(err)
 		}
 	}

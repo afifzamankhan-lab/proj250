@@ -31,7 +31,7 @@ type BatchInfo struct {
 	BatchLabel      string // e.g. "CSE 23"
 	Session         string // e.g. "2023–2024"
 	SemesterNumber  int    // e.g. 4
-	CurrentSemester string // e.g. "4th Semester (2/2)"
+	CurrentSemester string // e.g. "5th Semester (3/1)"
 	Section         string // "A" (odd roll) or "B" (even roll)
 }
 
@@ -64,7 +64,7 @@ func ParseBatchInfo(regNo string) BatchInfo {
 	case "2023":
 		return BatchInfo{
 			Batch: "2023", BatchLabel: "CSE 23", Session: "2023–2024",
-			SemesterNumber: 4, CurrentSemester: "4th Semester (2/2)", Section: section,
+			SemesterNumber: 5, CurrentSemester: "5th Semester (3/1)", Section: section,
 		}
 	case "2024":
 		return BatchInfo{
@@ -84,7 +84,7 @@ func ParseBatchInfo(regNo string) BatchInfo {
 		}
 		return BatchInfo{
 			Batch: batch, BatchLabel: "CSE", Session: session,
-			SemesterNumber: 4, CurrentSemester: "4th Semester (2/2)", Section: section,
+			SemesterNumber: 5, CurrentSemester: "5th Semester (3/1)", Section: section,
 		}
 	}
 }

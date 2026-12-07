@@ -104,6 +104,8 @@ Live site: **https://sust-cse-portal.netlify.app**
 3. **Sign in** with registration number and password.
 4. **Forgot password:** the reset link and code go to the student email. Check Spam if it is not in Inbox.
 
+**Added by the CR (the normal way for CSE 23):** the CR types each classmate's registration number and name in **Labs & Chat → Students**. That account has no password yet, so nobody can sign in to it. The student opens **Forgot password**, the code goes to their `<reg>@student.sust.edu` mail, and they choose their own password. Only the reg no and name are stored.
+
 ### How teachers join
 
 1. **Register → "I am a teacher":** name, designation, any email (Gmail or official) and password, plus the emailed code.
@@ -117,13 +119,12 @@ Live site: **https://sust-cse-portal.netlify.app**
 
 ### Students
 
-Students log in with their registration number. Password: `Password@123`. Every student's email is `<reg>@student.sust.edu`, so password reset emails go there.
+Students log in with their registration number. Every student's email is `<reg>@student.sust.edu`, so password reset emails go there. Demo password `Password@123` works for the accounts below; the real CSE 23 classmates set their own password (see "Added by the CR" above).
 
 | Reg no | Who |
 |---|---|
 | `2023331020` | Afif Zaman Khan (first CR of batch 2023; the developer can change it) |
 | `2023331088` | Usama |
-| `2023331004`, `2023331012`, `2023331019`, `2023331027`, `2023331041`, `2023331056` | Other 2023 students |
 | `2021331020`, `2022331020`, `2024331020`, `2025331020` | CRs of the other batches |
 | `2021331015`, `2022331033`, `2024331045`, `2025331011` | Other batch students |
 
@@ -133,29 +134,35 @@ These use the password `Teacher@123`. Each teacher can take attendance and push 
 
 | Email | Teacher | Courses (2023 batch) |
 |---|---|---|
-| `rahman.dsa@sust.edu` | Dr. Mahmudur Rahman (Professor) | Data Structures and Algorithms (theory + sessional) |
-| `nasrin.db@sust.edu` | Nasrin Akter | DBMS Sessional, Discrete Mathematics |
-| `kabir.web@sust.edu` | Kabir Hossain | Web Technologies Project, OOP Sessional |
+| `rahman.dsa@sust.edu` | Dr. Mahmudur Rahman (Professor) | Database System, Artificial Intelligence (theory + lab) |
+| `nasrin.db@sust.edu` | Nasrin Akter | Operating System and System Programming (theory + lab) |
+| `kabir.web@sust.edu` | Kabir Hossain | Software Engineering and Design Patterns, Microprocessor and Embedded System (theory + lab) |
+
+These are demo teachers. The developer gives each course to its real teacher in **Developer Panel → Teachers & Courses**.
 
 ---
 
-## 📚 4th Semester (2-2) Courses Initialized
+## 📚 CSE 23 now: 3rd Year, 1st Semester (3/1)
+
+The portal is built for CSE 23. The routine for Section A (odd roll) and Section B (even roll) is in `backend/internal/routine/routine31.go` and `frontend/src/lib/routine31.ts`; the course titles follow the SUST CSE curriculum. Teachers are shown by their routine initials.
 
 | Course Code | Course Title | Credit | Type |
 |---|---|---|---|
-| **CSE 0610 2250** | Project Work II | 1.5 | Lab |
-| **CSE 0612 2260** | Web Technologies | 2.0 | Lab |
-| **CSE 0613 2234** | Introduction to Competitive Programming | 1.5 | Lab |
-| **CSE 0613 2247** | Theory of Computation | 3.0 | Theory |
-| **CSE 0541 2257** | Numerical Analysis | 2.0 | Theory |
-| **CSE 0688 2292** | Introduction to Data Science Lab | 1.5 | Lab |
-| **CSE 0541 2258** | Numerical Analysis Lab | 1.5 | Lab |
-| **MAT 0541 2204D**| Complex Variables, Laplace Transform and Fourier Series | 3.0 | Theory |
-| **EEE 0714 2201D**| Digital Logic Design | 3.0 | Theory |
-| **EEE 0714 2202D**| Digital Logic Design Lab | 2.0 | Lab |
-| **Total** | **10 Courses** | **21.0 Cr** | |
+| CSE 0612 3163 | Database System | 3.0 | Theory |
+| CSE 0612 3164 | Database System Lab | 1.5 | Lab |
+| CSE 0613 3135 | Operating System and System Programming | 3.0 | Theory |
+| CSE 0613 3136 | Operating System and System Programming Lab | 1.5 | Lab |
+| CSE 0613 3141 | Software Engineering and Design Patterns | 3.0 | Theory |
+| CSE 0613 3142 | Software Engineering and Design Patterns Lab | 1.5 | Lab |
+| CSE 0619 3193 | Artificial Intelligence | 3.0 | Theory |
+| CSE 0619 3194 | Artificial Intelligence Lab | 1.5 | Lab |
+| CSE 0714 3177 | Microprocessor and Embedded System | 3.0 | Theory |
+| CSE 0714 3178 | Microprocessor and Embedded System Lab | 1.5 | Lab |
+| **Total** | **10 courses** | **22.5** | |
 
-*Note: Past Semesters (1-1, 1-2, 2-1) results and cumulative CGPA (3.89) are also pre-seeded for realistic transcript display.*
+**Results:** the portal keeps no marks. The developer publishes the link of the official result PDF (Developer Panel → Results), the batch gets a notice with the link, and students open it from their Results page. In **Results → My notes** each student can write down their own CGPA and grades; only they can see them.
+
+See [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) for how each part works behind the screen.
 
 ---
 
@@ -252,6 +259,9 @@ Base URL: `https://sust-cse-portal.netlify.app/api/v1` (live) or `http://localho
 | `/cr/my-election`, `/cr/elections/{id}/vote` | student (own batch) | see the election, vote once |
 | `/classroom/allocations` | admin | courses + approved teachers, `PUT /{id}` gives a course to a teacher |
 | `/admin` | admin | overview, users, unlock |
+| `/batch-students` | CR (own batch) / admin | list students of the batch, `POST` adds one (reg no + name, no password), `PUT /{reg}` fixes a name |
+| `/results` | all logged in; admin publishes | published result PDF links (students see their batch), `POST` publishes and posts a notice, `DELETE /{id}` |
+| `/results/my-notes` | student | `GET` / `PUT` my own CGPA and course grades |
 
 ---
 

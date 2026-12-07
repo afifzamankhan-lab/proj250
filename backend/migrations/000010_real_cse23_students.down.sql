@@ -1,0 +1,1 @@
+-- Nothing to undo: the demo password is not brought back.

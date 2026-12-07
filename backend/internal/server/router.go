@@ -22,6 +22,7 @@ import (
 	customMiddleware "sust-cse-portal/internal/middleware"
 	"sust-cse-portal/internal/notice"
 	"sust-cse-portal/internal/reset"
+	"sust-cse-portal/internal/resultpub"
 	"sust-cse-portal/internal/routine"
 	"sust-cse-portal/internal/utils"
 
@@ -121,6 +122,30 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 	noticeService.SetCRChecker(crService.IsCR)
 	noticeHandler := notice.NewHandler(noticeService, studentName)
 
+	// Afif: result PDF links. Publishing one also posts a notice to that batch.
+	var resultStore resultpub.Store
+	if database != nil {
+		resultStore = resultpub.NewPostgresStore(database)
+	} else {
+		resultStore = resultpub.NewMemoryStore(filepath.Join(dataDir, "results.json"))
+	}
+	resultService := resultpub.NewService(resultStore, auth.RunningBatches,
+		func(ctx context.Context, c resultpub.Caller, p resultpub.Published) error {
+			title := []rune("Result published: " + p.Title)
+			if len(title) > 150 {
+				title = title[:150]
+			}
+			_, err := noticeService.Create(ctx, notice.Author{UserID: c.UserID, Role: c.Role, Name: c.Name},
+				notice.CreateRequest{
+					Title:       string(title),
+					Content:     "The result \"" + p.Title + "\" has been published. Open the PDF: " + p.PDFURL,
+					Category:    "Academic",
+					TargetBatch: p.Batch,
+				})
+			return err
+		})
+	resultHandler := resultpub.NewHandler(resultService, studentName)
+
 	// Day 7 (Afif): Teacher Panel (attendance + class updates) and student "My Class".
 	var classStore classroom.Store
 	if database != nil {
@@ -142,7 +167,6 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 		return list, nil
 	}
 	classService := classroom.NewService(classStore, classroom.DefaultOfferings, classRoster)
-	classService.SeedDemoData(context.Background())
 	// Afif: the developer allocates courses to approved teachers (changes every year).
 	var allocStore classroom.AllocationStore
 	if database != nil {
@@ -343,6 +367,24 @@ func NewRouter(cfg *config.Config, database *db.DB) http.Handler {
 			ap.Get("/", authHandler.PendingStudents)
 			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/approve", authHandler.ApproveStudent)
 			ap.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/{id}/reject", authHandler.RejectStudent)
+		})
+
+		// Afif: the CR (own batch) or the developer adds students one by one.
+		api.Route("/batch-students", func(bs chi.Router) {
+			bs.Use(requireJWT)
+			bs.Get("/", authHandler.BatchStudents)
+			bs.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/", authHandler.AddStudent)
+			bs.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/{reg}", authHandler.RenameStudent)
+		})
+
+		// Afif: published results (PDF links) and each student's own result notes.
+		api.Route("/results", func(rr chi.Router) {
+			rr.Use(requireJWT)
+			rr.Get("/", resultHandler.List)
+			rr.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Post("/", resultHandler.Publish)
+			rr.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Delete("/{id}", resultHandler.Delete)
+			rr.Get("/my-notes", resultHandler.MyNotes)
+			rr.With(customMiddleware.RateLimitMiddleware(teacherWriteLimiter)).Put("/my-notes", resultHandler.SaveMyNotes)
 		})
 
 		// Usama: CR management + CR election. Developer actions check role "admin"

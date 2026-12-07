@@ -170,8 +170,8 @@ func SeedDemoNotices(ctx context.Context, store Store) {
 	demo := []Notice{
 		{Title: "Welcome to the SUST CSE Notice Board", Category: "General", TargetBatch: "all",
 			Content: "Class Representatives can now post notices for their own batch, and teachers can post to every batch. Urgent notices always stay on top."},
-		{Title: "CSE 23: 2/2 Term Final Routine Published", Category: "Exam", TargetBatch: "2023", IsUrgent: true,
-			Content: "The term final routine for 4th semester (2/2) has been published. Please check the department notice board and confirm your registration before the deadline."},
+		{Title: "CSE 23: 3/1 class routine is live", Category: "Class", TargetBatch: "2023",
+			Content: "The 3/1 routine for Section A and Section B is on the Schedule page. Classes run Sunday to Thursday, 9:00 AM to 4:00 PM, with lunch from 12:45 to 1:45."},
 	}
 	for i := range demo {
 		demo[i].AuthorName = "SUST CSE Office"

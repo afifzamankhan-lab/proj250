@@ -69,8 +69,8 @@ func (h *Handler) GetWeeklyGrid(w http.ResponseWriter, r *http.Request) {
 
 	resp := WeeklyRoutineResponse{
 		Section:  strings.ToUpper(section),
-		Semester: "2/2 (2nd Year, 2nd Semester)",
-		Session:  "2023–2024",
+		Semester: Semester,
+		Session:  Session,
 		Schedule: grid,
 	}
 
@@ -118,7 +118,7 @@ func (h *Handler) GetRoomAvailability(w http.ResponseWriter, r *http.Request) {
 	utils.Success(w, http.StatusOK, "Room availability calculated", res)
 }
 
-// GET /api/v1/routines/check-room?day=0&start=540&end=630&room=Room 303
+// GET /api/v1/routines/check-room?day=0&start=540&end=630&room=Lab 303
 func (h *Handler) CheckRoomConflict(w http.ResponseWriter, r *http.Request) {
 	dayParam := r.URL.Query().Get("day")
 	var day int
@@ -145,7 +145,7 @@ func (h *Handler) CheckRoomConflict(w http.ResponseWriter, r *http.Request) {
 
 	room := r.URL.Query().Get("room")
 	if room == "" {
-		room = "Room 303"
+		room = "Lab 303"
 	}
 
 	res := h.service.CheckRoomBookingConflict(day, startMin, endMin, room)
